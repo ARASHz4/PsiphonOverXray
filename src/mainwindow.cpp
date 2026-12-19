@@ -46,6 +46,15 @@
 #include "SystemProxy.h"
 #include "XrayConfigBuilder.h"
 
+namespace {
+const int kConfigPingTimeoutMs = 5000;
+const int kRegionPingTimeoutMs = 10000;
+QColor pingColorForMs(qint64 ms)
+{
+    return ms < 300 ? QColor(22, 163, 74) : (ms < 1000 ? QColor(217, 119, 6) : QColor(220, 38, 38));
+}
+} // namespace
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
       m_subMgr(new SubscriptionManager(this)),
@@ -65,11 +74,19 @@ MainWindow::MainWindow(QWidget *parent)
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
 
     for (int i = 0; i < RegionCatalog::count(); ++i) {
-        auto *it = new QListWidgetItem(ui.regionList);
-        it->setText(QStringLiteral("%1 %2").arg(RegionCatalog::flagAt(i), RegionCatalog::codeAt(i)));
-        it->setData(Qt::UserRole, RegionCatalog::codeAt(i));
+        auto *it = new QTreeWidgetItem(ui.regionList);
+        it->setText(0, QStringLiteral("%1 %2").arg(RegionCatalog::flagAt(i), RegionCatalog::codeAt(i)));
+        it->setData(0, Qt::UserRole, RegionCatalog::codeAt(i));
     }
     ui.regionList->setEnabled(false);
+    ui.regionList->header()->setStretchLastSection(false);
+    ui.regionList->setColumnWidth(0, 220);
+    ui.regionList->setColumnWidth(1, 110);
+    ui.regionList->setHeaderHidden(false);
+    ui.configTree->header()->setStretchLastSection(false);
+    ui.configTree->setColumnWidth(0, 520);
+    ui.configTree->setColumnWidth(1, 110);
+    ui.configTree->setHeaderHidden(false);
 
     connect(m_subMgr, &SubscriptionManager::linksReady, this, &MainWindow::onLinksReady);
     connect(m_subMgr, &SubscriptionManager::fetchFailed, this, &MainWindow::onFetchFailed);
@@ -83,13 +100,17 @@ MainWindow::MainWindow(QWidget *parent)
             [this](QTreeWidgetItem *, QTreeWidgetItem *) { onConfigChanged(); });
     ui.configTree->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(ui.configTree, &QTreeWidget::customContextMenuRequested, this, &MainWindow::onConfigContextMenu);
-    connect(ui.regionList, &QListWidget::currentRowChanged, this, &MainWindow::onRegionChanged);
-    connect(ui.regionList, &QListWidget::itemClicked, this,
-            [this](QListWidgetItem *item) { onRegionChanged(ui.regionList->row(item)); });
+    connect(ui.regionList, &QTreeWidget::currentItemChanged, this,
+            [this](QTreeWidgetItem *current, QTreeWidgetItem *) {
+                if (current)
+                    onRegionChanged(ui.regionList->indexOfTopLevelItem(current));
+            });
+    connect(ui.regionList, &QTreeWidget::itemClicked, this,
+            [this](QTreeWidgetItem *item, int) { onRegionChanged(ui.regionList->indexOfTopLevelItem(item)); });
     ui.regionList->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(ui.regionList, &QListWidget::customContextMenuRequested, this, &MainWindow::onRegionContextMenu);
     connect(ui.pingRegionBtn, &QPushButton::clicked, this,
-            [this]() { pingRegionRow(ui.regionList->currentRow()); });
+            [this]() { pingRegionRow(currentRegionRow()); });
     connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
     connect(ui.stopBtn, &QPushButton::clicked, this, &MainWindow::stopAll);
     connect(ui.proxyBtn, &QPushButton::clicked, this, &MainWindow::applySystemProxy);
@@ -111,6 +132,11 @@ MainWindow::MainWindow(QWidget *parent)
     m_addBtn->setMenu(addMenu);
 
     // Tray (menu-bar) icon
+    m_net = new QNetworkAccessManager(this);
+    m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
+                                  RegionCatalog::kPsiphonSocksPort));
+    connect(m_net, &QNetworkAccessManager::finished, this, &MainWindow::onRegionPingFinished);
+
     m_net = new QNetworkAccessManager(this);
     m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
                                   RegionCatalog::kPsiphonSocksPort));
@@ -143,12 +169,12 @@ MainWindow::MainWindow(QWidget *parent)
     loadLibrary(saved);
     const int codeIdx = saved.regionCode.isEmpty() ? -1 : RegionCatalog::indexOfCode(saved.regionCode);
     const int wantRow = codeIdx >= 0 ? codeIdx : saved.regionIndex;
-    if (wantRow >= 0 && wantRow < ui.regionList->count())
-        ui.regionList->setCurrentRow(wantRow);
+    if (wantRow >= 0 && wantRow < ui.regionList->topLevelItemCount())
+        ui.regionList->setCurrentItem(ui.regionList->topLevelItem(wantRow));
     m_suppressConfigRestart = false;
 
     retranslateUi();
-    onRegionChanged(ui.regionList->currentRow());
+    onRegionChanged(currentRegionRow());
     if (!m_links.isEmpty())
         appendLog(trText("کانفیگ‌های ذخیره‌شده بارگذاری شدند.", "Saved configs loaded."));
     updateStatus();
@@ -235,6 +261,12 @@ QString MainWindow::regionDir(int regionIndex) const
            RegionCatalog::codeAt(regionIndex).toLower();
 }
 
+
+int MainWindow::currentRegionRow() const
+{
+    auto *item = ui.regionList ? ui.regionList->currentItem() : nullptr;
+    return item ? ui.regionList->indexOfTopLevelItem(item) : -1;
+}
 
 int MainWindow::currentProxyPort() const
 {
@@ -414,8 +446,8 @@ void MainWindow::saveAllSettings()
     d.subscriptionUrl = m_lastSubscriptionUrl;
     d.configLinks = m_links;
     d.selectedConfigIndex = selectedFlatIndex();
-    d.regionIndex = ui.regionList->currentRow();
-    d.regionCode = RegionCatalog::codeAt(ui.regionList->currentRow());
+    d.regionIndex = currentRegionRow();
+    d.regionCode = RegionCatalog::codeAt(currentRegionRow());
     d.modeIndex = 0;
     d.language = languageToString(m_lang);
     m_settings.save(d);
@@ -469,6 +501,8 @@ void MainWindow::retranslateUi()
     ui.pingBtn->setText(trText("پینگ انتخاب‌شده", "Ping selected"));
     ui.pingAllBtn->setText(trText("پینگ همه", "Ping all"));
     ui.pingRegionBtn->setText(trText("پینگ ریجن انتخاب‌شده", "Ping selected region"));
+    ui.configTree->setHeaderLabels({trText("کانفیگ", "Config"), trText("پینگ", "Ping")});
+    ui.regionList->setHeaderLabels({trText("ریجن", "Region"), trText("پینگ", "Ping")});
     ui.regionLabel->setText(trText("ریجن سایفون:", "Psiphon region:"));
     ui.startBtn->setText(trText("اتصال", "Connect"));
     ui.stopBtn->setText(trText("توقف", "Stop"));
@@ -557,7 +591,7 @@ void MainWindow::pingRegionRow(int row)
     appendLog(trText("در حال تست ریجن %1 ...", "Testing region %1 ...").arg(RegionCatalog::codeAt(row)));
 
     m_suppressRegionRestart = true;
-    ui.regionList->setCurrentRow(row);
+    ui.regionList->setCurrentItem(ui.regionList->topLevelItem(row));
     m_suppressRegionRestart = false;
     if (row != m_activePsiphonRegion || !m_proc->psiphonRunning()) {
         if (!startPsiphonForRegion(row)) {
@@ -569,7 +603,7 @@ void MainWindow::pingRegionRow(int row)
     }
     m_regionPingTimer.start();
     QNetworkRequest req(QUrl(QStringLiteral("https://www.cloudflare.com/cdn-cgi/trace")));
-    req.setTransferTimeout(30000);
+    req.setTransferTimeout(kRegionPingTimeoutMs);
     m_net->get(req);
 }
 
@@ -577,15 +611,21 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
 {
     const qint64 ms = m_regionPingTimer.elapsed();
     const bool ok = reply->error() == QNetworkReply::NoError;
+    const bool timedOut = !ok && (reply->error() == QNetworkReply::TimeoutError || ms >= kRegionPingTimeoutMs);
     reply->deleteLater();
     const int row = m_regionPingTarget;
     if (row >= 0 && row < RegionCatalog::count()) {
-        const QString suffix = ok ? trText(" • %1ms", " • %1 ms").arg(ms) : trText(" • ناموفق", " • failed");
-        if (auto *item = ui.regionList->item(row))
-            item->setText(QStringLiteral("%1 %2%3").arg(RegionCatalog::flagAt(row), RegionCatalog::codeAt(row), suffix));
+        const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
+                                  : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
+        if (auto *item = ui.regionList->topLevelItem(row)) {
+            item->setText(1, result);
+            item->setForeground(1, ok ? pingColorForMs(ms) : QColor(220, 38, 38));
+            QFont f = item->font(1);
+            f.setBold(timedOut);
+            item->setFont(1, f);
+        }
         appendLog(trText("پینگ ریجن %1: %2", "Ping region %1: %2")
-                      .arg(RegionCatalog::codeAt(row),
-                           ok ? trText("%1ms", "%1 ms").arg(ms) : trText("ناموفق", "failed")));
+                      .arg(RegionCatalog::codeAt(row), result));
     }
     m_regionPingInProgress = false;
     const int restore = m_regionPingRestore;
@@ -593,7 +633,7 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
     m_regionPingRestore = -1;
     if (restore >= 0 && restore != row && m_proc->psiphonRunning()) {
         m_suppressRegionRestart = true;
-        ui.regionList->setCurrentRow(restore);
+        ui.regionList->setCurrentItem(ui.regionList->topLevelItem(restore));
         m_suppressRegionRestart = false;
         startPsiphonForRegion(restore);
     }
@@ -605,7 +645,7 @@ void MainWindow::onRegionContextMenu(const QPoint &pos)
     auto *item = ui.regionList->itemAt(pos);
     if (!item)
         return;
-    const int row = ui.regionList->row(item);
+    const int row = ui.regionList->indexOfTopLevelItem(item);
     QMenu menu(this);
     auto *pingAct = menu.addAction(trText("پینگ این ریجن", "Ping this region"));
     auto *chosen = menu.exec(ui.regionList->viewport()->mapToGlobal(pos));
@@ -619,9 +659,23 @@ void MainWindow::refreshConfigLabels()
     for (int i = 0; i < m_flatItems.size(); ++i) {
         QString label = QStringLiteral("%1%2").arg(i == sel ? QStringLiteral("✓ ") : QString(),
                                                    displayNameForEntry(m_links.at(i)));
-        if (i < m_configPingSuffixes.size())
-            label += m_configPingSuffixes.at(i);
         m_flatItems.at(i)->setText(0, label);
+        const QString suffix = i < m_configPingSuffixes.size() ? m_configPingSuffixes.at(i) : QString();
+        m_flatItems.at(i)->setText(1, suffix);
+        if (!suffix.isEmpty()) {
+            const bool isTimeout = suffix.contains(trText("تایم‌اوت", "Timeout"));
+            QColor color = isTimeout ? QColor(220, 38, 38) : QColor(217, 119, 6);
+            if (!isTimeout) {
+                bool okNum = false;
+                const qint64 parsed = suffix.split(QLatin1Char(' ')).first().toLongLong(&okNum);
+                if (okNum)
+                    color = pingColorForMs(parsed);
+            }
+            m_flatItems.at(i)->setForeground(1, color);
+            QFont f = m_flatItems.at(i)->font(1);
+            f.setBold(isTimeout);
+            m_flatItems.at(i)->setFont(1, f);
+        }
     }
 }
 
@@ -651,7 +705,7 @@ void MainWindow::updateStatus()
         m_activePsiphonRegion = -1;
     ui.regionList->setEnabled(xrayRunning);
     ui.pingRegionBtn->setEnabled(xrayRunning);
-    const QString code = RegionCatalog::codeAt(ui.regionList->currentRow());
+    const QString code = RegionCatalog::codeAt(currentRegionRow());
     const QString proxyState = m_proxyApplied ? trText("فعال", "active") : trText("غیرفعال", "off");
     const QString on = trText("روشن", "on");
     const QString off = trText("خاموش", "off");
@@ -766,9 +820,11 @@ void MainWindow::startPingForRow(int row)
     connect(sock, &QTcpSocket::connected, this, &MainWindow::onPingSocketDone);
     connect(sock, &QTcpSocket::errorOccurred, this,
             [this](QAbstractSocket::SocketError) { onPingSocketDone(); });
-    QTimer::singleShot(5000, sock, [sock]() {
-        if (sock->state() != QAbstractSocket::ConnectedState)
+    QTimer::singleShot(kConfigPingTimeoutMs, sock, [sock]() {
+        if (sock->state() != QAbstractSocket::ConnectedState) {
+            sock->setProperty("timedOut", true);
             sock->abort();
+        }
     });
     m_pingTimer.start();
     sock->connectToHost(host, static_cast<quint16>(port));
@@ -782,22 +838,29 @@ void MainWindow::onPingSocketDone()
     const int row = sock->property("row").toInt();
     const bool ok = sock->state() == QAbstractSocket::ConnectedState;
     const qint64 ms = m_pingTimer.elapsed();
+    const bool timedOut = !ok && (sock->property("timedOut").toBool() || ms >= kConfigPingTimeoutMs);
     if (row >= 0 && row < m_links.size()) {
-        const QString suffix = ok ? trText(" • %1ms", " • %1 ms").arg(ms) : trText(" • ناموفق", " • failed");
+        const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
+                                  : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
         if (row >= m_configPingSuffixes.size())
             m_configPingSuffixes.resize(m_links.size());
         if (row >= 0 && row < m_configPingSuffixes.size())
-            m_configPingSuffixes[row] = suffix;
-        QString label = QStringLiteral("%1%2%3")
-                            .arg(row == selectedFlatIndex() ? QStringLiteral("✓ ") : QString(),
-                                 displayNameForEntry(m_links.at(row)), suffix);
-        if (row < m_flatItems.size())
-            m_flatItems.at(row)->setText(0, label);
+            m_configPingSuffixes[row] = result;
+        if (row < m_flatItems.size()) {
+            auto *item = m_flatItems.at(row);
+            item->setText(0, QStringLiteral("%1%2").arg(row == selectedFlatIndex() ? QStringLiteral("✓ ") : QString(),
+                                                        displayNameForEntry(m_links.at(row))));
+            item->setText(1, result);
+            item->setForeground(1, ok ? pingColorForMs(ms) : QColor(220, 38, 38));
+            QFont f = item->font(1);
+            f.setBold(timedOut);
+            item->setFont(1, f);
+        }
         appendLog(trText("پینگ %1 (%2:%3): %4", "Ping %1 (%2:%3): %4")
                       .arg(row + 1)
                       .arg(sock->property("host").toString())
                       .arg(sock->property("port").toInt())
-                      .arg(ok ? trText("%1ms", "%1 ms").arg(ms) : trText("ناموفق", "failed")));
+                      .arg(result));
     }
     sock->deleteLater();
     if (m_pingSocket == sock)
@@ -1136,7 +1199,7 @@ void MainWindow::onConfigChanged()
 
     // Re-establish Psiphon tunnels through the new outbound as well.
     if (m_proc->psiphonRunning()) {
-        const int ridx = ui.regionList->currentRow();
+        const int ridx = currentRegionRow();
         const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
         if (!psiphonBin.isEmpty()) {
             const QString base = regionDir(ridx);

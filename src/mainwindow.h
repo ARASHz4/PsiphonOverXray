@@ -62,6 +62,7 @@ private:
     QString supportDir() const;
     QString regionDir(int regionIndex) const;
     int currentProxyPort() const;
+    int currentRegionRow() const;
     int selectedFlatIndex() const;
     void rebuildTree(int restoreFlatIndex = -1);
     void persistLibrary();

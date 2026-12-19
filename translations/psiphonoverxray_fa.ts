@@ -48,6 +48,18 @@
             <translation>پینگ ریجن انتخاب‌شده</translation>
         </message>
         <message>
+            <source>Config</source>
+            <translation>کانفیگ</translation>
+        </message>
+        <message>
+            <source>Ping</source>
+            <translation>پینگ</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>ریجن</translation>
+        </message>
+        <message>
             <source>Psiphon region:</source>
             <translation>ریجن سایفون:</translation>
         </message>
@@ -120,24 +132,20 @@
             <translation>در حال تست ریجن %1 ...</translation>
         </message>
         <message>
-            <source> • %1 ms</source>
-            <translation> • %1ms</translation>
-        </message>
-        <message>
-            <source> • failed</source>
-            <translation> • ناموفق</translation>
-        </message>
-        <message>
-            <source>Ping region %1: %2</source>
-            <translation>پینگ ریجن %1: %2</translation>
-        </message>
-        <message>
             <source>%1 ms</source>
             <translation>%1ms</translation>
         </message>
         <message>
-            <source>failed</source>
+            <source>Timeout</source>
+            <translation>تایم‌اوت</translation>
+        </message>
+        <message>
+            <source>Failed</source>
             <translation>ناموفق</translation>
+        </message>
+        <message>
+            <source>Ping region %1: %2</source>
+            <translation>پینگ ریجن %1: %2</translation>
         </message>
         <message>
             <source>Ping this region</source>

@@ -97,9 +97,19 @@
         <height>140</height>
        </size>
       </property>
-      <property name="headerHidden">
-       <bool>true</bool>
+      <property name="columnCount">
+       <number>2</number>
       </property>
+      <column>
+       <property name="text">
+        <string>Config</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Ping</string>
+       </property>
+      </column>
      </widget>
     </item>
     <item>
@@ -163,13 +173,26 @@
      </widget>
     </item>
     <item>
-     <widget class="QListWidget" name="regionList">
+     <widget class="QTreeWidget" name="regionList">
       <property name="minimumSize">
        <size>
         <width>0</width>
         <height>140</height>
        </size>
       </property>
+      <property name="columnCount">
+       <number>2</number>
+      </property>
+      <column>
+       <property name="text">
+        <string>Region</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Ping</string>
+       </property>
+      </column>
      </widget>
     </item>
     <item>
