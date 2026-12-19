@@ -67,6 +67,8 @@ QJsonObject streamSettingsFromParams(const QMap<QString, QString> &p,
     const QString network = p.value(QStringLiteral("type"), QStringLiteral("tcp"));
     const QString security = p.value(QStringLiteral("security"));
     stream.insert(QStringLiteral("network"), network);
+    if (security == QStringLiteral("tls") || security == QStringLiteral("reality"))
+        stream.insert(QStringLiteral("security"), security);
 
     if (security == QStringLiteral("tls")) {
         QJsonObject tls;
