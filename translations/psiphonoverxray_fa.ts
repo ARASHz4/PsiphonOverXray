@@ -40,10 +40,6 @@
             <translation>مستقیم با Xray (بدون سایفون)</translation>
         </message>
         <message>
-            <source>Language:</source>
-            <translation>زبان:</translation>
-        </message>
-        <message>
             <source>Psiphon region:</source>
             <translation>ریجن سایفون:</translation>
         </message>

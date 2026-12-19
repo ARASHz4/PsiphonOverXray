@@ -20,6 +20,7 @@ translations/
   psiphonoverxray_fa.ts   ترجمهٔ فارسی (استاندارد Qt Linguist)
 src/
   main.cpp                نقطهٔ ورود QApplication (نسخهٔ اپ)
+  mainwindow.ui           فرم Qt Designer (چیدمان و راست‌به‌چپ با جهت زبان)
   mainwindow.*            فقط رابط کاربری + ارکستراسیون
   RegionCatalog.*         لیست ریجن‌ها و پورت‌های ثابت
   AppSettings.*           ذخیره‌سازی QSettings
@@ -106,6 +107,7 @@ AT, AU, BE, CA, CH, CZ, DE, DK, ES, FI, FR, GB, ID, IE, IN, IT, JP, NL, NO, PL, 
 
 ## منو، دارک‌مود و آیکن (0.2.0)
 
-- **منوی تنظیمات (Settings):** زیرمنوی «زبان» (فارسی/English، همگام با کمبوباکس زبان و ذخیره‌شونده) و اکشن «درباره اپلیکیشن» که دیالوگ About با نام و نسخهٔ اپ را نشان می‌دهد.
+- **منوی تنظیمات (Settings):** زیرمنوی «زبان» (فارسی/English، ذخیره‌شونده) و اکشن «درباره اپلیکیشن» که دیالوگ About با نام و نسخهٔ اپ را نشان می‌دهد. کمبوباکس زبان روی صفحهٔ اصلی نیست.
+- **راست‌به‌چپ:** فرم از `mainwindow.ui` می‌آید و جهت چیدمان با زبان فعلی (فارسی=RightToLeft) روی پنجره ست می‌شود؛ تراز متن‌ها AlignLeading است.
 - **دارک‌مود:** استایل نوار وضعیت با `updateStatusStyle` بر اساس روشنایی `QPalette::Window` انتخاب می‌شود و با سیگنال `paletteChanged` خودکار به‌روز می‌شود.
 - **آیکن چندپلتفرمی:** سورس `PsiphonOverXray.svg` (قطرهٔ P سایفون روی X شعاعی Xray)؛ خروجی macOS ‏`PsiphonOverXray.icns`، ویندوز `PsiphonOverXray.ico` + ‏`PsiphonOverXray.rc`، لینوکس `icons/hicolor/<size>/apps/psiphonoverxray.png` + ‏`packaging/linux/psiphonoverxray.desktop`.
