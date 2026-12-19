@@ -103,7 +103,31 @@
       </item>
      </layout>
     </item>
-    <item>
+        <item>
+     <layout class="QHBoxLayout" name="singleRow">
+      <item>
+       <widget class="QPlainTextEdit" name="singleEdit">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>56</height>
+         </size>
+        </property>
+        <property name="placeholderText">
+         <string>Single config: paste a vless:// link or Xray/sing-box JSON here</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="addSingleBtn">
+        <property name="text">
+         <string>Add single config</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+<item>
      <layout class="QHBoxLayout" name="modeRow">
       <item>
        <widget class="QLabel" name="modeLabel">

@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -29,6 +30,7 @@
 #include "RegionCatalog.h"
 #include "SubscriptionManager.h"
 #include "SystemProxy.h"
+#include "SingBoxConfigBuilder.h"
 #include "XrayConfigBuilder.h"
 
 MainWindow::MainWindow(QWidget *parent)
@@ -57,6 +59,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_proc, &ProcessManager::connectedRegion, this, &MainWindow::onConnectedRegion);
 
     connect(ui.fetchBtn, &QPushButton::clicked, this, &MainWindow::fetchSubscription);
+    connect(ui.addSingleBtn, &QPushButton::clicked, this, &MainWindow::addSingleConfig);
     connect(ui.subUrlEdit, &QLineEdit::textChanged, this,
             [this](const QString &t) { m_settings.setSubscriptionUrl(t); });
     connect(ui.configCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onConfigChanged);
@@ -277,6 +280,9 @@ void MainWindow::retranslateUi()
                                  "PsiphonOverXray — Psiphon over Xray"));
     ui.subLabel->setText(trText("لینک اشتراک (Subscription URL):", "Subscription URL:"));
     ui.fetchBtn->setText(trText("دریافت کانفیگ‌ها", "Fetch configs"));
+    ui.addSingleBtn->setText(trText("افزودن کانفیگ تکی", "Add single config"));
+    ui.singleEdit->setPlaceholderText(trText("یه کانفیگ تکی: لینک vless://... یا JSON کانفیگ Xray/sing-box اینجا پیست کن",
+                                             "Single config: paste a vless:// link or Xray/sing-box JSON here"));
     ui.configLabel->setText(trText("کانفیگ انتخابی Xray:", "Selected Xray config:"));
     ui.modeLabel->setText(trText("حالت اتصال:", "Connection mode:"));
     ui.modeCombo->setItemText(0, trText("از طریق سایفون (VLESS ← Psiphon)", "Via Psiphon (VLESS ← Psiphon)"));
@@ -415,19 +421,20 @@ void MainWindow::onConfigChanged(int index)
     if (!m_proc->xrayRunning() && !m_proc->psiphonRunning())
         return;
 
-    appendLog(trText("تغییر کانفیگ Xray — در حال اعمال کانفیگ جدید...", "Xray config changed — applying new config..."));
-    if (!writeXrayConfig()) {
+    appendLog(trText("تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...", "Engine config changed — applying new config..."));
+    QString binName;
+    QStringList args;
+    if (!writeCoreConfig(binName, args)) {
         appendLog(trText("اعمال کانفیگ جدید ناموفق بود.", "Failed to apply the new config."));
         return;
     }
-    const QString xrayBin = m_proc->findBinary(QStringLiteral("xray"));
-    if (xrayBin.isEmpty()) {
-        appendLog(trText("باینری Xray پیدا نشد.", "Xray binary not found."));
+    const QString bin = m_proc->findBinary(binName);
+    if (bin.isEmpty()) {
+        appendLog(trText("باینری موتور (%1) پیدا نشد.", "Engine binary (%1) not found.").arg(binName));
         return;
     }
-    const QString cfgPath = supportDir() + QStringLiteral("/xray-config.json");
-    m_proc->restartXray(xrayBin, cfgPath);
-    appendLog(trText("Xray با کانفیگ جدید راه‌اندازی مجدد شد.", "Xray restarted with the new config."));
+    m_proc->restartEngine(bin, args);
+    appendLog(trText("موتور با کانفیگ جدید راه‌اندازی مجدد شد.", "Engine restarted with the new config."));
 
     // Re-establish Psiphon tunnels through the new outbound as well.
     if (!directMode() && m_proc->psiphonRunning()) {
@@ -441,6 +448,87 @@ void MainWindow::onConfigChanged(int index)
                 m_proc->restartPsiphon(psiphonBin, pcfg, base);
         }
     }
+    updateStatus();
+}
+
+QString MainWindow::displayNameForEntry(const QString &payload) const
+{
+    const QString t = payload.trimmed();
+    if (!t.startsWith(QLatin1Char('{')))
+        return displayNameForLink(t);
+    const QJsonDocument doc = QJsonDocument::fromJson(t.toUtf8());
+    if (!doc.isObject())
+        return trText("کانفیگ JSON تکی", "Single JSON config");
+    const QJsonObject root = doc.object();
+    const QString remarks = root.value(QStringLiteral("remarks")).toString();
+    if (!remarks.isEmpty())
+        return remarks;
+    const QJsonArray obs = root.value(QStringLiteral("outbounds")).toArray();
+    auto summarize = [this](const QJsonObject &ob) -> QString {
+        const QString proto = ob.value(QStringLiteral("protocol")).toString();
+        const QString type = ob.value(QStringLiteral("type")).toString();
+        const QString name = !proto.isEmpty() ? proto : type;
+        QJsonObject settings = ob.value(QStringLiteral("settings")).toObject();
+        QString addr;
+        int port = 0;
+        const QJsonArray vnext = settings.value(QStringLiteral("vnext")).toArray();
+        const QJsonArray servers = settings.value(QStringLiteral("servers")).toArray();
+        if (!vnext.isEmpty()) {
+            addr = vnext.first().toObject().value(QStringLiteral("address")).toString();
+            port = vnext.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
+        } else if (!servers.isEmpty()) {
+            addr = servers.first().toObject().value(QStringLiteral("address")).toString();
+            port = servers.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
+        } else {
+            addr = ob.value(QStringLiteral("server")).toString();
+            port = ob.value(QStringLiteral("server_port")).toVariant().toInt();
+        }
+        if (addr.isEmpty())
+            return trText("کانفیگ JSON تکی", "Single JSON config");
+        return QStringLiteral("%1://%2:%3").arg(name, addr, QString::number(port));
+    };
+    if (!obs.isEmpty())
+        return summarize(obs.first().toObject());
+    if (root.contains(QStringLiteral("protocol")) || root.contains(QStringLiteral("type")))
+        return summarize(root);
+    return trText("کانفیگ JSON تکی", "Single JSON config");
+}
+
+void MainWindow::addSingleConfig()
+{
+    const QString text = ui.singleEdit->toPlainText().trimmed();
+    if (text.isEmpty()) {
+        QMessageBox::warning(this, trText("کانفیگ تکی", "Single config"),
+                             trText("یه لینک URI یا JSON کانفیگ اینجا پیست کن.", "Paste a URI link or a config JSON here."));
+        return;
+    }
+
+    QString payload;
+    {
+        QJsonObject probe;
+        CoreEngine engine = CoreEngine::Xray;
+        QString err;
+        bool ok = false;
+        if (text.startsWith(QLatin1Char('{'))) {
+            payload = text;
+            ok = LinkConverter::outboundFromJsonText(payload, engine, probe, err);
+        } else {
+            payload = text.split(QLatin1Char('\n'), Qt::SkipEmptyParts).first().trimmed();
+            ok = LinkConverter::buildOutbound(payload, engine, probe, err);
+        }
+        if (!ok) {
+            QMessageBox::critical(this, trText("خطا", "Error"), err);
+            return;
+        }
+    }
+
+    m_links.append(payload);
+    m_suppressConfigRestart = true;
+    ui.configCombo->addItem(displayNameForEntry(payload));
+    ui.configCombo->setCurrentIndex(ui.configCombo->count() - 1);
+    m_suppressConfigRestart = false;
+    saveAllSettings();
+    appendLog(trText("کانفیگ تکی اضافه شد.", "Single config added."));
     updateStatus();
 }
 
@@ -487,7 +575,7 @@ void MainWindow::onConnectedRegion(const QString &code)
                   .arg(code));
 }
 
-bool MainWindow::writeXrayConfig()
+bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
 {
     const int idx = ui.configCombo->currentIndex();
     if (idx < 0 || idx >= m_links.size()) {
@@ -497,22 +585,34 @@ bool MainWindow::writeXrayConfig()
         return false;
     }
 
+    const QString payload = m_links.at(idx);
     QJsonObject outbound;
+    CoreEngine engine = CoreEngine::Xray;
     QString err;
-    if (!LinkConverter::buildOutbound(m_links.at(idx), outbound, err)) {
+    const bool ok = payload.trimmed().startsWith(QLatin1Char('{'))
+        ? LinkConverter::outboundFromJsonText(payload, engine, outbound, err)
+        : LinkConverter::buildOutbound(payload, engine, outbound, err);
+    if (!ok) {
         QMessageBox::critical(this, trText("خطا", "Error"), err);
         return false;
     }
 
-    const QJsonObject cfg = XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort);
-    const QString path = supportDir() + QStringLiteral("/xray-config.json");
+    const bool sing = engine == CoreEngine::SingBox;
+    const QString path = supportDir() + (sing ? QStringLiteral("/singbox-config.json")
+                                              : QStringLiteral("/xray-config.json"));
+    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort)
+                                 : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort);
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         QMessageBox::critical(this, trText("خطا", "Error"),
-                              trText("نوشتن کانفیگ Xray ممکن نیست", "Cannot write Xray config"));
+                              trText("نوشتن کانفیگ موتور ممکن نیست", "Cannot write engine config"));
         return false;
     }
     f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+
+    binaryName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
+    args = sing ? QStringList{QStringLiteral("run"), QStringLiteral("-c"), path}
+                : QStringList{QStringLiteral("run"), QStringLiteral("-config"), path};
     return true;
 }
 
@@ -536,16 +636,18 @@ void MainWindow::startAll()
         appendLog(trText("قبلاً شروع شده است.", "Already running."));
         return;
     }
-    if (!writeXrayConfig())
+    QString coreBinName;
+    QStringList coreArgs;
+    if (!writeCoreConfig(coreBinName, coreArgs))
         return;
 
     const bool direct = directMode();
-    const QString xrayBin = m_proc->findBinary(QStringLiteral("xray"));
+    const QString coreBin = m_proc->findBinary(coreBinName);
     const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
-    if (xrayBin.isEmpty() || (!direct && psiphonBin.isEmpty())) {
+    if (coreBin.isEmpty() || (!direct && psiphonBin.isEmpty())) {
         QMessageBox::warning(this, trText("باینری پیدا نشد", "Binary not found"),
-                             trText("باینری‌های xray / psiphon-tunnel-core در پوشهٔ Resources برنامه نیستند.",
-                                    "xray / psiphon-tunnel-core binaries are missing from the app Resources folder."));
+                             trText("باینری موتور (%1) یا سایفون در پوشهٔ Resources برنامه نیستند.",
+                                    "The engine (%1) or Psiphon binary is missing from the app Resources folder.").arg(coreBinName));
         return;
     }
 
@@ -559,9 +661,10 @@ void MainWindow::startAll()
         return;
     }
 
-    appendLog(trText("شروع Xray روی پورت %1 ...", "Starting Xray on port %1...").arg(RegionCatalog::kXraySocksPort));
-    if (!m_proc->startXray(xrayBin, supportDir() + QStringLiteral("/xray-config.json"))) {
-        QMessageBox::critical(this, trText("خطا", "Error"), trText("Xray شروع نشد", "Xray failed to start"));
+    appendLog(trText("شروع موتور (%1) روی پورت %2 ...", "Starting engine (%1) on port %2...")
+                  .arg(coreBinName, QString::number(RegionCatalog::kXraySocksPort)));
+    if (!m_proc->startEngine(coreBin, coreArgs)) {
+        QMessageBox::critical(this, trText("خطا", "Error"), trText("موتور شروع نشد", "Engine failed to start"));
         return;
     }
 

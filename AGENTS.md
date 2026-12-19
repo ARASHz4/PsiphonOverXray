@@ -111,3 +111,10 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - **راست‌به‌چپ:** فرم از `mainwindow.ui` می‌آید و جهت چیدمان با زبان فعلی (فارسی=RightToLeft) روی پنجره ست می‌شود؛ تراز متن‌ها AlignLeading است.
 - **دارک‌مود:** استایل نوار وضعیت با `updateStatusStyle` بر اساس روشنایی `QPalette::Window` انتخاب می‌شود و با سیگنال `paletteChanged` خودکار به‌روز می‌شود.
 - **آیکن چندپلتفرمی:** سورس `PsiphonOverXray.svg` (قطرهٔ P سایفون روی X شعاعی Xray)؛ خروجی macOS ‏`PsiphonOverXray.icns`، ویندوز `PsiphonOverXray.ico` + ‏`PsiphonOverXray.rc`، لینوکس `icons/hicolor/<size>/apps/psiphonoverxray.png` + ‏`packaging/linux/psiphonoverxray.desktop`.
+
+## پروتکل‌ها و کانفیگ تکی (0.2.0)
+
+- پروتکل‌های Xray: VLESS، VMess، Trojan، Shadowsocks، HTTP، SOCKS (از لینک اشتراک یا کانفیگ تکی).
+- پروتکل‌های sing-box: Hysteria2، TUIC، AnyTLS — برای این‌ها به‌جای Xray، موتور `sing-box` (باینری `resources/sing-box`) با کانفیگ ساخته‌شده توسط `SingBoxConfigBuilder` اجرا می‌شود؛ ورودی SOCKS هر دو موتور روی `18080` است.
+- **کانفیگ تکی (بدون اشتراک):** در ردیف «کانفیگ تکی» می‌توانی یک URI (هر لینک پشتیبانی‌شده) یا JSON کامل Xray/sing-box پیست کنی؛ اعتبارسنجی می‌شود، به لیست کانفیگ‌ها اضافه و ذخیره می‌شود. JSON کامل: اولین outbound غیرمستقیمش برداشته می‌شود.
+- تغییر کانفیگ انتخابی وسط اجرا: موتور (Xray/sing-box) و در حالت سایفون، پروسس سایفون، زنده ری‌استارت می‌شوند.

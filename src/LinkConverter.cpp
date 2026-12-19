@@ -148,11 +148,12 @@ QString LinkConverter::percentDecode(const QString &s)
     return decodePercent(s);
 }
 
-bool LinkConverter::buildOutbound(const QString &link, QJsonObject &out, QString &error)
+bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJsonObject &out, QString &error)
 {
     const QUrl url(link);
     const QString scheme = url.scheme().toLower();
     const QMap<QString, QString> p = queryMap(QUrlQuery(url.query()));
+    engine = CoreEngine::Xray;
 
     if (scheme == QStringLiteral("vless")) {
         QJsonObject user;
@@ -264,6 +265,158 @@ bool LinkConverter::buildOutbound(const QString &link, QJsonObject &out, QString
         return true;
     }
 
+    if (scheme == QStringLiteral("http")) {
+        QJsonObject server;
+        server.insert(QStringLiteral("address"), url.host());
+        server.insert(QStringLiteral("port"), url.port());
+        if (!url.userName().isEmpty()) {
+            QJsonObject cred;
+            cred.insert(QStringLiteral("user"), decodePercent(url.userName()));
+            cred.insert(QStringLiteral("pass"), decodePercent(url.password()));
+            server.insert(QStringLiteral("users"), QJsonArray{cred});
+        }
+        QJsonObject settings;
+        settings.insert(QStringLiteral("servers"), QJsonArray{server});
+        out.insert(QStringLiteral("protocol"), QStringLiteral("http"));
+        out.insert(QStringLiteral("settings"), settings);
+        out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p, url.host()));
+        out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+        return true;
+    }
+
+    if (scheme == QStringLiteral("socks") || scheme == QStringLiteral("socks5")) {
+        QJsonObject server;
+        server.insert(QStringLiteral("address"), url.host());
+        server.insert(QStringLiteral("port"), url.port());
+        if (!url.userName().isEmpty()) {
+            QJsonObject cred;
+            cred.insert(QStringLiteral("user"), decodePercent(url.userName()));
+            cred.insert(QStringLiteral("pass"), decodePercent(url.password()));
+            server.insert(QStringLiteral("users"), QJsonArray{cred});
+        }
+        QJsonObject settings;
+        settings.insert(QStringLiteral("servers"), QJsonArray{server});
+        out.insert(QStringLiteral("protocol"), QStringLiteral("socks"));
+        out.insert(QStringLiteral("settings"), settings);
+        out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+        return true;
+    }
+
+    // sing-box engines (not supported by Xray core)
+    auto singTls = [&]() {
+        QJsonObject tls;
+        tls.insert(QStringLiteral("enabled"), true);
+        tls.insert(QStringLiteral("server_name"), p.value(QStringLiteral("sni"), url.host()));
+        const QString ins = p.value(QStringLiteral("insecure"));
+        tls.insert(QStringLiteral("insecure"), ins == QStringLiteral("1") || ins == QStringLiteral("true"));
+        const QString alpn = p.value(QStringLiteral("alpn"));
+        if (!alpn.isEmpty()) {
+            QJsonArray arr;
+            for (const QString &a : alpn.split(QLatin1Char(',')))
+                arr.append(a.trimmed());
+            tls.insert(QStringLiteral("alpn"), arr);
+        }
+        return tls;
+    };
+
+    if (scheme == QStringLiteral("hysteria2") || scheme == QStringLiteral("hy2")) {
+        engine = CoreEngine::SingBox;
+        out.insert(QStringLiteral("type"), QStringLiteral("hysteria2"));
+        out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+        out.insert(QStringLiteral("server"), url.host());
+        out.insert(QStringLiteral("server_port"), url.port());
+        out.insert(QStringLiteral("password"), decodePercent(url.userName()));
+        out.insert(QStringLiteral("tls"), singTls());
+        const QString obfs = p.value(QStringLiteral("obfs"));
+        if (!obfs.isEmpty()) {
+            QJsonObject o;
+            o.insert(QStringLiteral("type"), obfs);
+            const QString obp = p.value(QStringLiteral("obfs-password"));
+            if (!obp.isEmpty())
+                o.insert(QStringLiteral("password"), obp);
+            out.insert(QStringLiteral("obfs"), o);
+        }
+        return true;
+    }
+
+    if (scheme == QStringLiteral("tuic")) {
+        engine = CoreEngine::SingBox;
+        out.insert(QStringLiteral("type"), QStringLiteral("tuic"));
+        out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+        out.insert(QStringLiteral("server"), url.host());
+        out.insert(QStringLiteral("server_port"), url.port());
+        out.insert(QStringLiteral("uuid"), decodePercent(url.userName()));
+        out.insert(QStringLiteral("password"), decodePercent(url.password()));
+        QString cc = p.value(QStringLiteral("congestion_control"));
+        if (cc.isEmpty())
+            cc = p.value(QStringLiteral("congestion"));
+        if (!cc.isEmpty())
+            out.insert(QStringLiteral("congestion_control"), cc);
+        out.insert(QStringLiteral("tls"), singTls());
+        return true;
+    }
+
+    if (scheme == QStringLiteral("anytls")) {
+        engine = CoreEngine::SingBox;
+        out.insert(QStringLiteral("type"), QStringLiteral("anytls"));
+        out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+        out.insert(QStringLiteral("server"), url.host());
+        out.insert(QStringLiteral("server_port"), url.port());
+        out.insert(QStringLiteral("password"), decodePercent(url.userName()));
+        out.insert(QStringLiteral("tls"), singTls());
+        return true;
+    }
+
     error = QStringLiteral("پروتکل پشتیبانی نمی‌شود: %1").arg(scheme);
+    return false;
+}
+
+bool LinkConverter::outboundFromJsonText(const QString &text, CoreEngine &engine, QJsonObject &out, QString &error)
+{
+    QJsonParseError perr;
+    const QJsonDocument doc = QJsonDocument::fromJson(text.toUtf8(), &perr);
+    if (perr.error != QJsonParseError::NoError || !doc.isObject()) {
+        error = QStringLiteral("JSON معتبر نیست: %1").arg(perr.errorString());
+        return false;
+    }
+    const QJsonObject root = doc.object();
+
+    const QJsonArray outbounds = root.value(QStringLiteral("outbounds")).toArray();
+    for (const QJsonValue &v : outbounds) {
+        const QJsonObject ob = v.toObject();
+        if (ob.contains(QStringLiteral("protocol"))) {
+            const QString proto = ob.value(QStringLiteral("protocol")).toString();
+            if (proto != QStringLiteral("freedom") && proto != QStringLiteral("blackhole") &&
+                proto != QStringLiteral("dns")) {
+                engine = CoreEngine::Xray;
+                out = ob;
+                if (!out.contains(QStringLiteral("tag")))
+                    out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+                return true;
+            }
+        } else if (ob.contains(QStringLiteral("type"))) {
+            const QString type = ob.value(QStringLiteral("type")).toString();
+            if (type != QStringLiteral("direct") && type != QStringLiteral("dns")) {
+                engine = CoreEngine::SingBox;
+                out = ob;
+                out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+                return true;
+            }
+        }
+    }
+    if (root.contains(QStringLiteral("protocol"))) {
+        engine = CoreEngine::Xray;
+        out = root;
+        if (!out.contains(QStringLiteral("tag")))
+            out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+        return true;
+    }
+    if (root.contains(QStringLiteral("type"))) {
+        engine = CoreEngine::SingBox;
+        out = root;
+        out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+        return true;
+    }
+    error = QStringLiteral("کانفیگ JSON باید outbound از نوع Xray (protocol) یا sing-box (type) داشته باشد");
     return false;
 }

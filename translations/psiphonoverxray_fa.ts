@@ -24,6 +24,14 @@
             <translation>دریافت کانفیگ‌ها</translation>
         </message>
         <message>
+            <source>Add single config</source>
+            <translation>افزودن کانفیگ تکی</translation>
+        </message>
+        <message>
+            <source>Single config: paste a vless:// link or Xray/sing-box JSON here</source>
+            <translation>یه کانفیگ تکی: لینک vless://... یا JSON کانفیگ Xray/sing-box اینجا پیست کن</translation>
+        </message>
+        <message>
             <source>Selected Xray config:</source>
             <translation>کانفیگ انتخابی Xray:</translation>
         </message>
@@ -134,6 +142,42 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
         </message>
         <message>
+            <source>Engine config changed — applying new config...</source>
+            <translation>تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...</translation>
+        </message>
+        <message>
+            <source>Failed to apply the new config.</source>
+            <translation>اعمال کانفیگ جدید ناموفق بود.</translation>
+        </message>
+        <message>
+            <source>Engine binary (%1) not found.</source>
+            <translation>باینری موتور (%1) پیدا نشد.</translation>
+        </message>
+        <message>
+            <source>Engine restarted with the new config.</source>
+            <translation>موتور با کانفیگ جدید راه‌اندازی مجدد شد.</translation>
+        </message>
+        <message>
+            <source>Single JSON config</source>
+            <translation>کانفیگ JSON تکی</translation>
+        </message>
+        <message>
+            <source>Single config</source>
+            <translation>کانفیگ تکی</translation>
+        </message>
+        <message>
+            <source>Paste a URI link or a config JSON here.</source>
+            <translation>یه لینک URI یا JSON کانفیگ اینجا پیست کن.</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطا</translation>
+        </message>
+        <message>
+            <source>Single config added.</source>
+            <translation>کانفیگ تکی اضافه شد.</translation>
+        </message>
+        <message>
             <source>Invalid link</source>
             <translation>لینک نامعتبر</translation>
         </message>
@@ -148,10 +192,6 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>%1 configs received from subscription and saved.</source>
             <translation>%1 کانفیگ از اشتراک دریافت و ذخیره شد.</translation>
-        </message>
-        <message>
-            <source>Error</source>
-            <translation>خطا</translation>
         </message>
         <message>
             <source>Subscription fetch failed: %1</source>
@@ -170,8 +210,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>اول لینک اشتراک را وارد کن و یک کانفیگ از لیست انتخاب کن.</translation>
         </message>
         <message>
-            <source>Cannot write Xray config</source>
-            <translation>نوشتن کانفیگ Xray ممکن نیست</translation>
+            <source>Cannot write engine config</source>
+            <translation>نوشتن کانفیگ موتور ممکن نیست</translation>
         </message>
         <message>
             <source>Already running.</source>
@@ -182,20 +222,20 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>باینری پیدا نشد</translation>
         </message>
         <message>
-            <source>xray / psiphon-tunnel-core binaries are missing from the app Resources folder.</source>
-            <translation>باینری‌های xray / psiphon-tunnel-core در پوشهٔ Resources برنامه نیستند.</translation>
+            <source>The engine (%1) or Psiphon binary is missing from the app Resources folder.</source>
+            <translation>باینری موتور (%1) یا سایفون در پوشهٔ Resources برنامه نیستند.</translation>
         </message>
         <message>
             <source>Cannot write Psiphon config</source>
             <translation>نوشتن کانفیگ سایفون ممکن نیست</translation>
         </message>
         <message>
-            <source>Starting Xray on port %1...</source>
-            <translation>شروع Xray روی پورت %1 ...</translation>
+            <source>Starting engine (%1) on port %2...</source>
+            <translation>شروع موتور (%1) روی پورت %2 ...</translation>
         </message>
         <message>
-            <source>Xray failed to start</source>
-            <translation>Xray شروع نشد</translation>
+            <source>Engine failed to start</source>
+            <translation>موتور شروع نشد</translation>
         </message>
         <message>
             <source>Direct mode: Xray only on SOCKS %1 — Psiphon not started.</source>

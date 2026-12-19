@@ -22,6 +22,8 @@ set(SOURCES
     src/LinkConverter.h
     src/XrayConfigBuilder.cpp
     src/XrayConfigBuilder.h
+    src/SingBoxConfigBuilder.cpp
+    src/SingBoxConfigBuilder.h
     src/PsiphonConfigBuilder.cpp
     src/PsiphonConfigBuilder.h
     src/SubscriptionManager.cpp
@@ -57,7 +59,7 @@ set_target_properties(PsiphonOverXray PROPERTIES
 )
 
 # Copy helper binaries (xray / psiphon-tunnel-core) into the app bundle if present
-foreach(bin xray psiphon-tunnel-core)
+foreach(bin xray sing-box psiphon-tunnel-core)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/resources/${bin})
         add_custom_command(TARGET PsiphonOverXray POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different

@@ -17,7 +17,8 @@ class ProcessManager;
 class SubscriptionManager;
 
 // UI only: all logic lives in AppSettings, SubscriptionManager, LinkConverter,
-// XrayConfigBuilder, PsiphonConfigBuilder, ProcessManager and SystemProxy.
+// XrayConfigBuilder, SingBoxConfigBuilder, PsiphonConfigBuilder,
+// ProcessManager and SystemProxy.
 // The form is defined in mainwindow.ui (Qt Designer), so Qt handles layout
 // direction (RTL for Persian) itself.
 class MainWindow : public QMainWindow {
@@ -33,11 +34,12 @@ protected:
 private slots:
     void onRegionChanged(int index);
     void onModeChanged(int index);
-    void onConfigChanged(int index);
     void fetchSubscription();
+    void addSingleConfig();
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
+    void onConfigChanged(int index);
     void startAll();
     void stopAll();
     void applySystemProxy();
@@ -55,7 +57,7 @@ private:
     QString regionDir(int regionIndex) const;
     bool directMode() const;
     int currentProxyPort() const;
-    bool writeXrayConfig();
+    bool writeCoreConfig(QString &binaryName, QStringList &args);
     bool writePsiphonConfigFile(int regionIndex, const QString &path);
     void appendLog(const QString &text);
     void updateStatus();
@@ -70,6 +72,7 @@ private:
     void shutdownCleanly();
     QIcon makeTrayIcon() const;
     static QString displayNameForLink(const QString &link);
+    QString displayNameForEntry(const QString &payload) const;
 
     Ui::MainWindow ui;
     AppSettings m_settings;
@@ -85,6 +88,6 @@ private:
     QAction *m_quitAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
-    bool m_suppressConfigRestart = false;
     bool m_trayHintShown = false;
+    bool m_suppressConfigRestart = false;
 };

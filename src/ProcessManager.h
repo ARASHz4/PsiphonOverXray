@@ -19,6 +19,8 @@ public:
     bool startXray(const QString &binaryPath, const QString &configPath);
     bool startPsiphon(const QString &binaryPath, const QString &configPath, const QString &workDir);
     void restartPsiphon(const QString &binaryPath, const QString &configPath, const QString &workDir);
+    bool startEngine(const QString &binaryPath, const QStringList &args);
+    void restartEngine(const QString &binaryPath, const QStringList &args);
     void restartXray(const QString &binaryPath, const QString &configPath);
     void stopAll();
 

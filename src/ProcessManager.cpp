@@ -102,6 +102,26 @@ void ProcessManager::restartXray(const QString &binaryPath, const QString &confi
     startXray(binaryPath, configPath);
 }
 
+bool ProcessManager::startEngine(const QString &binaryPath, const QStringList &args)
+{
+    if (m_xray->state() == QProcess::Running)
+        return true;
+    m_xray->start(binaryPath, args);
+    return m_xray->waitForStarted(3000);
+}
+
+void ProcessManager::restartEngine(const QString &binaryPath, const QStringList &args)
+{
+    if (m_xray->state() == QProcess::Running) {
+        m_xray->terminate();
+        if (!m_xray->waitForFinished(3000)) {
+            m_xray->kill();
+            m_xray->waitForFinished(3000);
+        }
+    }
+    startEngine(binaryPath, args);
+}
+
 void ProcessManager::stopAll()
 {
     for (QProcess *p : {m_psiphon, m_xray}) {

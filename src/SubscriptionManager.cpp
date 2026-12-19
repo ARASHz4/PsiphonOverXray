@@ -38,7 +38,10 @@ QStringList SubscriptionManager::parseLinks(const QString &content)
         const QString scheme = line.left(sep).toLower();
         if (scheme == QStringLiteral("vless") || scheme == QStringLiteral("vmess") ||
             scheme == QStringLiteral("trojan") || scheme == QStringLiteral("ss") ||
-            scheme == QStringLiteral("shadowsocks"))
+            scheme == QStringLiteral("shadowsocks") || scheme == QStringLiteral("http") ||
+            scheme == QStringLiteral("socks") || scheme == QStringLiteral("socks5") ||
+            scheme == QStringLiteral("hysteria2") || scheme == QStringLiteral("hy2") ||
+            scheme == QStringLiteral("tuic") || scheme == QStringLiteral("anytls"))
             links.append(line);
     }
     return links;
