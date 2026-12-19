@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QIcon>
 #include <QMainWindow>
 #include <QStringList>
@@ -12,6 +13,7 @@
 
 class QAction;
 class QNetworkReply;
+class QTcpSocket;
 
 class ProcessManager;
 class SubscriptionManager;
@@ -39,6 +41,7 @@ private slots:
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
+    void onPingSocketDone();
     void onConfigChanged(int index);
     void startAll();
     void stopAll();
@@ -70,6 +73,10 @@ private:
     void setLanguage(AppLanguage lang);
     void showAbout();
     void shutdownCleanly();
+    void pingSelected();
+    void pingAll();
+    void startPingForRow(int row);
+    bool entryHostPort(const QString &payload, QString &host, int &port) const;
     QIcon makeTrayIcon() const;
     static QString displayNameForLink(const QString &link);
     QString displayNameForEntry(const QString &payload) const;
@@ -90,4 +97,8 @@ private:
     bool m_proxyApplied = false;
     bool m_trayHintShown = false;
     bool m_suppressConfigRestart = false;
+    QTcpSocket *m_pingSocket = nullptr;
+    QElapsedTimer m_pingTimer;
+    bool m_pingAllActive = false;
+    int m_pingNextRow = -1;
 };

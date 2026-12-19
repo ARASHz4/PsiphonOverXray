@@ -22,6 +22,7 @@
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QTcpSocket>
 #include <QUrl>
 
 #include "LinkConverter.h"
@@ -59,10 +60,12 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_proc, &ProcessManager::connectedRegion, this, &MainWindow::onConnectedRegion);
 
     connect(ui.fetchBtn, &QPushButton::clicked, this, &MainWindow::fetchSubscription);
+    connect(ui.pingBtn, &QPushButton::clicked, this, &MainWindow::pingSelected);
+    connect(ui.pingAllBtn, &QPushButton::clicked, this, &MainWindow::pingAll);
     connect(ui.addSingleBtn, &QPushButton::clicked, this, &MainWindow::addSingleConfig);
     connect(ui.subUrlEdit, &QLineEdit::textChanged, this,
             [this](const QString &t) { m_settings.setSubscriptionUrl(t); });
-    connect(ui.configCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onConfigChanged);
+    connect(ui.configList, &QListWidget::currentRowChanged, this, &MainWindow::onConfigChanged);
     connect(ui.regionCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onRegionChanged);
     connect(ui.modeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onModeChanged);
     connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
@@ -106,11 +109,11 @@ MainWindow::MainWindow(QWidget *parent)
     if (!saved.subscriptionUrl.isEmpty())
         ui.subUrlEdit->setText(saved.subscriptionUrl);
     m_links = saved.configLinks;
-    ui.configCombo->clear();
+    ui.configList->clear();
     for (const QString &link : m_links)
-        ui.configCombo->addItem(displayNameForLink(link));
-    if (saved.selectedConfigIndex >= 0 && saved.selectedConfigIndex < ui.configCombo->count())
-        ui.configCombo->setCurrentIndex(saved.selectedConfigIndex);
+        ui.configList->addItem(displayNameForEntry(link));
+    if (saved.selectedConfigIndex >= 0 && saved.selectedConfigIndex < ui.configList->count())
+        ui.configList->setCurrentRow(saved.selectedConfigIndex);
     if (saved.modeIndex >= 0 && saved.modeIndex < ui.modeCombo->count())
         ui.modeCombo->setCurrentIndex(saved.modeIndex);
     const int codeIdx = saved.regionCode.isEmpty() ? -1 : ui.regionCombo->findData(saved.regionCode);
@@ -232,7 +235,7 @@ void MainWindow::saveAllSettings()
     AppSettingsData d;
     d.subscriptionUrl = ui.subUrlEdit->text();
     d.configLinks = m_links;
-    d.selectedConfigIndex = ui.configCombo->currentIndex();
+    d.selectedConfigIndex = ui.configList->currentRow();
     d.regionIndex = ui.regionCombo->currentIndex();
     d.regionCode = RegionCatalog::codeAt(ui.regionCombo->currentIndex());
     d.modeIndex = ui.modeCombo->currentIndex();
@@ -280,6 +283,8 @@ void MainWindow::retranslateUi()
                                  "PsiphonOverXray — Psiphon over Xray"));
     ui.subLabel->setText(trText("لینک اشتراک (Subscription URL):", "Subscription URL:"));
     ui.fetchBtn->setText(trText("دریافت کانفیگ‌ها", "Fetch configs"));
+    ui.pingBtn->setText(trText("پینگ انتخاب‌شده", "Ping selected"));
+    ui.pingAllBtn->setText(trText("پینگ همه", "Ping all"));
     ui.tabWidget->setTabText(0, trText("اشتراک", "Subscription"));
     ui.tabWidget->setTabText(1, trText("کانفیگ تکی", "Single config"));
     ui.addSingleBtn->setText(trText("افزودن کانفیگ تکی", "Add single config"));
@@ -526,12 +531,128 @@ void MainWindow::addSingleConfig()
 
     m_links.append(payload);
     m_suppressConfigRestart = true;
-    ui.configCombo->addItem(displayNameForEntry(payload));
-    ui.configCombo->setCurrentIndex(ui.configCombo->count() - 1);
+    ui.configList->addItem(displayNameForEntry(payload));
+    ui.configList->setCurrentRow(ui.configList->count() - 1);
     m_suppressConfigRestart = false;
     saveAllSettings();
     appendLog(trText("کانفیگ تکی اضافه شد.", "Single config added."));
     updateStatus();
+}
+
+bool MainWindow::entryHostPort(const QString &payload, QString &host, int &port) const
+{
+    const QString t = payload.trimmed();
+    if (!t.startsWith(QLatin1Char('{'))) {
+        const QUrl u(t);
+        host = u.host();
+        port = u.port(443);
+        return !host.isEmpty() && port > 0;
+    }
+    QJsonObject out;
+    CoreEngine engine = CoreEngine::Xray;
+    QString err;
+    if (!LinkConverter::outboundFromJsonText(t, engine, out, err))
+        return false;
+    if (engine == CoreEngine::SingBox) {
+        host = out.value(QStringLiteral("server")).toString();
+        port = out.value(QStringLiteral("server_port")).toVariant().toInt();
+    } else {
+        const QJsonObject settings = out.value(QStringLiteral("settings")).toObject();
+        const QJsonArray vnext = settings.value(QStringLiteral("vnext")).toArray();
+        const QJsonArray servers = settings.value(QStringLiteral("servers")).toArray();
+        if (!vnext.isEmpty()) {
+            host = vnext.first().toObject().value(QStringLiteral("address")).toString();
+            port = vnext.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
+        } else if (!servers.isEmpty()) {
+            host = servers.first().toObject().value(QStringLiteral("address")).toString();
+            port = servers.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
+        }
+    }
+    return !host.isEmpty() && port > 0;
+}
+
+void MainWindow::pingSelected()
+{
+    const int row = ui.configList->currentRow();
+    if (row < 0 || row >= m_links.size()) {
+        appendLog(trText("اول یک کانفیگ از لیست انتخاب کن.", "Select a config from the list first."));
+        return;
+    }
+    m_pingAllActive = false;
+    startPingForRow(row);
+}
+
+void MainWindow::pingAll()
+{
+    if (m_links.isEmpty()) {
+        appendLog(trText("لیست کانفیگ خالی است.", "The config list is empty."));
+        return;
+    }
+    m_pingAllActive = true;
+    m_pingNextRow = 0;
+    startPingForRow(0);
+}
+
+void MainWindow::startPingForRow(int row)
+{
+    if (row < 0 || row >= m_links.size()) {
+        m_pingAllActive = false;
+        appendLog(trText("پینگ همه تمام شد.", "Ping all finished."));
+        return;
+    }
+    QString host;
+    int port = 0;
+    if (!entryHostPort(m_links.at(row), host, port)) {
+        appendLog(trText("پینگ %1: آدرس پیدا نشد.", "Ping %1: address not found.").arg(row + 1));
+        if (m_pingAllActive)
+            startPingForRow(++m_pingNextRow);
+        return;
+    }
+    if (m_pingSocket) {
+        m_pingSocket->abort();
+        m_pingSocket->deleteLater();
+        m_pingSocket = nullptr;
+    }
+    auto *sock = new QTcpSocket(this);
+    m_pingSocket = sock;
+    sock->setProperty("row", row);
+    sock->setProperty("host", host);
+    sock->setProperty("port", port);
+    connect(sock, &QTcpSocket::connected, this, &MainWindow::onPingSocketDone);
+    connect(sock, &QTcpSocket::errorOccurred, this,
+            [this](QAbstractSocket::SocketError) { onPingSocketDone(); });
+    QTimer::singleShot(5000, sock, [sock]() {
+        if (sock->state() != QAbstractSocket::ConnectedState)
+            sock->abort();
+    });
+    m_pingTimer.start();
+    sock->connectToHost(host, static_cast<quint16>(port));
+}
+
+void MainWindow::onPingSocketDone()
+{
+    auto *sock = qobject_cast<QTcpSocket *>(sender());
+    if (!sock)
+        return;
+    const int row = sock->property("row").toInt();
+    const bool ok = sock->state() == QAbstractSocket::ConnectedState;
+    const qint64 ms = m_pingTimer.elapsed();
+    if (row >= 0 && row < m_links.size()) {
+        QString label = displayNameForEntry(m_links.at(row));
+        label += ok ? trText(" • %1ms", " • %1 ms").arg(ms) : trText(" • ناموفق", " • failed");
+        if (auto *item = ui.configList->item(row))
+            item->setText(label);
+        appendLog(trText("پینگ %1 (%2:%3): %4", "Ping %1 (%2:%3): %4")
+                      .arg(row + 1)
+                      .arg(sock->property("host").toString())
+                      .arg(sock->property("port").toInt())
+                      .arg(ok ? trText("%1ms", "%1 ms").arg(ms) : trText("ناموفق", "failed")));
+    }
+    sock->deleteLater();
+    if (m_pingSocket == sock)
+        m_pingSocket = nullptr;
+    if (m_pingAllActive)
+        startPingForRow(++m_pingNextRow);
 }
 
 void MainWindow::fetchSubscription()
@@ -554,11 +675,11 @@ void MainWindow::onLinksReady(const QStringList &links)
     ui.fetchBtn->setEnabled(true);
     m_links = links;
     m_suppressConfigRestart = true;
-    ui.configCombo->clear();
+    ui.configList->clear();
     for (const QString &link : m_links)
-        ui.configCombo->addItem(displayNameForLink(link));
+        ui.configList->addItem(displayNameForEntry(link));
     if (!m_links.isEmpty())
-        ui.configCombo->setCurrentIndex(0);
+        ui.configList->setCurrentRow(0);
     m_suppressConfigRestart = false;
     saveAllSettings();
     appendLog(trText("%1 کانفیگ از اشتراک دریافت و ذخیره شد.", "%1 configs received from subscription and saved.").arg(m_links.size()));
@@ -579,7 +700,7 @@ void MainWindow::onConnectedRegion(const QString &code)
 
 bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
 {
-    const int idx = ui.configCombo->currentIndex();
+    const int idx = ui.configList->currentRow();
     if (idx < 0 || idx >= m_links.size()) {
         QMessageBox::warning(this, trText("انتخاب کانفیگ", "Select a config"),
                              trText("اول لینک اشتراک را وارد کن و یک کانفیگ از لیست انتخاب کن.",

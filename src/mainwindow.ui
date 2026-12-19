@@ -109,11 +109,29 @@
            </widget>
           </item>
           <item>
-           <widget class="QComboBox" name="configCombo"/>
+           <widget class="QListWidget" name="configList"/>
           </item>
          </layout>
         </item>
-       </layout>
+               <item>
+         <layout class="QHBoxLayout" name="pingRow">
+          <item>
+           <widget class="QPushButton" name="pingBtn">
+            <property name="text">
+             <string>Ping selected</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="pingAllBtn">
+            <property name="text">
+             <string>Ping all</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+</layout>
       </widget>
       <widget class="QWidget" name="singleTab">
        <attribute name="title">
@@ -122,11 +140,17 @@
        <layout class="QVBoxLayout" name="singleLayout">
         <item>
          <widget class="QPlainTextEdit" name="singleEdit">
-          <property name="minimumSize">
+          <property name="maximumSize">
            <size>
-            <width>0</width>
-            <height>56</height>
+            <width>16777215</width>
+            <height>72</height>
            </size>
+          </property>
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
           </property>
           <property name="placeholderText">
            <string>Single config: paste a vless:// link or Xray/sing-box JSON here</string>

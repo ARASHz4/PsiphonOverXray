@@ -24,6 +24,14 @@
             <translation>دریافت کانفیگ‌ها</translation>
         </message>
         <message>
+            <source>Ping selected</source>
+            <translation>پینگ انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Ping all</source>
+            <translation>پینگ همه</translation>
+        </message>
+        <message>
             <source>Subscription</source>
             <translation>اشتراک</translation>
         </message>
@@ -180,6 +188,42 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>Single config added.</source>
             <translation>کانفیگ تکی اضافه شد.</translation>
+        </message>
+        <message>
+            <source>Select a config from the list first.</source>
+            <translation>اول یک کانفیگ از لیست انتخاب کن.</translation>
+        </message>
+        <message>
+            <source>The config list is empty.</source>
+            <translation>لیست کانفیگ خالی است.</translation>
+        </message>
+        <message>
+            <source>Ping all finished.</source>
+            <translation>پینگ همه تمام شد.</translation>
+        </message>
+        <message>
+            <source>Ping %1: address not found.</source>
+            <translation>پینگ %1: آدرس پیدا نشد.</translation>
+        </message>
+        <message>
+            <source> • %1 ms</source>
+            <translation> • %1ms</translation>
+        </message>
+        <message>
+            <source> • failed</source>
+            <translation> • ناموفق</translation>
+        </message>
+        <message>
+            <source>Ping %1 (%2:%3): %4</source>
+            <translation>پینگ %1 (%2:%3): %4</translation>
+        </message>
+        <message>
+            <source>%1 ms</source>
+            <translation>%1ms</translation>
+        </message>
+        <message>
+            <source>failed</source>
+            <translation>ناموفق</translation>
         </message>
         <message>
             <source>Invalid link</source>
