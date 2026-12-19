@@ -36,10 +36,31 @@ struct Region {
     const char *flag;
 };
 const Region kRegions[] = {
-    {"US", "🇺🇸"}, {"DE", "🇩🇪"}, {"CA", "🇨🇦"}, {"FR", "🇫🇷"}, {"GB", "🇬🇧"},
-    {"IT", "🇮🇹"}, {"NL", "🇳🇱"}, {"FI", "🇫🇮"}, {"NO", "🇳🇴"}, {"DK", "🇩🇰"},
-    {"JP", "🇯🇵"}, {"CH", "🇨🇭"}, {"ES", "🇪🇸"}, {"PL", "🇵🇱"}, {"SE", "🇸🇪"},
-    {"AT", "🇦🇹"}, {"IN", "🇮🇳"}, {"CZ", "🇨🇿"},
+    {"AT", "🇦🇹"},
+    {"AU", "🇦🇺"},
+    {"BE", "🇧🇪"},
+    {"CA", "🇨🇦"},
+    {"CH", "🇨🇭"},
+    {"CZ", "🇨🇿"},
+    {"DE", "🇩🇪"},
+    {"DK", "🇩🇰"},
+    {"ES", "🇪🇸"},
+    {"FI", "🇫🇮"},
+    {"FR", "🇫🇷"},
+    {"GB", "🇬🇧"},
+    {"ID", "🇮🇩"},
+    {"IE", "🇮🇪"},
+    {"IN", "🇮🇳"},
+    {"IT", "🇮🇹"},
+    {"JP", "🇯🇵"},
+    {"NL", "🇳🇱"},
+    {"NO", "🇳🇴"},
+    {"PL", "🇵🇱"},
+    {"RO", "🇷🇴"},
+    {"RS", "🇷🇸"},
+    {"SE", "🇸🇪"},
+    {"SG", "🇸🇬"},
+    {"US", "🇺🇸"},
 };
 const int kRegionCount = static_cast<int>(sizeof(kRegions) / sizeof(kRegions[0]));
 
@@ -343,7 +364,8 @@ MainWindow::MainWindow(QWidget *parent)
     row->addWidget(m_regionLabel);
     m_regionCombo = new QComboBox(central);
     for (int i = 0; i < kRegionCount; ++i) {
-        m_regionCombo->addItem(QStringLiteral("%1 %2").arg(QString::fromUtf8(kRegions[i].flag), QString::fromLatin1(kRegions[i].code)));
+        m_regionCombo->addItem(QStringLiteral("%1 %2").arg(QString::fromUtf8(kRegions[i].flag), QString::fromLatin1(kRegions[i].code)),
+                                 QString::fromLatin1(kRegions[i].code));
     }
     row->addWidget(m_regionCombo);
     m_portLabel = new QLabel(central);
@@ -362,6 +384,8 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addLayout(btnRow);
 
     m_statusLabel = new QLabel(QStringLiteral("وضعیت: متوقف"), central);
+    m_statusLabel->setStyleSheet(QStringLiteral("font-weight: bold; padding: 8px; background: #eef2ff; border-radius: 8px;"));
+    m_statusLabel->setWordWrap(true);
     layout->addWidget(m_statusLabel);
 
     m_logEdit = new QPlainTextEdit(central);
@@ -510,12 +534,14 @@ QString MainWindow::supportDir() const
 
 int MainWindow::socksPortFor(int regionIndex) const
 {
-    return 1081 + regionIndex;
+    Q_UNUSED(regionIndex);
+    return 1081;
 }
 
 int MainWindow::httpPortFor(int regionIndex) const
 {
-    return regionIndex < 9 ? 8081 + regionIndex : 20810 + (regionIndex - 9);
+    Q_UNUSED(regionIndex);
+    return 8081;
 }
 
 void MainWindow::onRegionChanged(int index)
@@ -525,12 +551,42 @@ void MainWindow::onRegionChanged(int index)
     {
         QSettings settings;
         settings.setValue(QStringLiteral("regionIndex"), index);
+        settings.setValue(QStringLiteral("regionCode"), QString::fromLatin1(kRegions[index].code));
         settings.sync();
     }
     if (directMode()) {
         m_portLabel->setText(QStringLiteral("SOCKS مستقیم Xray: 127.0.0.1:%1").arg(m_xraySocksPort));
-    } else {
-        m_portLabel->setText(QStringLiteral("SOCKS: 127.0.0.1:%1").arg(socksPortFor(index)));
+        return;
+    }
+    m_portLabel->setText(QStringLiteral("SOCKS سایفون: 127.0.0.1:%1").arg(socksPortFor(index)));
+
+    // Apply region change live: restart Psiphon with the new region config.
+    if (m_psiphon->state() == QProcess::Running) {
+        const QString code = QString::fromLatin1(kRegions[index].code);
+        appendLog(QStringLiteral("تغییر ریجن سایفون به %1 — راه‌اندازی مجدد سایفون...").arg(code));
+        m_psiphon->terminate();
+        if (!m_psiphon->waitForFinished(3000))
+            m_psiphon->kill();
+        const QString bin = findBinary(QStringLiteral("psiphon-tunnel-core"));
+        if (bin.isEmpty()) {
+            appendLog(QStringLiteral("باینری سایفون پیدا نشد."));
+            updateStatus();
+            return;
+        }
+        const QString base = supportDir() + QDir::separator() +
+                             QStringLiteral("psiphon-") + code.toLower();
+        QDir().mkpath(base);
+        const QString cfg = base + QStringLiteral("/psiphon.config");
+        if (!writePsiphonConfig(index, cfg)) {
+            appendLog(QStringLiteral("نوشتن کانفیگ سایفون ناموفق بود."));
+            updateStatus();
+            return;
+        }
+        m_psiphon->setWorkingDirectory(base);
+        m_psiphon->start(bin, {QStringLiteral("-config"), cfg});
+        if (!m_psiphon->waitForStarted(3000))
+            appendLog(QStringLiteral("خطا در شروع مجدد سایفون"));
+        updateStatus();
     }
 }
 
@@ -569,14 +625,22 @@ void MainWindow::updateStatus()
 {
     const bool xrayRunning = m_xray->state() == QProcess::Running;
     const bool psiphonRunning = m_psiphon->state() == QProcess::Running;
+    const QString code = QString::fromLatin1(kRegions[m_regionCombo->currentIndex()].code);
+    const QString proxyState = m_proxyApplied ? QStringLiteral("فعال") : QStringLiteral("غیرفعال");
     if (directMode()) {
-        m_statusLabel->setText(QStringLiteral("حالت مستقیم Xray: %1 | سایفون: خاموش (بدون واسط)")
-                                   .arg(xrayRunning ? QStringLiteral("روشن") : QStringLiteral("خاموش")));
+        m_statusLabel->setText(
+            QStringLiteral("حالت اتصال: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3")
+                .arg(xrayRunning ? QStringLiteral("روشن") : QStringLiteral("خاموش"))
+                .arg(m_xraySocksPort)
+                .arg(proxyState));
     } else {
-        m_statusLabel->setText(QStringLiteral("Xray: %1 | Psiphon (%2): %3")
-                                   .arg(xrayRunning ? QStringLiteral("روشن") : QStringLiteral("خاموش"),
-                                        QString::fromLatin1(kRegions[m_regionCombo->currentIndex()].code),
-                                        psiphonRunning ? QStringLiteral("روشن") : QStringLiteral("خاموش")));
+        m_statusLabel->setText(
+            QStringLiteral("حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5")
+                .arg(code)
+                .arg(xrayRunning ? QStringLiteral("روشن") : QStringLiteral("خاموش"))
+                .arg(psiphonRunning ? QStringLiteral("روشن") : QStringLiteral("خاموش"))
+                .arg(socksPortFor(m_regionCombo->currentIndex()))
+                .arg(proxyState));
     }
 }
 
@@ -600,9 +664,15 @@ void MainWindow::loadSettings()
     if (modeIdx >= 0 && modeIdx < m_modeCombo->count())
         m_modeCombo->setCurrentIndex(modeIdx);
 
-    const int regionIdx = settings.value(QStringLiteral("regionIndex"), 0).toInt();
-    if (regionIdx >= 0 && regionIdx < m_regionCombo->count())
-        m_regionCombo->setCurrentIndex(regionIdx);
+    const QString regionCode = settings.value(QStringLiteral("regionCode")).toString();
+    const int codeIdx = regionCode.isEmpty() ? -1 : m_regionCombo->findData(regionCode);
+    if (codeIdx >= 0) {
+        m_regionCombo->setCurrentIndex(codeIdx);
+    } else {
+        const int regionIdx = settings.value(QStringLiteral("regionIndex"), 0).toInt();
+        if (regionIdx >= 0 && regionIdx < m_regionCombo->count())
+            m_regionCombo->setCurrentIndex(regionIdx);
+    }
 
     if (!m_links.isEmpty())
         appendLog(QStringLiteral("%1 کانفیگ ذخیره‌شده بارگذاری شد.").arg(m_links.size()));
@@ -615,6 +685,7 @@ void MainWindow::saveSettings()
     settings.setValue(QStringLiteral("configLinks"), m_links);
     settings.setValue(QStringLiteral("selectedConfigIndex"), m_configCombo->currentIndex());
     settings.setValue(QStringLiteral("regionIndex"), m_regionCombo->currentIndex());
+    settings.setValue(QStringLiteral("regionCode"), QString::fromLatin1(kRegions[m_regionCombo->currentIndex()].code));
     settings.setValue(QStringLiteral("modeIndex"), m_modeCombo->currentIndex());
     settings.sync();
 }
@@ -747,8 +818,8 @@ bool MainWindow::writeXrayConfig()
 
 bool MainWindow::writePsiphonConfig(int regionIndex, const QString &path)
 {
-    const QString num = QStringLiteral("%1").arg(regionIndex + 1, 2, 10, QLatin1Char('0'));
-    const QString dirName = QStringLiteral("psiphon") + num;
+    const QString dirName = QStringLiteral("psiphon-") +
+                            QString::fromLatin1(kRegions[regionIndex].code).toLower();
     const QString base = supportDir() + QDir::separator() + dirName;
     const QString dataDir = base + QStringLiteral("/data");
     QDir().mkpath(dataDir);
@@ -795,8 +866,8 @@ void MainWindow::startAll()
     }
 
     const int idx = m_regionCombo->currentIndex();
-    const QString num = QStringLiteral("%1").arg(idx + 1, 2, 10, QLatin1Char('0'));
-    const QString base = supportDir() + QDir::separator() + QStringLiteral("psiphon") + num;
+    const QString base = supportDir() + QDir::separator() + QStringLiteral("psiphon-") +
+                         QString::fromLatin1(kRegions[idx].code).toLower();
     QDir().mkpath(base);
     const QString psiphonCfg = base + QStringLiteral("/psiphon.config");
     if (!direct && !writePsiphonConfig(idx, psiphonCfg)) {
