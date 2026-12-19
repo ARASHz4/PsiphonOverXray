@@ -16,14 +16,32 @@
 
 ```
 CMakeLists.txt
+translations/
+  psiphonoverxray_fa.ts   ترجمهٔ فارسی (استاندارد Qt Linguist)
 src/
-  main.cpp        نقطهٔ ورود QApplication
-  mainwindow.h    اعلان کلاس و اعضا
-  mainwindow.cpp  UI + منطق (اشتراک، تبدیل لینک، اجرای پروسس‌ها، پروکسی سیستم، ترِی)
+  main.cpp                نقطهٔ ورود QApplication (نسخهٔ اپ)
+  mainwindow.*            فقط رابط کاربری + ارکستراسیون
+  RegionCatalog.*         لیست ریجن‌ها و پورت‌های ثابت
+  AppSettings.*           ذخیره‌سازی QSettings
+  SubscriptionManager.*   دریافت اشتراک و پارس Base64/لینک‌ها
+  LinkConverter.*         تبدیل share link به outbound Xray
+  XrayConfigBuilder.*     ساخت کانفیگ کلاینت Xray
+  PsiphonConfigBuilder.*  ساخت کانفیگ سایفون از تمپلیت رسمی
+  ProcessManager.*        مالکیت پروسس‌های Xray و سایفون (شروع/توقف/ری‌استارت)
+  SystemProxy.*           پروکسی سیستم مک با networksetup
+  Language.h              enum زبان و کمکی‌های چندزبانه
 resources/        باینری‌های کمکی (در گیت نیستند):
   xray                    نسخهٔ رسمی darwin/arm64
   psiphon-tunnel-core     بیلدشده از سورس رسمی با Go برای darwin/arm64
 ```
+
+## چندزبانه (استاندارد Qt)
+
+- متن‌های رابط کاربری با `tr()` و سورس انگلیسی نوشته شده‌اند؛ ترجمهٔ فارسی در `translations/psiphonoverxray_fa.ts` است.
+- در بیلد، `qt_add_translations` + ‏`lrelease` فایل ‎`.qm`‎ را تولید و در باندل embed می‌کنند (`:/i18n/`).
+- تعویض زبان در UI با `QTranslator` (`MainWindow::applyLanguage`) انجام می‌شود و انتخاب زبان با کلید `language` در تنظیمات ذخیره می‌شود.
+- آیکن اپ: `PsiphonOverXray.svg` (سورس) → ‎`PsiphonOverXray.icns`‎ در باندل (`MACOSX_BUNDLE_ICON_FILE`).
+- نسخهٔ اپ در `CMakeLists.txt` (`project VERSION`) و `Info.plist` باندل (`0.2.0`) و برچسب نسخه در UI نمایش داده می‌شود.
 
 ## بیلد
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="1024" height="1024" rx="210" ry="210"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#bg)"/>
+    <text x="512" y="400" font-family="Arial Black, Arial" font-size="430" font-weight="900" fill="#ffffff" text-anchor="middle">P</text>
+    <rect x="250" y="555" width="524" height="30" rx="15" fill="#f97316"/>
+    <text x="512" y="860" font-family="Arial Black, Arial" font-size="360" font-weight="900" fill="#fb923c" text-anchor="middle">X</text>
+  </g>
+</svg>

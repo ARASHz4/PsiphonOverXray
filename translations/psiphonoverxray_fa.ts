@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="fa">
+<context>
+    <name>MainWindow</name>
+        <message>
+            <source>Saved configs loaded.</source>
+            <translation>کانفیگ‌های ذخیره‌شده بارگذاری شدند.</translation>
+        </message>
+        <message>
+            <source>App minimized to tray. Use the tray menu's "Quit Completely" to exit fully.</source>
+            <translation>برنامه در ترِی در حال اجرا باقی ماند. برای خروج کامل، از منوی ترِی گزینهٔ «خروج کامل» را بزنید.</translation>
+        </message>
+        <message>
+            <source>PsiphonOverXray — Psiphon over Xray</source>
+            <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+        </message>
+        <message>
+            <source>Subscription URL:</source>
+            <translation>لینک اشتراک (Subscription URL):</translation>
+        </message>
+        <message>
+            <source>Fetch configs</source>
+            <translation>دریافت کانفیگ‌ها</translation>
+        </message>
+        <message>
+            <source>Selected Xray config:</source>
+            <translation>کانفیگ انتخابی Xray:</translation>
+        </message>
+        <message>
+            <source>Connection mode:</source>
+            <translation>حالت اتصال:</translation>
+        </message>
+        <message>
+            <source>Via Psiphon (VLESS ← Psiphon)</source>
+            <translation>از طریق سایفون (VLESS ← Psiphon)</translation>
+        </message>
+        <message>
+            <source>Direct Xray (no Psiphon)</source>
+            <translation>مستقیم با Xray (بدون سایفون)</translation>
+        </message>
+        <message>
+            <source>Language:</source>
+            <translation>زبان:</translation>
+        </message>
+        <message>
+            <source>Psiphon region:</source>
+            <translation>ریجن سایفون:</translation>
+        </message>
+        <message>
+            <source>Start</source>
+            <translation>شروع</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>توقف</translation>
+        </message>
+        <message>
+            <source>Apply system proxy</source>
+            <translation>اعمال پروکسی سیستم (مک)</translation>
+        </message>
+        <message>
+            <source>Remove system proxy</source>
+            <translation>حذف پروکسی سیستم</translation>
+        </message>
+        <message>
+            <source>Show window</source>
+            <translation>نمایش برنامه</translation>
+        </message>
+        <message>
+            <source>Quit completely</source>
+            <translation>خروج کامل</translation>
+        </message>
+        <message>
+            <source>Direct Xray SOCKS: 127.0.0.1:%1</source>
+            <translation>SOCKS مستقیم Xray: 127.0.0.1:%1</translation>
+        </message>
+        <message>
+            <source>Psiphon SOCKS: 127.0.0.1:%1</source>
+            <translation>SOCKS سایفون: 127.0.0.1:%1</translation>
+        </message>
+        <message>
+            <source>Switching Psiphon region to %1 — restarting Psiphon...</source>
+            <translation>تغییر ریجن سایفون به %1 — راه‌اندازی مجدد سایفون...</translation>
+        </message>
+        <message>
+            <source>Psiphon binary not found.</source>
+            <translation>باینری سایفون پیدا نشد.</translation>
+        </message>
+        <message>
+            <source>Failed to write Psiphon config.</source>
+            <translation>نوشتن کانفیگ سایفون ناموفق بود.</translation>
+        </message>
+        <message>
+            <source>active</source>
+            <translation>فعال</translation>
+        </message>
+        <message>
+            <source>off</source>
+            <translation>غیرفعال</translation>
+        </message>
+        <message>
+            <source>on</source>
+            <translation>روشن</translation>
+        </message>
+        <message>
+            <source>Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3</source>
+            <translation>حالت اتصال: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3</translation>
+        </message>
+        <message>
+            <source>Connection mode: Via Psiphon (%1) | Xray: %2 | Psiphon: %3 (SOCKS %4) | System proxy: %5</source>
+            <translation>حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
+        </message>
+        <message>
+            <source>Invalid link</source>
+            <translation>لینک نامعتبر</translation>
+        </message>
+        <message>
+            <source>Please enter a valid subscription URL.</source>
+            <translation>لطفاً یک لینک اشتراک معتبر وارد کنید.</translation>
+        </message>
+        <message>
+            <source>Fetching subscription from server...</source>
+            <translation>در حال دریافت اشتراک از سرور...</translation>
+        </message>
+        <message>
+            <source>%1 configs received from subscription and saved.</source>
+            <translation>%1 کانفیگ از اشتراک دریافت و ذخیره شد.</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطا</translation>
+        </message>
+        <message>
+            <source>Subscription fetch failed: %1</source>
+            <translation>خطا در دریافت اشتراک: %1</translation>
+        </message>
+        <message>
+            <source>✅ Psiphon connected — egress region: %1</source>
+            <translation>✅ اتصال سایفون برقرار شد — ریجن خروجی: %1</translation>
+        </message>
+        <message>
+            <source>Select a config</source>
+            <translation>انتخاب کانفیگ</translation>
+        </message>
+        <message>
+            <source>Enter a subscription URL first and pick a config from the list.</source>
+            <translation>اول لینک اشتراک را وارد کن و یک کانفیگ از لیست انتخاب کن.</translation>
+        </message>
+        <message>
+            <source>Cannot write Xray config</source>
+            <translation>نوشتن کانفیگ Xray ممکن نیست</translation>
+        </message>
+        <message>
+            <source>Already running.</source>
+            <translation>قبلاً شروع شده است.</translation>
+        </message>
+        <message>
+            <source>Binary not found</source>
+            <translation>باینری پیدا نشد</translation>
+        </message>
+        <message>
+            <source>xray / psiphon-tunnel-core binaries are missing from the app Resources folder.</source>
+            <translation>باینری‌های xray / psiphon-tunnel-core در پوشهٔ Resources برنامه نیستند.</translation>
+        </message>
+        <message>
+            <source>Cannot write Psiphon config</source>
+            <translation>نوشتن کانفیگ سایفون ممکن نیست</translation>
+        </message>
+        <message>
+            <source>Starting Xray on port %1...</source>
+            <translation>شروع Xray روی پورت %1 ...</translation>
+        </message>
+        <message>
+            <source>Xray failed to start</source>
+            <translation>Xray شروع نشد</translation>
+        </message>
+        <message>
+            <source>Direct mode: Xray only on SOCKS %1 — Psiphon not started.</source>
+            <translation>حالت مستقیم: فقط Xray روی SOCKS %1 — سایفون اجرا نمی‌شود.</translation>
+        </message>
+        <message>
+            <source>Starting Psiphon %1 on SOCKS port %2...</source>
+            <translation>شروع سایفون %1 روی پورت SOCKS %2 ...</translation>
+        </message>
+        <message>
+            <source>Psiphon failed to start</source>
+            <translation>سایفون شروع نشد</translation>
+        </message>
+        <message>
+            <source>System proxy on (Wi-Fi → 127.0.0.1:%1)</source>
+            <translation>پروکسی سیستم فعال شد (Wi-Fi → 127.0.0.1:%1)</translation>
+        </message>
+        <message>
+            <source>System proxy removed</source>
+            <translation>پروکسی سیستم حذف شد</translation>
+        </message>
+        <message>
+            <source>System proxy error: %1</source>
+            <translation>خطا در اعمال پروکسی سیستم: %1</translation>
+        </message>
+</context>
+</TS>

@@ -1,24 +1,53 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.1.0 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools)
 
-add_executable(PsiphonOverXray MACOSX_BUNDLE
+set(SOURCES
     src/main.cpp
     src/mainwindow.cpp
     src/mainwindow.h
+    src/RegionCatalog.cpp
+    src/RegionCatalog.h
+    src/Language.h
+    src/AppSettings.cpp
+    src/AppSettings.h
+    src/LinkConverter.cpp
+    src/LinkConverter.h
+    src/XrayConfigBuilder.cpp
+    src/XrayConfigBuilder.h
+    src/PsiphonConfigBuilder.cpp
+    src/PsiphonConfigBuilder.h
+    src/SubscriptionManager.cpp
+    src/SubscriptionManager.h
+    src/ProcessManager.cpp
+    src/ProcessManager.h
+    src/SystemProxy.cpp
+    src/SystemProxy.h
 )
 
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/PsiphonOverXray.icns)
+    list(APPEND SOURCES PsiphonOverXray.icns)
+    set_source_files_properties(PsiphonOverXray.icns PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources")
+endif()
+
+add_executable(PsiphonOverXray MACOSX_BUNDLE ${SOURCES})
+
 target_link_libraries(PsiphonOverXray PRIVATE Qt6::Widgets Qt6::Network)
+
+qt_add_translations(PsiphonOverXray TS_FILES translations/psiphonoverxray_fa.ts)
 
 set_target_properties(PsiphonOverXray PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER "local.psiphonoverxray"
     MACOSX_BUNDLE_BUNDLE_NAME "PsiphonOverXray"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1.0"
+    MACOSX_BUNDLE_BUNDLE_VERSION "0.2.0"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "0.2.0"
+    MACOSX_BUNDLE_ICON_FILE "PsiphonOverXray.icns"
 )
 
 # Copy helper binaries (xray / psiphon-tunnel-core) into the app bundle if present
