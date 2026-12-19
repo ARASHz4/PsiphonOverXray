@@ -25,6 +25,12 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QListWidget>
+#include <QNetworkAccessManager>
+#include <QNetworkProxy>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QTcpSocket>
 #include <QTcpSocket>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
@@ -53,15 +59,17 @@ MainWindow::MainWindow(QWidget *parent)
     ui.setupUi(this);
     ui.verticalLayout->setStretchFactor(ui.logEdit, 3);
     ui.verticalLayout->setStretchFactor(ui.configTree, 2);
-    for (QPushButton *b : {ui.addBtn, ui.pingBtn, ui.pingAllBtn, ui.startBtn, ui.stopBtn, ui.proxyBtn, ui.unproxyBtn})
+    for (QPushButton *b : {ui.addBtn, ui.pingBtn, ui.pingAllBtn, ui.pingRegionBtn, ui.startBtn, ui.stopBtn, ui.proxyBtn, ui.unproxyBtn})
         b->setFixedHeight(32);
     setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
 
     for (int i = 0; i < RegionCatalog::count(); ++i) {
-        ui.regionCombo->addItem(QStringLiteral("%1 %2").arg(RegionCatalog::flagAt(i), RegionCatalog::codeAt(i)),
-                                RegionCatalog::codeAt(i));
+        auto *it = new QListWidgetItem(ui.regionList);
+        it->setText(QStringLiteral("%1 %2").arg(RegionCatalog::flagAt(i), RegionCatalog::codeAt(i)));
+        it->setData(Qt::UserRole, RegionCatalog::codeAt(i));
     }
+    ui.regionList->setEnabled(false);
 
     connect(m_subMgr, &SubscriptionManager::linksReady, this, &MainWindow::onLinksReady);
     connect(m_subMgr, &SubscriptionManager::fetchFailed, this, &MainWindow::onFetchFailed);
@@ -75,7 +83,13 @@ MainWindow::MainWindow(QWidget *parent)
             [this](QTreeWidgetItem *, QTreeWidgetItem *) { onConfigChanged(); });
     ui.configTree->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(ui.configTree, &QTreeWidget::customContextMenuRequested, this, &MainWindow::onConfigContextMenu);
-    connect(ui.regionCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onRegionChanged);
+    connect(ui.regionList, &QListWidget::currentRowChanged, this, &MainWindow::onRegionChanged);
+    connect(ui.regionList, &QListWidget::itemClicked, this,
+            [this](QListWidgetItem *item) { onRegionChanged(ui.regionList->row(item)); });
+    ui.regionList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui.regionList, &QListWidget::customContextMenuRequested, this, &MainWindow::onRegionContextMenu);
+    connect(ui.pingRegionBtn, &QPushButton::clicked, this,
+            [this]() { pingRegionRow(ui.regionList->currentRow()); });
     connect(ui.modeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onModeChanged);
     connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
     connect(ui.stopBtn, &QPushButton::clicked, this, &MainWindow::stopAll);
@@ -98,6 +112,11 @@ MainWindow::MainWindow(QWidget *parent)
     m_addBtn->setMenu(addMenu);
 
     // Tray (menu-bar) icon
+    m_net = new QNetworkAccessManager(this);
+    m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
+                                  RegionCatalog::kPsiphonSocksPort));
+    connect(m_net, &QNetworkAccessManager::finished, this, &MainWindow::onRegionPingFinished);
+
     m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
     m_tray->setToolTip(QStringLiteral("PsiphonOverXray v0.2.0"));
     auto *trayMenu = new QMenu(this);
@@ -125,11 +144,10 @@ MainWindow::MainWindow(QWidget *parent)
     loadLibrary(saved);
     if (saved.modeIndex >= 0 && saved.modeIndex < ui.modeCombo->count())
         ui.modeCombo->setCurrentIndex(saved.modeIndex);
-    const int codeIdx = saved.regionCode.isEmpty() ? -1 : ui.regionCombo->findData(saved.regionCode);
-    if (codeIdx >= 0)
-        ui.regionCombo->setCurrentIndex(codeIdx);
-    else if (saved.regionIndex >= 0 && saved.regionIndex < ui.regionCombo->count())
-        ui.regionCombo->setCurrentIndex(saved.regionIndex);
+    const int codeIdx = saved.regionCode.isEmpty() ? -1 : RegionCatalog::indexOfCode(saved.regionCode);
+    const int wantRow = codeIdx >= 0 ? codeIdx : saved.regionIndex;
+    if (wantRow >= 0 && wantRow < ui.regionList->count())
+        ui.regionList->setCurrentRow(wantRow);
     m_suppressConfigRestart = false;
 
     retranslateUi();
@@ -307,21 +325,26 @@ void MainWindow::rebuildTree(int restoreFlatIndex)
             top->setFlags(Qt::ItemIsEnabled); // group header: not selectable
             for (const QString &link : e.links) {
                 auto *child = new QTreeWidgetItem(top);
-                child->setText(0, displayNameForEntry(link));
-                child->setData(0, Qt::UserRole, m_links.size());
+                const int flat = m_links.size();
+                child->setText(0, QStringLiteral("%1%2").arg(flat == restoreFlatIndex ? QStringLiteral("✓ ") : QString(),
+                                                            displayNameForEntry(link)));
+                child->setData(0, Qt::UserRole, flat);
                 m_links.append(link);
                 m_flatItems.append(child);
             }
             top->setExpanded(true);
         } else {
             auto *item = new QTreeWidgetItem(ui.configTree);
-            item->setText(0, displayNameForEntry(e.payload));
-            item->setData(0, Qt::UserRole, m_links.size());
+            const int flat = m_links.size();
+            item->setText(0, QStringLiteral("%1%2").arg(flat == restoreFlatIndex ? QStringLiteral("✓ ") : QString(),
+                                                        displayNameForEntry(e.payload)));
+            item->setData(0, Qt::UserRole, flat);
             m_links.append(e.payload);
             m_flatItems.append(item);
         }
     }
 
+    m_configPingSuffixes.assign(m_links.size(), QString());
     if (restoreFlatIndex >= 0 && restoreFlatIndex < m_flatItems.size())
         ui.configTree->setCurrentItem(m_flatItems.at(restoreFlatIndex));
 }
@@ -398,8 +421,8 @@ void MainWindow::saveAllSettings()
     d.subscriptionUrl = m_lastSubscriptionUrl;
     d.configLinks = m_links;
     d.selectedConfigIndex = selectedFlatIndex();
-    d.regionIndex = ui.regionCombo->currentIndex();
-    d.regionCode = RegionCatalog::codeAt(ui.regionCombo->currentIndex());
+    d.regionIndex = ui.regionList->currentRow();
+    d.regionCode = RegionCatalog::codeAt(ui.regionList->currentRow());
     d.modeIndex = ui.modeCombo->currentIndex();
     d.language = languageToString(m_lang);
     m_settings.save(d);
@@ -452,11 +475,12 @@ void MainWindow::retranslateUi()
     ui.configLabel->setText(trText("کانفیگ‌ها:", "Configs:"));
     ui.pingBtn->setText(trText("پینگ انتخاب‌شده", "Ping selected"));
     ui.pingAllBtn->setText(trText("پینگ همه", "Ping all"));
+    ui.pingRegionBtn->setText(trText("پینگ ریجن انتخاب‌شده", "Ping selected region"));
     ui.modeLabel->setText(trText("حالت اتصال:", "Connection mode:"));
     ui.modeCombo->setItemText(0, trText("از طریق سایفون (VLESS ← Psiphon)", "Via Psiphon (VLESS ← Psiphon)"));
     ui.modeCombo->setItemText(1, trText("مستقیم با Xray (بدون سایفون)", "Direct Xray (no Psiphon)"));
     ui.regionLabel->setText(trText("ریجن سایفون:", "Psiphon region:"));
-    ui.startBtn->setText(trText("شروع", "Start"));
+    ui.startBtn->setText(trText("اتصال", "Connect"));
     ui.stopBtn->setText(trText("توقف", "Stop"));
     ui.proxyBtn->setText(trText("اعمال پروکسی سیستم (مک)", "Apply system proxy"));
     ui.unproxyBtn->setText(trText("حذف پروکسی سیستم", "Remove system proxy"));
@@ -494,30 +518,124 @@ void MainWindow::onRegionChanged(int index)
         return;
     m_settings.setRegion(index, RegionCatalog::codeAt(index));
     updatePortLabel();
-    if (directMode())
+    if (directMode() || m_suppressRegionRestart)
         return;
+    if (m_proc->xrayRunning() && (!m_proc->psiphonRunning() || index != m_activePsiphonRegion))
+        startPsiphonForRegion(index);
+}
 
-    // Apply region change live: restart Psiphon with the new region config.
-    if (m_proc->psiphonRunning()) {
-        const QString code = RegionCatalog::codeAt(index);
-        appendLog(trText("تغییر ریجن سایفون به %1 — راه‌اندازی مجدد سایفون...", "Switching Psiphon region to %1 — restarting Psiphon...")
-                      .arg(code));
-        const QString bin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
-        if (bin.isEmpty()) {
-            appendLog(trText("باینری سایفون پیدا نشد.", "Psiphon binary not found."));
-            updateStatus();
+bool MainWindow::startPsiphonForRegion(int index)
+{
+    if (index < 0 || index >= RegionCatalog::count())
+        return false;
+    const QString bin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
+    if (bin.isEmpty()) {
+        appendLog(trText("باینری سایفون پیدا نشد.", "Psiphon binary not found."));
+        return false;
+    }
+    const QString base = regionDir(index);
+    QDir().mkpath(base);
+    const QString cfg = base + QStringLiteral("/psiphon.config");
+    if (!writePsiphonConfigFile(index, cfg)) {
+        appendLog(trText("نوشتن کانفیگ سایفون ناموفق بود.", "Failed to write Psiphon config."));
+        return false;
+    }
+    appendLog(trText("شروع سایفون %1 روی پورت SOCKS %2 ...", "Starting Psiphon %1 on SOCKS port %2...")
+                  .arg(RegionCatalog::codeAt(index), QString::number(RegionCatalog::kPsiphonSocksPort)));
+    m_proc->restartPsiphon(bin, cfg, base);
+    if (m_proc->psiphonRunning())
+        m_activePsiphonRegion = index;
+    updateStatus();
+    return m_proc->psiphonRunning();
+}
+
+void MainWindow::pingRegionRow(int row)
+{
+    if (row < 0 || row >= RegionCatalog::count())
+        return;
+    if (directMode()) {
+        appendLog(trText("پینگ ریجن فقط در حالت سایفون است.", "Region ping is only available in Psiphon mode."));
+        return;
+    }
+    if (!m_proc->xrayRunning()) {
+        appendLog(trText("اول اتصال Xray را وصل کن.", "Connect Xray first."));
+        return;
+    }
+    if (m_regionPingInProgress) {
+        appendLog(trText("تست پینگ در حال انجام است.", "Ping test already in progress."));
+        return;
+    }
+    m_regionPingInProgress = true;
+    m_regionPingTarget = row;
+    m_regionPingRestore = m_proc->psiphonRunning() ? m_activePsiphonRegion : -1;
+    appendLog(trText("در حال تست ریجن %1 ...", "Testing region %1 ...").arg(RegionCatalog::codeAt(row)));
+
+    m_suppressRegionRestart = true;
+    ui.regionList->setCurrentRow(row);
+    m_suppressRegionRestart = false;
+    if (row != m_activePsiphonRegion || !m_proc->psiphonRunning()) {
+        if (!startPsiphonForRegion(row)) {
+            m_regionPingInProgress = false;
+            m_regionPingTarget = -1;
+            m_regionPingRestore = -1;
             return;
         }
-        const QString base = regionDir(index);
-        QDir().mkpath(base);
-        const QString cfg = base + QStringLiteral("/psiphon.config");
-        if (!writePsiphonConfigFile(index, cfg)) {
-            appendLog(trText("نوشتن کانفیگ سایفون ناموفق بود.", "Failed to write Psiphon config."));
-            updateStatus();
-            return;
-        }
-        m_proc->restartPsiphon(bin, cfg, base);
-        updateStatus();
+    }
+    m_regionPingTimer.start();
+    QNetworkRequest req(QUrl(QStringLiteral("https://www.cloudflare.com/cdn-cgi/trace")));
+    req.setTransferTimeout(30000);
+    m_net->get(req);
+}
+
+void MainWindow::onRegionPingFinished(QNetworkReply *reply)
+{
+    const qint64 ms = m_regionPingTimer.elapsed();
+    const bool ok = reply->error() == QNetworkReply::NoError;
+    reply->deleteLater();
+    const int row = m_regionPingTarget;
+    if (row >= 0 && row < RegionCatalog::count()) {
+        const QString suffix = ok ? trText(" • %1ms", " • %1 ms").arg(ms) : trText(" • ناموفق", " • failed");
+        if (auto *item = ui.regionList->item(row))
+            item->setText(QStringLiteral("%1 %2%3").arg(RegionCatalog::flagAt(row), RegionCatalog::codeAt(row), suffix));
+        appendLog(trText("پینگ ریجن %1: %2", "Ping region %1: %2")
+                      .arg(RegionCatalog::codeAt(row),
+                           ok ? trText("%1ms", "%1 ms").arg(ms) : trText("ناموفق", "failed")));
+    }
+    m_regionPingInProgress = false;
+    const int restore = m_regionPingRestore;
+    m_regionPingTarget = -1;
+    m_regionPingRestore = -1;
+    if (restore >= 0 && restore != row && m_proc->psiphonRunning()) {
+        m_suppressRegionRestart = true;
+        ui.regionList->setCurrentRow(restore);
+        m_suppressRegionRestart = false;
+        startPsiphonForRegion(restore);
+    }
+    updateStatus();
+}
+
+void MainWindow::onRegionContextMenu(const QPoint &pos)
+{
+    auto *item = ui.regionList->itemAt(pos);
+    if (!item)
+        return;
+    const int row = ui.regionList->row(item);
+    QMenu menu(this);
+    auto *pingAct = menu.addAction(trText("پینگ این ریجن", "Ping this region"));
+    auto *chosen = menu.exec(ui.regionList->viewport()->mapToGlobal(pos));
+    if (chosen == pingAct)
+        pingRegionRow(row);
+}
+
+void MainWindow::refreshConfigLabels()
+{
+    const int sel = selectedFlatIndex();
+    for (int i = 0; i < m_flatItems.size(); ++i) {
+        QString label = QStringLiteral("%1%2").arg(i == sel ? QStringLiteral("✓ ") : QString(),
+                                                   displayNameForEntry(m_links.at(i)));
+        if (i < m_configPingSuffixes.size())
+            label += m_configPingSuffixes.at(i);
+        m_flatItems.at(i)->setText(0, label);
     }
 }
 
@@ -526,8 +644,9 @@ void MainWindow::onModeChanged(int index)
     m_settings.setModeIndex(index);
     const bool direct = directMode();
     ui.regionLabel->setVisible(!direct);
-    ui.regionCombo->setVisible(!direct);
-    onRegionChanged(ui.regionCombo->currentIndex());
+    ui.regionList->setVisible(!direct);
+    ui.pingRegionBtn->setVisible(!direct);
+    onRegionChanged(ui.regionList->currentRow());
     updateStatus();
 }
 
@@ -552,7 +671,14 @@ void MainWindow::updateStatus()
 {
     const bool xrayRunning = m_proc->xrayRunning();
     const bool psiphonRunning = m_proc->psiphonRunning();
-    const QString code = RegionCatalog::codeAt(ui.regionCombo->currentIndex());
+    if (!psiphonRunning)
+        m_activePsiphonRegion = -1;
+    ui.regionList->setEnabled(xrayRunning && !directMode());
+    ui.regionLabel->setVisible(!directMode());
+    ui.regionList->setVisible(!directMode());
+    ui.pingRegionBtn->setVisible(!directMode());
+    ui.pingRegionBtn->setEnabled(xrayRunning && !directMode());
+    const QString code = RegionCatalog::codeAt(ui.regionList->currentRow());
     const QString proxyState = m_proxyApplied ? trText("فعال", "active") : trText("غیرفعال", "off");
     const QString on = trText("روشن", "on");
     const QString off = trText("خاموش", "off");
@@ -684,8 +810,14 @@ void MainWindow::onPingSocketDone()
     const bool ok = sock->state() == QAbstractSocket::ConnectedState;
     const qint64 ms = m_pingTimer.elapsed();
     if (row >= 0 && row < m_links.size()) {
-        QString label = displayNameForEntry(m_links.at(row));
-        label += ok ? trText(" • %1ms", " • %1 ms").arg(ms) : trText(" • ناموفق", " • failed");
+        const QString suffix = ok ? trText(" • %1ms", " • %1 ms").arg(ms) : trText(" • ناموفق", " • failed");
+        if (row >= m_configPingSuffixes.size())
+            m_configPingSuffixes.resize(m_links.size());
+        if (row >= 0 && row < m_configPingSuffixes.size())
+            m_configPingSuffixes[row] = suffix;
+        QString label = QStringLiteral("%1%2%3")
+                            .arg(row == selectedFlatIndex() ? QStringLiteral("✓ ") : QString(),
+                                 displayNameForEntry(m_links.at(row)), suffix);
         if (row < m_flatItems.size())
             m_flatItems.at(row)->setText(0, label);
         appendLog(trText("پینگ %1 (%2:%3): %4", "Ping %1 (%2:%3): %4")
@@ -1008,6 +1140,7 @@ void MainWindow::onConfigChanged()
 {
     const int index = selectedFlatIndex();
     m_settings.setSelectedConfigIndex(index);
+    refreshConfigLabels();
     if (m_suppressConfigRestart || index < 0)
         return;
     if (!m_proc->xrayRunning() && !m_proc->psiphonRunning())
@@ -1030,7 +1163,7 @@ void MainWindow::onConfigChanged()
 
     // Re-establish Psiphon tunnels through the new outbound as well.
     if (!directMode() && m_proc->psiphonRunning()) {
-        const int ridx = ui.regionCombo->currentIndex();
+        const int ridx = ui.regionList->currentRow();
         const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
         if (!psiphonBin.isEmpty()) {
             const QString base = regionDir(ridx);
@@ -1119,7 +1252,7 @@ void MainWindow::startAll()
         return;
     }
 
-    const int idx = ui.regionCombo->currentIndex();
+    const int idx = ui.regionList->currentRow();
     const QString base = regionDir(idx);
     QDir().mkpath(base);
     const QString psiphonCfg = base + QStringLiteral("/psiphon.config");
@@ -1144,12 +1277,10 @@ void MainWindow::startAll()
         return;
     }
 
-    appendLog(trText("شروع سایفون %1 روی پورت SOCKS %2 ...", "Starting Psiphon %1 on SOCKS port %2...")
-                  .arg(RegionCatalog::codeAt(idx), QString::number(RegionCatalog::kPsiphonSocksPort)));
-    if (!m_proc->startPsiphon(psiphonBin, psiphonCfg, base)) {
-        QMessageBox::critical(this, trText("خطا", "Error"), trText("سایفون شروع نشد", "Psiphon failed to start"));
-        return;
-    }
+    (void)psiphonBin;
+    (void)psiphonCfg;
+    (void)base;
+    appendLog(trText("موتور وصل شد — حالا ریجن سایفون را از لیست انتخاب کن.", "Engine connected — now pick a Psiphon region from the list."));
     updateStatus();
 }
 

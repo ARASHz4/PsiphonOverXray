@@ -44,6 +44,10 @@
             <translation>پینگ همه</translation>
         </message>
         <message>
+            <source>Ping selected region</source>
+            <translation>پینگ ریجن انتخاب‌شده</translation>
+        </message>
+        <message>
             <source>Connection mode:</source>
             <translation>حالت اتصال:</translation>
         </message>
@@ -60,8 +64,8 @@
             <translation>ریجن سایفون:</translation>
         </message>
         <message>
-            <source>Start</source>
-            <translation>شروع</translation>
+            <source>Connect</source>
+            <translation>اتصال</translation>
         </message>
         <message>
             <source>Stop</source>
@@ -104,16 +108,56 @@
             <translation>SOCKS سایفون: 127.0.0.1:%1</translation>
         </message>
         <message>
-            <source>Switching Psiphon region to %1 — restarting Psiphon...</source>
-            <translation>تغییر ریجن سایفون به %1 — راه‌اندازی مجدد سایفون...</translation>
-        </message>
-        <message>
             <source>Psiphon binary not found.</source>
             <translation>باینری سایفون پیدا نشد.</translation>
         </message>
         <message>
             <source>Failed to write Psiphon config.</source>
             <translation>نوشتن کانفیگ سایفون ناموفق بود.</translation>
+        </message>
+        <message>
+            <source>Starting Psiphon %1 on SOCKS port %2...</source>
+            <translation>شروع سایفون %1 روی پورت SOCKS %2 ...</translation>
+        </message>
+        <message>
+            <source>Region ping is only available in Psiphon mode.</source>
+            <translation>پینگ ریجن فقط در حالت سایفون است.</translation>
+        </message>
+        <message>
+            <source>Connect Xray first.</source>
+            <translation>اول اتصال Xray را وصل کن.</translation>
+        </message>
+        <message>
+            <source>Ping test already in progress.</source>
+            <translation>تست پینگ در حال انجام است.</translation>
+        </message>
+        <message>
+            <source>Testing region %1 ...</source>
+            <translation>در حال تست ریجن %1 ...</translation>
+        </message>
+        <message>
+            <source> • %1 ms</source>
+            <translation> • %1ms</translation>
+        </message>
+        <message>
+            <source> • failed</source>
+            <translation> • ناموفق</translation>
+        </message>
+        <message>
+            <source>Ping region %1: %2</source>
+            <translation>پینگ ریجن %1: %2</translation>
+        </message>
+        <message>
+            <source>%1 ms</source>
+            <translation>%1ms</translation>
+        </message>
+        <message>
+            <source>failed</source>
+            <translation>ناموفق</translation>
+        </message>
+        <message>
+            <source>Ping this region</source>
+            <translation>پینگ این ریجن</translation>
         </message>
         <message>
             <source>About PsiphonOverXray</source>
@@ -166,24 +210,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>پینگ %1: آدرس پیدا نشد.</translation>
         </message>
         <message>
-            <source> • %1 ms</source>
-            <translation> • %1ms</translation>
-        </message>
-        <message>
-            <source> • failed</source>
-            <translation> • ناموفق</translation>
-        </message>
-        <message>
             <source>Ping %1 (%2:%3): %4</source>
             <translation>پینگ %1 (%2:%3): %4</translation>
-        </message>
-        <message>
-            <source>%1 ms</source>
-            <translation>%1ms</translation>
-        </message>
-        <message>
-            <source>failed</source>
-            <translation>ناموفق</translation>
         </message>
         <message>
             <source>Add subscription</source>
@@ -334,12 +362,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>حالت مستقیم: فقط موتور روی SOCKS %1 — سایفون اجرا نمی‌شود.</translation>
         </message>
         <message>
-            <source>Starting Psiphon %1 on SOCKS port %2...</source>
-            <translation>شروع سایفون %1 روی پورت SOCKS %2 ...</translation>
-        </message>
-        <message>
-            <source>Psiphon failed to start</source>
-            <translation>سایفون شروع نشد</translation>
+            <source>Engine connected — now pick a Psiphon region from the list.</source>
+            <translation>موتور وصل شد — حالا ریجن سایفون را از لیست انتخاب کن.</translation>
         </message>
         <message>
             <source>System proxy on (Wi-Fi → 127.0.0.1:%1)</source>

@@ -15,6 +15,7 @@ class QAction;
 class QNetworkReply;
 class QPoint;
 class QTcpSocket;
+class QNetworkAccessManager;
 class QTreeWidgetItem;
 
 class ProcessManager;
@@ -42,6 +43,8 @@ private slots:
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
     void onPingSocketDone();
+    void onRegionPingFinished(QNetworkReply *reply);
+    void onRegionContextMenu(const QPoint &pos);
     void onConfigContextMenu(const QPoint &pos);
     void onConfigChanged();
     void startAll();
@@ -71,6 +74,9 @@ private:
     void pingSelected();
     void pingAll();
     void startPingForRow(int row);
+    bool startPsiphonForRegion(int index);
+    void pingRegionRow(int row);
+    void refreshConfigLabels();
     bool entryHostPort(const QString &payload, QString &host, int &port) const;
     void deleteConfigAtFlat(int flat);
     void deleteSubscriptionGroup(int entryIndex);
@@ -106,7 +112,8 @@ private:
     QTranslator *m_translator = nullptr;
 
     QList<LibraryEntry> m_entries;
-    QStringList m_links; // flattened payloads in tree order (parallel to m_flatItems)
+    QStringList m_links;
+    QStringList m_configPingSuffixes;
     QList<QTreeWidgetItem *> m_flatItems;
     QString m_pendingSubUrl;
     QString m_lastSubscriptionUrl;
@@ -129,4 +136,12 @@ private:
     bool m_pingAllActive = false;
     int m_pingEndRow = -1;
     int m_pingNextRow = -1;
+
+    int m_activePsiphonRegion = -1;
+    bool m_suppressRegionRestart = false;
+    bool m_regionPingInProgress = false;
+    int m_regionPingTarget = -1;
+    int m_regionPingRestore = -1;
+    QElapsedTimer m_regionPingTimer;
+    QNetworkAccessManager *m_net = nullptr;
 };
