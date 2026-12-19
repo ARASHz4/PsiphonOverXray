@@ -71,6 +71,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui.pingAllBtn, &QPushButton::clicked, this, &MainWindow::pingAll);
     connect(ui.configTree, &QTreeWidget::currentItemChanged, this,
             [this](QTreeWidgetItem *, QTreeWidgetItem *) { onConfigChanged(); });
+    ui.configTree->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui.configTree, &QTreeWidget::customContextMenuRequested, this, &MainWindow::onConfigContextMenu);
     connect(ui.regionCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onRegionChanged);
     connect(ui.modeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onModeChanged);
     connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
@@ -617,6 +619,7 @@ void MainWindow::pingSelected()
         return;
     }
     m_pingAllActive = false;
+    m_pingEndRow = -1;
     startPingForRow(row);
 }
 
@@ -628,13 +631,16 @@ void MainWindow::pingAll()
     }
     m_pingAllActive = true;
     m_pingNextRow = 0;
+    m_pingEndRow = m_links.size() - 1;
     startPingForRow(0);
 }
 
 void MainWindow::startPingForRow(int row)
 {
-    if (row < 0 || row >= m_links.size()) {
+    if (row < 0 || row >= m_links.size() ||
+        (m_pingAllActive && m_pingEndRow >= 0 && row > m_pingEndRow)) {
         m_pingAllActive = false;
+        m_pingEndRow = -1;
         appendLog(trText("پینگ همه تمام شد.", "Ping all finished."));
         return;
     }
@@ -720,6 +726,141 @@ void MainWindow::showAddSubscriptionDialog()
     if (dlg.exec() != QDialog::Accepted)
         return;
     startSubscriptionFetch(edit->text().trimmed());
+}
+
+void MainWindow::onConfigContextMenu(const QPoint &pos)
+{
+    auto *item = ui.configTree->itemAt(pos);
+    if (!item)
+        return;
+    auto *topItem = item->parent() ? item->parent() : item;
+    const int topIdx = ui.configTree->indexOfTopLevelItem(topItem);
+    if (topIdx < 0 || topIdx >= m_entries.size())
+        return;
+
+    const bool isGroup = item->parent() == nullptr && m_entries.at(topIdx).isSubscription;
+    QMenu menu(this);
+    if (isGroup) {
+        auto *pingAct = menu.addAction(trText("پینگ همهٔ این اشتراک", "Ping all in this subscription"));
+        auto *delAct = menu.addAction(trText("حذف اشتراک", "Delete subscription"));
+        auto *chosen = menu.exec(ui.configTree->viewport()->mapToGlobal(pos));
+        if (chosen == pingAct) {
+            int first = 0;
+            for (int i = 0; i < topIdx; ++i)
+                first += m_entries.at(i).isSubscription ? m_entries.at(i).links.size() : 1;
+            m_pingAllActive = true;
+            m_pingNextRow = first;
+            m_pingEndRow = first + m_entries.at(topIdx).links.size() - 1;
+            startPingForRow(first);
+        } else if (chosen == delAct) {
+            deleteSubscriptionGroup(topIdx);
+        }
+        return;
+    }
+
+    auto *pingAct = menu.addAction(trText("پینگ این کانفیگ", "Ping this config"));
+    auto *delAct = menu.addAction(trText("حذف", "Delete"));
+    auto *chosen = menu.exec(ui.configTree->viewport()->mapToGlobal(pos));
+    const int flat = item->data(0, Qt::UserRole).toInt();
+    if (chosen == pingAct) {
+        m_pingAllActive = false;
+        m_pingEndRow = -1;
+        startPingForRow(flat);
+    } else if (chosen == delAct) {
+        deleteConfigAtFlat(flat);
+    }
+}
+
+void MainWindow::deleteConfigAtFlat(int flat)
+{
+    if (flat < 0 || flat >= m_links.size())
+        return;
+    const int prevFlat = selectedFlatIndex();
+    int counter = 0;
+    for (int e = 0; e < m_entries.size(); ++e) {
+        LibraryEntry &entry = m_entries[e];
+        const int cnt = entry.isSubscription ? entry.links.size() : 1;
+        if (flat < counter + cnt) {
+            const int within = flat - counter;
+            if (entry.isSubscription) {
+                entry.links.removeAt(within);
+                if (entry.links.isEmpty())
+                    m_entries.removeAt(e);
+            } else {
+                m_entries.removeAt(e);
+            }
+            break;
+        }
+        counter += cnt;
+    }
+
+    int newCount = 0;
+    for (const LibraryEntry &en : m_entries)
+        newCount += en.isSubscription ? en.links.size() : 1;
+
+    m_suppressConfigRestart = true;
+    rebuildTree(-1);
+    m_suppressConfigRestart = false;
+    persistLibrary();
+
+    if (newCount == 0) {
+        saveAllSettings();
+        m_proc->stopAll();
+        appendLog(trText("کانفیگ حذف شد.", "Config deleted."));
+        updateStatus();
+        return;
+    }
+    const int target = qMax(0, qMin(prevFlat, newCount - 1));
+    if (target < m_flatItems.size())
+        ui.configTree->setCurrentItem(m_flatItems.at(target));
+    saveAllSettings();
+    appendLog(trText("کانفیگ حذف شد.", "Config deleted."));
+    updateStatus();
+}
+
+void MainWindow::deleteSubscriptionGroup(int entryIndex)
+{
+    if (entryIndex < 0 || entryIndex >= m_entries.size())
+        return;
+    const int prevFlat = selectedFlatIndex();
+    int groupStart = 0;
+    for (int i = 0; i < entryIndex; ++i)
+        groupStart += m_entries.at(i).isSubscription ? m_entries.at(i).links.size() : 1;
+    const int groupCount = m_entries.at(entryIndex).links.size();
+    m_entries.removeAt(entryIndex);
+
+    int newCount = 0;
+    for (const LibraryEntry &en : m_entries)
+        newCount += en.isSubscription ? en.links.size() : 1;
+
+    int targetFlat = -1;
+    if (newCount > 0) {
+        if (prevFlat < groupStart)
+            targetFlat = prevFlat;
+        else if (prevFlat < groupStart + groupCount)
+            targetFlat = qMin(groupStart, newCount - 1);
+        else
+            targetFlat = prevFlat - groupCount;
+        targetFlat = qMax(0, targetFlat);
+    }
+
+    m_suppressConfigRestart = true;
+    rebuildTree(-1);
+    m_suppressConfigRestart = false;
+    persistLibrary();
+
+    if (newCount == 0) {
+        saveAllSettings();
+        m_proc->stopAll();
+        appendLog(trText("اشتراک حذف شد.", "Subscription deleted."));
+        updateStatus();
+        return;
+    }
+    if (targetFlat < m_flatItems.size())
+        ui.configTree->setCurrentItem(m_flatItems.at(targetFlat));
+    saveAllSettings();
+    appendLog(trText("اشتراک حذف شد.", "Subscription deleted."));
+    updateStatus();
 }
 
 void MainWindow::startSubscriptionFetch(const QString &urlText)

@@ -13,6 +13,7 @@
 
 class QAction;
 class QNetworkReply;
+class QPoint;
 class QTcpSocket;
 class QTreeWidgetItem;
 
@@ -41,6 +42,7 @@ private slots:
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
     void onPingSocketDone();
+    void onConfigContextMenu(const QPoint &pos);
     void onConfigChanged();
     void startAll();
     void stopAll();
@@ -70,6 +72,8 @@ private:
     void pingAll();
     void startPingForRow(int row);
     bool entryHostPort(const QString &payload, QString &host, int &port) const;
+    void deleteConfigAtFlat(int flat);
+    void deleteSubscriptionGroup(int entryIndex);
     bool writeCoreConfig(QString &binaryName, QStringList &args);
     bool writePsiphonConfigFile(int regionIndex, const QString &path);
     void appendLog(const QString &text);
@@ -122,5 +126,6 @@ private:
     QTcpSocket *m_pingSocket = nullptr;
     QElapsedTimer m_pingTimer;
     bool m_pingAllActive = false;
+    int m_pingEndRow = -1;
     int m_pingNextRow = -1;
 };
