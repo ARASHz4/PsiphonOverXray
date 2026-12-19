@@ -4,6 +4,7 @@
 #include <QIcon>
 #include <QMainWindow>
 #include <QStringList>
+#include <QSet>
 #include <QQuickWindow>
 #include <QSystemTrayIcon>
 #include <QVariantList>
@@ -86,6 +87,7 @@ public:
     Q_INVOKABLE void pingAllConfigs();
     Q_INVOKABLE void deleteConfig(int flatIndex);
     Q_INVOKABLE void deleteSubscriptionEntry(int entryIndex);
+    Q_INVOKABLE void toggleGroup(int entryIndex);
     Q_INVOKABLE void updateSubscriptionEntry(int entryIndex);
     Q_INVOKABLE void toggleConnect();
     Q_INVOKABLE void selectRegion(int index);
@@ -179,6 +181,7 @@ private:
     QTranslator *m_translator = nullptr;
 
     QList<LibraryEntry> m_entries;
+    QSet<QString> m_collapsedSubUrls; // subscription URLs whose group is collapsed in the UI
     QStringList m_links;
     QStringList m_configPingSuffixes;
     QList<QTreeWidgetItem *> m_flatItems;

@@ -205,7 +205,7 @@ Window {
                         height: model.isGroup ? 30 : 40
                         radius: 9
                         color: model.isGroup ? "transparent"
-                             : (ListView.isCurrentItem ? (window.darkMode ? "#1e3a5f" : "#dbeafe") : "transparent")
+                             : (model.selected ? (window.darkMode ? "#1e3a5f" : "#dbeafe") : "transparent")
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -219,7 +219,7 @@ Window {
                                 font.pointSize: 14
                             }
                             Text {
-                                text: "🌐 " + model.name
+                                text: (model.collapsed ? "▸ " : "▾ ") + model.name
                                 visible: model.isGroup
                                 color: window.subTextColor
                                 font.bold: true
@@ -247,13 +247,15 @@ Window {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
-                                if (model.isGroup)
+                                if (model.isGroup) {
+                                    if (mouse.button === Qt.LeftButton)
+                                        appController.toggleGroup(model.entryIndex)
                                     return;
+                                }
                                 if (mouse.button === Qt.RightButton) {
                                     configMenu.popup()
                                 } else {
                                     appController.selectConfig(model.flatIndex)
-                                    configList.currentIndex = index
                                 }
                             }
                             Menu {

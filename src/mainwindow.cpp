@@ -1565,12 +1565,15 @@ QVariantList MainWindow::configRows() const
             g.insert(QStringLiteral("pingColor"), QStringLiteral("#9ca3af"));
             g.insert(QStringLiteral("pingTimeout"), false);
             g.insert(QStringLiteral("selected"), false);
+            const bool collapsed = m_collapsedSubUrls.contains(entry.url);
+            g.insert(QStringLiteral("collapsed"), collapsed);
             rows.append(g);
             for (const QString &link : entry.links) {
                 QVariantMap m;
                 const QString suffix = flat < m_configPingSuffixes.size() ? m_configPingSuffixes.at(flat) : QString();
                 m.insert(QStringLiteral("name"), displayNameForEntry(link));
                 m.insert(QStringLiteral("isGroup"), false);
+                m.insert(QStringLiteral("collapsed"), false);
                 m.insert(QStringLiteral("flatIndex"), flat);
                 m.insert(QStringLiteral("entryIndex"), e);
                 m.insert(QStringLiteral("pingText"), suffix);
@@ -1586,7 +1589,8 @@ QVariantList MainWindow::configRows() const
                 }
                 m.insert(QStringLiteral("pingColor"), col);
                 m.insert(QStringLiteral("selected"), flat == selectedFlatIndex());
-                rows.append(m);
+                if (!collapsed)
+                    rows.append(m);
                 ++flat;
             }
         } else {
@@ -1594,6 +1598,7 @@ QVariantList MainWindow::configRows() const
             const QString suffix = flat < m_configPingSuffixes.size() ? m_configPingSuffixes.at(flat) : QString();
             m.insert(QStringLiteral("name"), displayNameForEntry(entry.payload));
             m.insert(QStringLiteral("isGroup"), false);
+            m.insert(QStringLiteral("collapsed"), false);
             m.insert(QStringLiteral("flatIndex"), flat);
             m.insert(QStringLiteral("entryIndex"), e);
             m.insert(QStringLiteral("pingText"), suffix);
@@ -1727,6 +1732,18 @@ void MainWindow::deleteConfig(int flatIndex)
 void MainWindow::deleteSubscriptionEntry(int entryIndex)
 {
     deleteSubscriptionGroup(entryIndex);
+}
+
+void MainWindow::toggleGroup(int entryIndex)
+{
+    if (entryIndex < 0 || entryIndex >= m_entries.size() || !m_entries.at(entryIndex).isSubscription)
+        return;
+    const QString url = m_entries.at(entryIndex).url;
+    if (m_collapsedSubUrls.contains(url))
+        m_collapsedSubUrls.remove(url);
+    else
+        m_collapsedSubUrls.insert(url);
+    emit uiStateChanged();
 }
 
 void MainWindow::updateSubscriptionEntry(int entryIndex)
