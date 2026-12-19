@@ -14,6 +14,7 @@
 class QAction;
 class QNetworkReply;
 class QPoint;
+class QProcess;
 class QTcpSocket;
 class QNetworkAccessManager;
 class QTreeWidgetItem;
@@ -42,8 +43,8 @@ private slots:
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
-    void onPingSocketDone();
     void onRegionPingFinished(QNetworkReply *reply);
+    void onConfigPingDone();
     void onRegionContextMenu(const QPoint &pos);
     void onConfigContextMenu(const QPoint &pos);
     void onConfigChanged();
@@ -73,6 +74,8 @@ private:
     void pingSelected();
     void pingAll();
     void startPingForRow(int row);
+    void stopPingTestProcess();
+    void markConfigPingResult(int row, const QString &result, bool timedOut, bool ok, qint64 ms);
     bool startPsiphonForRegion(int index);
     void pingRegionRow(int row);
     void refreshConfigLabels();
@@ -143,6 +146,10 @@ private:
     bool m_pingAllActive = false;
     int m_pingEndRow = -1;
     int m_pingNextRow = -1;
+    QProcess *m_pingProc = nullptr;
+    QNetworkAccessManager *m_pingNet = nullptr;
+    QNetworkReply *m_pingReply = nullptr;
+    int m_pingCurrentRow = -1;
 
     int m_activePsiphonRegion = -1;
     bool m_suppressRegionRestart = false;

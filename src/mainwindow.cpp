@@ -32,7 +32,9 @@
 #include <QNetworkRequest>
 #include <QHostInfo>
 #include <QPointer>
+#include <QProcess>
 #include <QTcpSocket>
+#include <QProcess>
 #include <QTcpSocket>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
@@ -53,6 +55,7 @@
 namespace {
 const int kConfigPingTimeoutMs = 5000;
 const int kRegionPingTimeoutMs = 10000;
+const int kPingTestSocksPort = 18123;
 QColor pingColorForMs(qint64 ms)
 {
     return ms < 300 ? QColor(22, 163, 74) : (ms < 1000 ? QColor(217, 119, 6) : QColor(220, 38, 38));
@@ -140,6 +143,16 @@ MainWindow::MainWindow(QWidget *parent)
     m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
                                   RegionCatalog::kPsiphonSocksPort));
     connect(m_net, &QNetworkAccessManager::finished, this, &MainWindow::onRegionPingFinished);
+
+    m_pingProc = new QProcess(this);
+    m_pingProc->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_pingProc, &QProcess::readyReadStandardOutput, this, [this]() {
+        appendLog(QStringLiteral("[ping] ") + QString::fromUtf8(m_pingProc->readAllStandardOutput()).trimmed());
+    });
+    m_pingNet = new QNetworkAccessManager(this);
+    m_pingNet->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
+                                      kPingTestSocksPort));
+    connect(m_pingNet, &QNetworkAccessManager::finished, this, &MainWindow::onConfigPingDone);
 
     m_net = new QNetworkAccessManager(this);
     m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
@@ -889,86 +902,23 @@ void MainWindow::pingAll()
     startPingForRow(0);
 }
 
-void MainWindow::startPingForRow(int row)
+void MainWindow::stopPingTestProcess()
 {
-    if (row < 0 || row >= m_links.size() ||
-        (m_pingAllActive && m_pingEndRow >= 0 && row > m_pingEndRow)) {
-        m_pingAllActive = false;
-        m_pingEndRow = -1;
-        appendLog(trText("پینگ همه تمام شد.", "Ping all finished."));
-        return;
-    }
-    QString host;
-    int port = 0;
-    if (!entryHostPort(m_links.at(row), host, port)) {
-        appendLog(trText("پینگ %1: آدرس پیدا نشد.", "Ping %1: address not found.").arg(row + 1));
-        if (m_pingAllActive)
-            startPingForRow(++m_pingNextRow);
-        return;
-    }
-    if (m_pingSocket) {
-        m_pingSocket->disconnect();
-        m_pingSocket->abort();
-        m_pingSocket->deleteLater();
-        m_pingSocket = nullptr;
-    }
-    auto *sock = new QTcpSocket(this);
-    m_pingSocket = sock;
-    sock->setProperty("row", row);
-    sock->setProperty("host", host);
-    sock->setProperty("port", port);
-    connect(sock, &QTcpSocket::connected, this, &MainWindow::onPingSocketDone);
-    connect(sock, &QTcpSocket::errorOccurred, this,
-            [this](QAbstractSocket::SocketError) { onPingSocketDone(); });
-    QTimer::singleShot(kConfigPingTimeoutMs, sock, [sock]() {
-        if (sock->state() != QAbstractSocket::ConnectedState) {
-            sock->setProperty("timedOut", true);
-            sock->abort();
+    if (m_pingProc && m_pingProc->state() != QProcess::NotRunning) {
+        m_pingProc->terminate();
+        if (!m_pingProc->waitForFinished(2000)) {
+            m_pingProc->kill();
+            m_pingProc->waitForFinished(3000);
         }
-    });
-    m_pingTimer.start();
-    const QHostAddress ip(host);
-    if (!ip.isNull()) {
-        sock->connectToHost(ip, static_cast<quint16>(port));
-    } else {
-        const QPointer<QTcpSocket> guard = sock;
-        QHostInfo::lookupHost(host, this, [guard, port](const QHostInfo &info) {
-            if (!guard)
-                return;
-            const auto addrs = info.addresses();
-            QHostAddress chosen;
-            for (const QHostAddress &a : addrs) {
-                if (a.protocol() == QAbstractSocket::IPv4Protocol) {
-                    chosen = a;
-                    break;
-                }
-            }
-            if (chosen.isNull() && !addrs.isEmpty())
-                chosen = addrs.first();
-            if (chosen.isNull())
-                guard->abort();
-            else
-                guard->connectToHost(chosen, static_cast<quint16>(port));
-        });
     }
 }
 
-void MainWindow::onPingSocketDone()
+void MainWindow::markConfigPingResult(int row, const QString &result, bool timedOut, bool ok, qint64 ms)
 {
-    auto *sock = qobject_cast<QTcpSocket *>(sender());
-    if (!sock)
-        return;
-    const int row = sock->property("row").toInt();
-    const bool ok = sock->state() == QAbstractSocket::ConnectedState;
-    const qint64 ms = m_pingTimer.elapsed();
-    const bool timedOut = !ok && (sock->property("timedOut").toBool() || ms >= kConfigPingTimeoutMs);
     if (row >= 0 && row < m_links.size()) {
-        const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
-                                  : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
         if (row >= m_configPingSuffixes.size())
             m_configPingSuffixes.resize(m_links.size());
-        if (row >= 0 && row < m_configPingSuffixes.size())
-            m_configPingSuffixes[row] = result;
+        m_configPingSuffixes[row] = result;
         if (row < m_flatItems.size()) {
             auto *item = m_flatItems.at(row);
             item->setText(0, QStringLiteral("%1%2").arg(row == selectedFlatIndex() ? QStringLiteral("✓ ") : QString(),
@@ -979,15 +929,101 @@ void MainWindow::onPingSocketDone()
             f.setBold(timedOut);
             item->setFont(1, f);
         }
-        appendLog(trText("پینگ %1 (%2:%3): %4", "Ping %1 (%2:%3): %4")
-                      .arg(row + 1)
-                      .arg(sock->property("host").toString())
-                      .arg(sock->property("port").toInt())
-                      .arg(result));
     }
-    sock->deleteLater();
-    if (m_pingSocket == sock)
-        m_pingSocket = nullptr;
+    appendLog(trText("پینگ %1: %2", "Ping %1: %2").arg(row + 1).arg(result));
+}
+
+void MainWindow::startPingForRow(int row)
+{
+    if (row < 0 || row >= m_links.size() ||
+        (m_pingAllActive && m_pingEndRow >= 0 && row > m_pingEndRow)) {
+        m_pingAllActive = false;
+        m_pingEndRow = -1;
+        appendLog(trText("پینگ همه تمام شد.", "Ping all finished."));
+        return;
+    }
+
+    if (m_pingReply) {
+        auto *old = m_pingReply;
+        m_pingReply = nullptr;
+        old->disconnect();
+        old->abort();
+        old->deleteLater();
+    }
+    stopPingTestProcess();
+
+    auto fail = [this, row](bool timedOut) {
+        const QString result = timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed");
+        markConfigPingResult(row, result, timedOut, false, 0);
+        if (m_pingAllActive)
+            startPingForRow(++m_pingNextRow);
+    };
+
+    const QString payload = m_links.at(row);
+    QJsonObject outbound;
+    CoreEngine engine = CoreEngine::Xray;
+    QString err;
+    const bool ok = payload.trimmed().startsWith(QLatin1Char('{'))
+        ? LinkConverter::outboundFromJsonText(payload, engine, outbound, err)
+        : LinkConverter::buildOutbound(payload, engine, outbound, err);
+    if (!ok) {
+        appendLog(trText("پینگ %1: %2", "Ping %1: %2").arg(row + 1).arg(err));
+        fail(false);
+        return;
+    }
+
+    const bool sing = engine == CoreEngine::SingBox;
+    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, kPingTestSocksPort)
+                                 : XrayConfigBuilder::build(outbound, kPingTestSocksPort);
+    const QString cfgPath = supportDir() + (sing ? QStringLiteral("/ping-singbox-config.json")
+                                                  : QStringLiteral("/ping-xray-config.json"));
+    {
+        QFile f(cfgPath);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            fail(false);
+            return;
+        }
+        f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+    }
+
+    const QString binName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
+    const QString bin = m_proc->findBinary(binName);
+    if (bin.isEmpty()) {
+        appendLog(trText("باینری موتور تست پینگ (%1) پیدا نشد.", "Ping test engine binary (%1) not found.").arg(binName));
+        fail(false);
+        return;
+    }
+
+    m_pingCurrentRow = row;
+    m_pingProc->start(bin, sing ? QStringList{QStringLiteral("run"), QStringLiteral("-c"), cfgPath}
+                                : QStringList{QStringLiteral("run"), QStringLiteral("-config"), cfgPath});
+    if (!m_pingProc->waitForStarted(3000)) {
+        fail(false);
+        return;
+    }
+
+    m_pingTimer.start();
+    QNetworkRequest req(QUrl(QStringLiteral("https://www.gstatic.com/generate_204")));
+    req.setTransferTimeout(kConfigPingTimeoutMs);
+    req.setRawHeader("User-Agent", ("PsiphonOverXray/" + QStringLiteral(APP_VERSION)).toUtf8());
+    m_pingReply = m_pingNet->get(req);
+}
+
+void MainWindow::onConfigPingDone()
+{
+    auto *reply = qobject_cast<QNetworkReply *>(sender());
+    if (!reply || reply != m_pingReply)
+        return;
+    m_pingReply = nullptr;
+    const qint64 ms = m_pingTimer.elapsed();
+    const bool ok = reply->error() == QNetworkReply::NoError;
+    const bool timedOut = !ok && (reply->error() == QNetworkReply::TimeoutError || ms >= kConfigPingTimeoutMs);
+    reply->deleteLater();
+    stopPingTestProcess();
+    const int row = m_pingCurrentRow;
+    const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
+                              : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
+    markConfigPingResult(row, result, timedOut, ok, ms);
     if (m_pingAllActive)
         startPingForRow(++m_pingNextRow);
 }
