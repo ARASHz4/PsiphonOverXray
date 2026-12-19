@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.2.0 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.2.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,7 +40,11 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/PsiphonOverXray.icns)
         MACOSX_PACKAGE_LOCATION "Resources")
 endif()
 
+configure_file(src/Version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/Version.h @ONLY)
+
 add_executable(PsiphonOverXray MACOSX_BUNDLE ${SOURCES})
+
+target_include_directories(PsiphonOverXray PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
 target_link_libraries(PsiphonOverXray PRIVATE Qt6::Widgets Qt6::Network)
 
@@ -53,8 +57,8 @@ qt_add_translations(PsiphonOverXray TS_FILES translations/psiphonoverxray_fa.ts)
 set_target_properties(PsiphonOverXray PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER "local.psiphonoverxray"
     MACOSX_BUNDLE_BUNDLE_NAME "PsiphonOverXray"
-    MACOSX_BUNDLE_BUNDLE_VERSION "0.2.0"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "0.2.0"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_ICON_FILE "PsiphonOverXray.icns"
 )
 

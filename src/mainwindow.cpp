@@ -37,6 +37,8 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "Version.h"
+
 #include "LinkConverter.h"
 #include "ProcessManager.h"
 #include "PsiphonConfigBuilder.h"
@@ -140,7 +142,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_net, &QNetworkAccessManager::finished, this, &MainWindow::onRegionPingFinished);
 
     m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
-    m_tray->setToolTip(QStringLiteral("PsiphonOverXray v0.2.0"));
+    m_tray->setToolTip(QStringLiteral("PsiphonOverXray v") + QStringLiteral(APP_VERSION));
     auto *trayMenu = new QMenu(this);
     m_showAction = trayMenu->addAction(QString(), this, [this]() {
         show();
@@ -487,6 +489,7 @@ void MainWindow::setLanguage(AppLanguage lang)
 void MainWindow::retranslateUi()
 {
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
+    ui.versionLabel->setText(QStringLiteral("v") + QStringLiteral(APP_VERSION));
     ui.titleLabel->setText(trText("PsiphonOverXray — اتصال از طریق سایفون روی Xray",
                                  "PsiphonOverXray — Psiphon over Xray"));
     ui.addBtn->setText(trText("افزودن ＋", "Add ＋"));
@@ -717,8 +720,9 @@ void MainWindow::showAbout()
 {
     QMessageBox::about(
         this, trText("درباره PsiphonOverXray", "About PsiphonOverXray"),
-        trText("PsiphonOverXray\nنسخه 0.2.0\n\nسایفون روی Xray (VLESS) — ساخته‌شده با Qt، هستهٔ Xray و هستهٔ تونل Psiphon.",
-               "PsiphonOverXray\nVersion 0.2.0\n\nPsiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core."));
+        trText("PsiphonOverXray\nنسخه %1\n\nسایفون روی Xray (VLESS) — ساخته‌شده با Qt، هستهٔ Xray و هستهٔ تونل Psiphon.",
+               "PsiphonOverXray\nVersion %1\n\nPsiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.")
+            .arg(QStringLiteral(APP_VERSION)));
 }
 
 void MainWindow::updateStatus()

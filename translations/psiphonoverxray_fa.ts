@@ -140,16 +140,24 @@
             <translation>پینگ این ریجن</translation>
         </message>
         <message>
+            <source>Psiphon on — pick a region.</source>
+            <translation>سایفون روشن شد — ریجن را انتخاب کن.</translation>
+        </message>
+        <message>
+            <source>Psiphon off — direct engine output.</source>
+            <translation>سایفون خاموش شد — خروجی مستقیم موتور.</translation>
+        </message>
+        <message>
             <source>About PsiphonOverXray</source>
             <translation>درباره PsiphonOverXray</translation>
         </message>
         <message>
             <source>PsiphonOverXray
-Version 0.2.0
+Version %1
 
 Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.</source>
             <translation>PsiphonOverXray
-نسخه 0.2.0
+نسخه %1
 
 سایفون روی Xray (VLESS) — ساخته‌شده با Qt، هستهٔ Xray و هستهٔ تونل Psiphon.</translation>
         </message>
