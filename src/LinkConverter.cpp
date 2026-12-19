@@ -129,9 +129,20 @@ QJsonObject streamSettingsFromParams(const QMap<QString, QString> &p,
         request.insert(QStringLiteral("version"), QStringLiteral("1.1"));
         request.insert(QStringLiteral("method"), QStringLiteral("GET"));
         request.insert(QStringLiteral("path"), QJsonArray{path.isEmpty() ? QStringLiteral("/") : path});
-        if (!host.isEmpty()) {
+        {
             QJsonObject headers;
-            headers.insert(QStringLiteral("Host"), QJsonArray{host});
+            QString hostHdr = host;
+            if (hostHdr.isEmpty())
+                hostHdr = p.value(QStringLiteral("sni"));
+            if (hostHdr.isEmpty())
+                hostHdr = fallbackHost;
+            if (!hostHdr.isEmpty())
+                headers.insert(QStringLiteral("Host"), QJsonArray{hostHdr});
+            headers.insert(QStringLiteral("User-Agent"),
+                           QJsonArray{QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")});
+            headers.insert(QStringLiteral("Accept-Encoding"), QJsonArray{QStringLiteral("gzip, deflate")});
+            headers.insert(QStringLiteral("Connection"), QJsonArray{QStringLiteral("keep-alive")});
+            headers.insert(QStringLiteral("Pragma"), QJsonArray{QStringLiteral("no-cache")});
             request.insert(QStringLiteral("headers"), headers);
         }
         header.insert(QStringLiteral("request"), request);
