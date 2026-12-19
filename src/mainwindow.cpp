@@ -30,6 +30,8 @@
 #include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QHostInfo>
+#include <QPointer>
 #include <QTcpSocket>
 #include <QTcpSocket>
 #include <QTreeWidget>
@@ -576,8 +578,16 @@ bool MainWindow::startPsiphonForRegion(int index)
     appendLog(trText("شروع سایفون %1 روی پورت SOCKS %2 ...", "Starting Psiphon %1 on SOCKS port %2...")
                   .arg(RegionCatalog::codeAt(index), QString::number(RegionCatalog::kPsiphonSocksPort)));
     m_proc->restartPsiphon(bin, cfg, base);
-    if (m_proc->psiphonRunning())
+    if (m_proc->psiphonRunning()) {
         m_activePsiphonRegion = index;
+        QTimer::singleShot(20000, this, [this, index]() {
+            if (m_usePsiphon && m_proc->psiphonRunning() && m_activePsiphonRegion == index &&
+                !m_regionPingInProgress && m_autoPingedRegion != index) {
+                m_autoPingedRegion = index;
+                pingRegionRow(index);
+            }
+        });
+    }
     if (m_proxyApplied && m_appliedProxyPort != RegionCatalog::kPsiphonSocksPort)
         applyProxy(true);
     updateStatus();
@@ -604,7 +614,9 @@ void MainWindow::pingRegionRow(int row)
     m_suppressRegionRestart = true;
     ui.regionList->setCurrentItem(ui.regionList->topLevelItem(row));
     m_suppressRegionRestart = false;
+    bool justStarted = false;
     if (row != m_activePsiphonRegion || !m_proc->psiphonRunning()) {
+        justStarted = true;
         if (!startPsiphonForRegion(row)) {
             m_regionPingInProgress = false;
             m_regionPingTarget = -1;
@@ -612,10 +624,20 @@ void MainWindow::pingRegionRow(int row)
             return;
         }
     }
-    m_regionPingTimer.start();
-    QNetworkRequest req(QUrl(QStringLiteral("https://www.cloudflare.com/cdn-cgi/trace")));
-    req.setTransferTimeout(kRegionPingTimeoutMs);
-    m_net->get(req);
+    auto doRequest = [this]() {
+        m_regionPingTimer.start();
+        QNetworkRequest req(QUrl(QStringLiteral("https://www.cloudflare.com/cdn-cgi/trace")));
+        req.setTransferTimeout(kRegionPingTimeoutMs);
+        m_net->get(req);
+    };
+    if (justStarted) {
+        QTimer::singleShot(12000, this, [this, doRequest]() {
+            if (m_regionPingInProgress)
+                doRequest();
+        });
+    } else {
+        doRequest();
+    }
 }
 
 void MainWindow::onRegionPingFinished(QNetworkReply *reply)
@@ -639,6 +661,8 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
                       .arg(RegionCatalog::codeAt(row), result));
     }
     m_regionPingInProgress = false;
+    if (!ok && row == m_autoPingedRegion)
+        m_autoPingedRegion = -1;
     const int restore = m_regionPingRestore;
     m_regionPingTarget = -1;
     m_regionPingRestore = -1;
@@ -803,6 +827,16 @@ bool MainWindow::entryHostPort(const QString &payload, QString &host, int &port)
 {
     const QString t = payload.trimmed();
     if (!t.startsWith(QLatin1Char('{'))) {
+        if (t.startsWith(QStringLiteral("vmess://"))) {
+            const QByteArray dec = QByteArray::fromBase64(t.mid(8).toUtf8());
+            const QJsonDocument doc = QJsonDocument::fromJson(dec);
+            if (!doc.isObject())
+                return false;
+            const QJsonObject v = doc.object();
+            host = v.value(QStringLiteral("add")).toString();
+            port = v.value(QStringLiteral("port")).toVariant().toInt();
+            return !host.isEmpty() && port > 0;
+        }
         const QUrl u(t);
         host = u.host();
         port = u.port(443);
@@ -873,6 +907,7 @@ void MainWindow::startPingForRow(int row)
         return;
     }
     if (m_pingSocket) {
+        m_pingSocket->disconnect();
         m_pingSocket->abort();
         m_pingSocket->deleteLater();
         m_pingSocket = nullptr;
@@ -892,7 +927,30 @@ void MainWindow::startPingForRow(int row)
         }
     });
     m_pingTimer.start();
-    sock->connectToHost(host, static_cast<quint16>(port));
+    const QHostAddress ip(host);
+    if (!ip.isNull()) {
+        sock->connectToHost(ip, static_cast<quint16>(port));
+    } else {
+        const QPointer<QTcpSocket> guard = sock;
+        QHostInfo::lookupHost(host, this, [guard, port](const QHostInfo &info) {
+            if (!guard)
+                return;
+            const auto addrs = info.addresses();
+            QHostAddress chosen;
+            for (const QHostAddress &a : addrs) {
+                if (a.protocol() == QAbstractSocket::IPv4Protocol) {
+                    chosen = a;
+                    break;
+                }
+            }
+            if (chosen.isNull() && !addrs.isEmpty())
+                chosen = addrs.first();
+            if (chosen.isNull())
+                guard->abort();
+            else
+                guard->connectToHost(chosen, static_cast<quint16>(port));
+        });
+    }
 }
 
 void MainWindow::onPingSocketDone()
@@ -1235,6 +1293,15 @@ void MainWindow::onConnectedRegion(const QString &code)
 {
     appendLog(trText("✅ اتصال سایفون برقرار شد — ریجن خروجی: %1", "✅ Psiphon connected — egress region: %1")
                   .arg(code));
+    if (!m_usePsiphon || m_regionPingInProgress)
+        return;
+    const int active = m_activePsiphonRegion;
+    if (active < 0 || active == m_autoPingedRegion)
+        return;
+    if (RegionCatalog::codeAt(active) != code)
+        return;
+    m_autoPingedRegion = active;
+    pingRegionRow(active);
 }
 
 void MainWindow::onConfigChanged()

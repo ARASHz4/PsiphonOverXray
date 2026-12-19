@@ -9,21 +9,31 @@
 namespace {
 void onReadyRead(ProcessManager *self, QProcess *p)
 {
-    const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
-    if (out.isEmpty())
-        return;
-    emit self->output(out);
-    // Psiphon emits a ConnectedServerRegion notice once its tunnel is up.
+    // Buffer partial lines: notices must be matched per complete line.
+    QString buf = p->property("lineBuffer").toString() +
+                  QString::fromUtf8(p->readAllStandardOutput());
+    const QStringList lines = buf.split(QLatin1Char('\n'));
+    p->setProperty("lineBuffer", lines.last());
     static const QRegularExpression re(QStringLiteral("\"serverRegion\"\\s*:\\s*\"([A-Z]+)\""));
-    const auto match = re.match(out);
-    if (match.hasMatch())
-        emit self->connectedRegion(match.captured(1));
+    for (int i = 0; i < lines.size() - 1; ++i) {
+        const QString line = lines.at(i).trimmed();
+        if (line.isEmpty())
+            continue;
+        emit self->output(line);
+        // Psiphon emits a ConnectedServerRegion notice once its tunnel is up.
+        if (p->property("isPsiphon").toBool()) {
+            const auto match = re.match(line);
+            if (match.hasMatch())
+                emit self->connectedRegion(match.captured(1));
+        }
+    }
 }
 } // namespace
 
 ProcessManager::ProcessManager(QObject *parent)
     : QObject(parent), m_xray(new QProcess(this)), m_psiphon(new QProcess(this))
 {
+    m_psiphon->setProperty("isPsiphon", true);
     for (QProcess *p : {m_xray, m_psiphon}) {
         p->setProcessChannelMode(QProcess::MergedChannels);
         connect(p, &QProcess::readyReadStandardOutput, this, [this, p]() { onReadyRead(this, p); });
