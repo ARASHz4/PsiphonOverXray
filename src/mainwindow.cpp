@@ -62,6 +62,16 @@ QColor pingColorForMs(qint64 ms)
 }
 } // namespace
 
+bool MainWindow::isXrayRunning() const
+{
+    return m_proc && m_proc->xrayRunning();
+}
+
+bool MainWindow::isPsiphonRunning() const
+{
+    return m_proc && m_proc->psiphonRunning();
+}
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
       m_subMgr(new SubscriptionManager(this)),
@@ -87,6 +97,8 @@ MainWindow::MainWindow(QWidget *parent)
         it->setData(0, Qt::UserRole, RegionCatalog::codeAt(i));
     }
     ui.regionList->setEnabled(false);
+    m_regionPingTexts.assign(RegionCatalog::count(), QString());
+    m_regionPingColors.assign(RegionCatalog::count(), QStringLiteral("#9ca3af"));
     ui.psiphonSwitch->setChecked(m_usePsiphon);
     ui.regionList->header()->setStretchLastSection(false);
     ui.regionList->setColumnWidth(0, 220);
@@ -170,11 +182,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
     m_tray->setToolTip(QStringLiteral("PsiphonOverXray v") + QStringLiteral(APP_VERSION));
     auto *trayMenu = new QMenu(this);
-    m_showAction = trayMenu->addAction(QString(), this, [this]() {
-        show();
-        raise();
-        activateWindow();
-    });
+    m_showAction = trayMenu->addAction(QString(), this, [this]() { showQmlWindow(); });
     trayMenu->addSeparator();
     m_quitAction = trayMenu->addAction(QString(), this, [this]() { quitApp(); });
     m_tray->setContextMenu(trayMenu);
@@ -230,11 +238,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::trayActivated(QSystemTrayIcon::ActivationReason reason)
 {
-    if (reason == QSystemTrayIcon::DoubleClick || reason == QSystemTrayIcon::Trigger) {
-        show();
-        raise();
-        activateWindow();
-    }
+    if (reason == QSystemTrayIcon::DoubleClick || reason == QSystemTrayIcon::Trigger)
+        showQmlWindow();
 }
 
 void MainWindow::quitApp()
@@ -664,6 +669,13 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
     if (row >= 0 && row < RegionCatalog::count()) {
         const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
                                   : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
+        if (row >= m_regionPingTexts.size()) {
+            m_regionPingTexts.resize(RegionCatalog::count());
+            m_regionPingColors.resize(RegionCatalog::count());
+        }
+        m_regionPingTexts[row] = result;
+        m_regionPingColors[row] = (ok ? pingColorForMs(ms) : QColor(220, 38, 38)).name();
+        emit uiStateChanged();
         if (auto *item = ui.regionList->topLevelItem(row)) {
             item->setText(1, result);
             item->setForeground(1, ok ? pingColorForMs(ms) : QColor(220, 38, 38));
@@ -829,11 +841,27 @@ void MainWindow::updateStatus()
         m_statusPsiphonLabel->setText(trText("سایفون: آماده — ریجن انتخاب کن", "Psiphon: ready — pick a region"));
         m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #d97706; font-weight: bold;"));
     }
+
+    const QString key = QStringList{
+                            QString::number(xrayRunning ? 1 : 0), QString::number(psiphonRunning ? 1 : 0),
+                            QString::number(m_proxyApplied ? 1 : 0), QString::number(m_appliedProxyPort),
+                            QString::number(m_activePsiphonRegion), QString::number(currentRegionRow()),
+                            QString::number(selectedFlatIndex()), m_engineName,
+                            languageToString(m_lang), QString::number(m_usePsiphon ? 1 : 0)}
+                            .join(QLatin1Char('|'));
+    if (key != m_lastUiStateKey) {
+        m_lastUiStateKey = key;
+        emit uiStateChanged();
+    }
 }
 
 void MainWindow::appendLog(const QString &text)
 {
-    if (!text.isEmpty() && ui.logEdit)
+    if (text.isEmpty())
+        return;
+    m_logText += text + QLatin1Char('\n');
+    emit logChanged();
+    if (ui.logEdit)
         ui.logEdit->appendPlainText(text);
 }
 
@@ -1513,4 +1541,232 @@ void MainWindow::toggleConnection()
     if (m_proc->xrayRunning())
         applyProxy(true);
     updateStatus();
+}
+
+// ---------------- QML-facing API ----------------
+
+QVariantList MainWindow::configRows() const
+{
+    QVariantList rows;
+    int flat = 0;
+    for (int e = 0; e < m_entries.size(); ++e) {
+        const LibraryEntry &entry = m_entries.at(e);
+        if (entry.isSubscription) {
+            const QString host = QUrl(entry.url).host();
+            const QString title = host.isEmpty()
+                ? trText("اشتراک", "Subscription")
+                : QStringLiteral("🌐 %1 (%2)").arg(host, QString::number(entry.links.size()));
+            QVariantMap g;
+            g.insert(QStringLiteral("name"), title);
+            g.insert(QStringLiteral("isGroup"), true);
+            g.insert(QStringLiteral("flatIndex"), -1);
+            g.insert(QStringLiteral("entryIndex"), e);
+            g.insert(QStringLiteral("pingText"), QString());
+            g.insert(QStringLiteral("pingColor"), QStringLiteral("#9ca3af"));
+            g.insert(QStringLiteral("pingTimeout"), false);
+            g.insert(QStringLiteral("selected"), false);
+            rows.append(g);
+            for (const QString &link : entry.links) {
+                QVariantMap m;
+                const QString suffix = flat < m_configPingSuffixes.size() ? m_configPingSuffixes.at(flat) : QString();
+                m.insert(QStringLiteral("name"), displayNameForEntry(link));
+                m.insert(QStringLiteral("isGroup"), false);
+                m.insert(QStringLiteral("flatIndex"), flat);
+                m.insert(QStringLiteral("entryIndex"), e);
+                m.insert(QStringLiteral("pingText"), suffix);
+                m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("تایم‌اوت", "Timeout")));
+                QString col = QStringLiteral("#9ca3af");
+                if (suffix.contains(trText("تایم‌اوت", "Timeout"))) {
+                    col = QStringLiteral("#dc2626");
+                } else {
+                    bool okNum = false;
+                    const qint64 parsed = suffix.split(QLatin1Char(' ')).first().toLongLong(&okNum);
+                    if (okNum)
+                        col = pingColorForMs(parsed).name();
+                }
+                m.insert(QStringLiteral("pingColor"), col);
+                m.insert(QStringLiteral("selected"), flat == selectedFlatIndex());
+                rows.append(m);
+                ++flat;
+            }
+        } else {
+            QVariantMap m;
+            const QString suffix = flat < m_configPingSuffixes.size() ? m_configPingSuffixes.at(flat) : QString();
+            m.insert(QStringLiteral("name"), displayNameForEntry(entry.payload));
+            m.insert(QStringLiteral("isGroup"), false);
+            m.insert(QStringLiteral("flatIndex"), flat);
+            m.insert(QStringLiteral("entryIndex"), e);
+            m.insert(QStringLiteral("pingText"), suffix);
+            m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("تایم‌اوت", "Timeout")));
+            QString col = QStringLiteral("#9ca3af");
+            if (suffix.contains(trText("تایم‌اوت", "Timeout"))) {
+                col = QStringLiteral("#dc2626");
+            } else {
+                bool okNum = false;
+                const qint64 parsed = suffix.split(QLatin1Char(' ')).first().toLongLong(&okNum);
+                if (okNum)
+                    col = pingColorForMs(parsed).name();
+            }
+            m.insert(QStringLiteral("pingColor"), col);
+            m.insert(QStringLiteral("selected"), flat == selectedFlatIndex());
+            rows.append(m);
+            ++flat;
+        }
+    }
+    return rows;
+}
+
+QVariantList MainWindow::regionRows() const
+{
+    QVariantList rows;
+    const int cur = currentRegionRow();
+    for (int i = 0; i < RegionCatalog::count(); ++i) {
+        QVariantMap m;
+        m.insert(QStringLiteral("index"), i);
+        m.insert(QStringLiteral("code"), RegionCatalog::codeAt(i));
+        m.insert(QStringLiteral("flag"), RegionCatalog::flagAt(i));
+        m.insert(QStringLiteral("pingText"), i < m_regionPingTexts.size() ? m_regionPingTexts.at(i) : QString());
+        m.insert(QStringLiteral("pingColor"),
+                 i < m_regionPingColors.size() && !m_regionPingColors.at(i).isEmpty()
+                     ? m_regionPingColors.at(i)
+                     : QStringLiteral("#9ca3af"));
+        m.insert(QStringLiteral("pingTimeout"),
+                 i < m_regionPingTexts.size() &&
+                     m_regionPingTexts.at(i).contains(trText("تایم‌اوت", "Timeout")));
+        m.insert(QStringLiteral("active"), i == m_activePsiphonRegion);
+        m.insert(QStringLiteral("selected"), i == cur);
+        rows.append(m);
+    }
+    return rows;
+}
+
+void MainWindow::showQmlWindow()
+{
+    if (m_qmlWindow) {
+        m_qmlWindow->show();
+        m_qmlWindow->raise();
+        m_qmlWindow->requestActivate();
+    } else {
+        show();
+        raise();
+        activateWindow();
+    }
+}
+
+void MainWindow::fetchSubscriptionUrl(const QString &url)
+{
+    startSubscriptionFetch(url);
+}
+
+bool MainWindow::addSingleConfigText(const QString &textIn)
+{
+    const QString text = textIn.trimmed();
+    if (text.isEmpty()) {
+        emit errorOccurred(trText("یه لینک URI یا JSON کانفیگ اینجا پیست کن.", "Paste a URI link or a config JSON here."));
+        return false;
+    }
+    QString payload;
+    {
+        QJsonObject probe;
+        CoreEngine engine = CoreEngine::Xray;
+        QString err;
+        bool ok = false;
+        if (text.startsWith(QLatin1Char('{'))) {
+            payload = text;
+            ok = LinkConverter::outboundFromJsonText(payload, engine, probe, err);
+        } else {
+            payload = text.split(QLatin1Char('\n'), Qt::SkipEmptyParts).first().trimmed();
+            ok = LinkConverter::buildOutbound(payload, engine, probe, err);
+        }
+        if (!ok) {
+            emit errorOccurred(err);
+            return false;
+        }
+    }
+    const int newFlat = m_links.size();
+    LibraryEntry e;
+    e.isSubscription = false;
+    e.payload = payload;
+    m_entries.append(e);
+    m_suppressConfigRestart = true;
+    rebuildTree(newFlat);
+    m_suppressConfigRestart = false;
+    if (newFlat < m_flatItems.size())
+        ui.configTree->setCurrentItem(m_flatItems.at(newFlat));
+    saveAllSettings();
+    appendLog(trText("کانفیگ تکی اضافه شد.", "Single config added."));
+    updateStatus();
+    return true;
+}
+
+void MainWindow::selectConfig(int flatIndex)
+{
+    if (flatIndex >= 0 && flatIndex < m_flatItems.size())
+        ui.configTree->setCurrentItem(m_flatItems.at(flatIndex));
+}
+
+void MainWindow::pingConfig(int flatIndex)
+{
+    if (flatIndex < 0 || flatIndex >= m_links.size())
+        return;
+    m_pingAllActive = false;
+    m_pingEndRow = -1;
+    startPingForRow(flatIndex);
+}
+
+void MainWindow::pingAllConfigs()
+{
+    pingAll();
+}
+
+void MainWindow::deleteConfig(int flatIndex)
+{
+    deleteConfigAtFlat(flatIndex);
+}
+
+void MainWindow::deleteSubscriptionEntry(int entryIndex)
+{
+    deleteSubscriptionGroup(entryIndex);
+}
+
+void MainWindow::updateSubscriptionEntry(int entryIndex)
+{
+    if (entryIndex < 0 || entryIndex >= m_entries.size() || !m_entries.at(entryIndex).isSubscription)
+        return;
+    m_pendingUpdateEntry = entryIndex;
+    startSubscriptionFetch(m_entries.at(entryIndex).url);
+}
+
+void MainWindow::toggleConnect()
+{
+    toggleConnection();
+}
+
+void MainWindow::setUsePsiphon(bool on)
+{
+    if (ui.psiphonSwitch)
+        ui.psiphonSwitch->setChecked(on);
+    else
+        onPsiphonSwitchChanged(on);
+}
+
+void MainWindow::selectRegion(int index)
+{
+    if (index >= 0 && index < ui.regionList->topLevelItemCount())
+        ui.regionList->setCurrentItem(ui.regionList->topLevelItem(index));
+}
+
+void MainWindow::pingRegion(int index)
+{
+    pingRegionRow(index);
+}
+
+void MainWindow::setLanguageByCode(const QString &code)
+{
+    setLanguage(code == QStringLiteral("en") ? AppLanguage::En : AppLanguage::Fa);
+}
+
+void MainWindow::quitCompletely()
+{
+    quitApp();
 }

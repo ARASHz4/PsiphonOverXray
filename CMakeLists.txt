@@ -1,15 +1,17 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.2.6 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools Quick)
 
 set(SOURCES
     src/main.cpp
+    resources.qrc
     src/mainwindow.cpp
     src/mainwindow.ui
     src/mainwindow.h
@@ -46,7 +48,7 @@ add_executable(PsiphonOverXray MACOSX_BUNDLE ${SOURCES})
 
 target_include_directories(PsiphonOverXray PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
-target_link_libraries(PsiphonOverXray PRIVATE Qt6::Widgets Qt6::Network)
+target_link_libraries(PsiphonOverXray PRIVATE Qt6::Widgets Qt6::Network Qt6::Quick)
 
 if(WIN32)
     target_sources(PsiphonOverXray PRIVATE PsiphonOverXray.rc)

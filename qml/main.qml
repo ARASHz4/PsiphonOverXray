@@ -1,0 +1,608 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Window
+
+Window {
+    id: window
+    visible: false
+    width: 980
+    height: 760
+    minimumWidth: 760
+    minimumHeight: 600
+    title: "PsiphonOverXray"
+    color: bgColor
+
+    SystemPalette {
+        id: sysPal
+    }
+    readonly property bool darkMode: sysPal.window.hslLightness < 0.5
+    readonly property color bgColor: darkMode ? "#0b1220" : "#f3f5f9"
+    readonly property color cardColor: darkMode ? "#111827" : "#ffffff"
+    readonly property color cardBorder: darkMode ? "#1f2937" : "#e5e7eb"
+    readonly property color textColor: darkMode ? "#e5e7eb" : "#111827"
+    readonly property color subTextColor: darkMode ? "#9ca3af" : "#6b7280"
+    readonly property color accent: "#2563eb"
+    readonly property color accent2: "#06b6d4"
+
+    onClosing: (close) => {
+        if (!appController.quitting) {
+            close.accepted = false;
+            window.visible = false;
+        }
+    }
+
+    component PButton: Button {
+        id: btn
+        property bool primary: false
+        property int radius: 10
+        implicitHeight: 34
+        font.pointSize: 13
+        background: Rectangle {
+            radius: btn.radius
+            color: btn.primary ? btn.accent : (btn.hovered ? hoverColor : normalColor)
+            gradient: btn.primary ? grad : null
+            border.color: btn.primary ? "transparent" : borderColor
+            border.width: btn.primary ? 0 : 1
+            property color accent: "#2563eb"
+            property color hoverColor: window.darkMode ? "#1f2937" : "#f3f4f6"
+            property color normalColor: window.darkMode ? "#1f2937" : "#ffffff"
+            property color borderColor: window.darkMode ? "#374151" : "#d1d5db"
+            Gradient {
+                id: grad
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#2563eb" }
+                GradientStop { position: 1.0; color: "#06b6d4" }
+            }
+            opacity: btn.enabled ? 1.0 : 0.45
+        }
+        contentItem: Text {
+            text: btn.text
+            color: btn.primary ? "white" : window.textColor
+            font: btn.font
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+    }
+
+    component Card: Rectangle {
+        radius: 16
+        color: window.cardColor
+        border.color: window.cardBorder
+        border.width: 1
+    }
+
+    component StatusPill: Rectangle {
+        property string text: ""
+        property color dotColor: "#9ca3af"
+        radius: 11
+        implicitHeight: 34
+        implicitWidth: pillRow.implicitWidth + 24
+        color: window.darkMode ? "#1f2937" : "#eef1f6"
+        border.color: window.cardBorder
+        RowLayout {
+            id: pillRow
+            anchors.centerIn: parent
+            spacing: 7
+            Rectangle {
+                width: 9
+                height: 9
+                radius: 4.5
+                color: parent.parent.dotColor
+                Layout.alignment: Qt.AlignVCenter
+            }
+            Text {
+                text: parent.parent.text
+                color: window.textColor
+                font.pointSize: 12
+                font.bold: true
+                Layout.alignment: Qt.AlignVCenter
+            }
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 18
+        spacing: 14
+
+        // Header
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            Image {
+                source: "qrc:/icons/PsiphonOverXray.svg"
+                width: 44
+                height: 44
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                Layout.alignment: Qt.AlignVCenter
+            }
+            ColumnLayout {
+                spacing: 1
+                Text {
+                    text: qsTr("PsiphonOverXray — Psiphon over Xray")
+                    color: window.textColor
+                    font.pointSize: 20
+                    font.bold: true
+                }
+                Text {
+                    text: "v" + appController.version
+                    color: window.subTextColor
+                    font.pointSize: 11
+                }
+            }
+            Item { Layout.fillWidth: true }
+            RowLayout {
+                spacing: 0
+                PButton {
+                    text: qsTr("فارسی")
+                    primary: appController.language === "fa"
+                    onClicked: appController.setLanguageByCode("fa")
+                }
+                PButton {
+                    text: qsTr("English")
+                    primary: appController.language === "en"
+                    onClicked: appController.setLanguageByCode("en")
+                }
+            }
+        }
+
+        // Configs card
+        Card {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 235
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 10
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: qsTr("Configs")
+                        color: window.textColor
+                        font.pointSize: 15
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                    PButton {
+                        id: addBtn
+                        text: qsTr("Add ＋")
+                        primary: true
+                        onClicked: addMenu.open()
+                        Menu {
+                            id: addMenu
+                            y: addBtn.height
+                            MenuItem {
+                                text: qsTr("Subscription")
+                                onTriggered: subDialog.open()
+                            }
+                            MenuItem {
+                                text: qsTr("Single config")
+                                onTriggered: singleDialog.open()
+                            }
+                        }
+                    }
+                }
+                ListView {
+                    id: configList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: appController.configRows
+                    currentIndex: -1
+                    delegate: Rectangle {
+                        required property var model
+                        width: ListView.view.width
+                        height: model.isGroup ? 30 : 40
+                        radius: 9
+                        color: model.isGroup ? "transparent"
+                             : (ListView.isCurrentItem ? (window.darkMode ? "#1e3a5f" : "#dbeafe") : "transparent")
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
+                            Text {
+                                visible: !model.isGroup && model.selected
+                                text: "✓"
+                                color: window.accent
+                                font.bold: true
+                                font.pointSize: 14
+                            }
+                            Text {
+                                text: "🌐 " + model.name
+                                visible: model.isGroup
+                                color: window.subTextColor
+                                font.bold: true
+                                font.pointSize: 13
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: model.name
+                                visible: !model.isGroup
+                                color: window.textColor
+                                font.pointSize: 13
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: model.pingText
+                                visible: !model.isGroup && model.pingText !== ""
+                                color: model.pingColor
+                                font.pointSize: 12
+                                font.bold: model.pingTimeout
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (model.isGroup)
+                                    return;
+                                if (mouse.button === Qt.RightButton) {
+                                    configMenu.popup()
+                                } else {
+                                    appController.selectConfig(model.flatIndex)
+                                    configList.currentIndex = index
+                                }
+                            }
+                            Menu {
+                                id: configMenu
+                                MenuItem {
+                                    text: qsTr("Ping this config")
+                                    onTriggered: appController.pingConfig(model.flatIndex)
+                                }
+                                MenuItem {
+                                    text: qsTr("Delete")
+                                    onTriggered: appController.deleteConfig(model.flatIndex)
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        visible: configList.count === 0
+                        text: qsTr("No configs yet. Use Add to import a subscription or a single config.")
+                        color: window.subTextColor
+                        font.pointSize: 13
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    PButton {
+                        text: qsTr("Ping selected")
+                        onClicked: appController.pingSelected()
+                    }
+                    PButton {
+                        text: qsTr("Ping all")
+                        onClicked: appController.pingAllConfigs()
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+            }
+        }
+
+        // Connect button
+        PButton {
+            id: connectBtn
+            Layout.fillWidth: true
+            implicitHeight: 54
+            primary: true
+            radius: 14
+            font.pointSize: 17
+            font.bold: true
+            text: appController.running ? qsTr("Disconnect") : qsTr("Connect")
+            onClicked: appController.toggleConnect()
+        }
+
+        // Psiphon section
+        Card {
+            id: psiphonCard
+            Layout.fillWidth: true
+            Layout.preferredHeight: 250
+            opacity: appController.usePsiphon ? 1.0 : 0.55
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 10
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: qsTr("Psiphon region")
+                        color: window.textColor
+                        font.pointSize: 15
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                    // Psiphon on/off switch
+                    Item {
+                        id: pSwitch
+                        implicitWidth: 54
+                        implicitHeight: 30
+                        Layout.alignment: Qt.AlignVCenter
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 15
+                            color: appController.usePsiphon ? "#2563eb" : (window.darkMode ? "#374151" : "#d1d5db")
+                            Rectangle {
+                                width: 24
+                                height: 24
+                                radius: 12
+                                y: 3
+                                x: appController.usePsiphon ? parent.width - 27 : 3
+                                color: "white"
+                                Behavior on x { NumberAnimation { duration: 160 } }
+                            }
+                        }
+                        Text {
+                            text: qsTr("Psiphon")
+                            color: window.subTextColor
+                            font.pointSize: 12
+                            anchors.right: parent.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: appController.setUsePsiphon(!appController.usePsiphon)
+                        }
+                    }
+                }
+                ListView {
+                    id: regionList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    enabled: appController.usePsiphon
+                    model: appController.regions
+                    delegate: Rectangle {
+                        required property var model
+                        width: ListView.view.width
+                        height: 38
+                        radius: 9
+                        color: model.selected ? (window.darkMode ? "#1e3a5f" : "#dbeafe") : "transparent"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
+                            Text {
+                                text: model.flag + "  " + model.code
+                                color: window.textColor
+                                font.pointSize: 14
+                                font.bold: model.active
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                visible: model.active
+                                text: "●"
+                                color: "#16a34a"
+                                font.pointSize: 12
+                            }
+                            Text {
+                                text: model.pingText
+                                color: model.pingColor
+                                font.pointSize: 12
+                                font.bold: model.pingTimeout
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            enabled: appController.usePsiphon
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton)
+                                    regionMenu.popup()
+                                else
+                                    appController.selectRegion(model.index)
+                            }
+                            Menu {
+                                id: regionMenu
+                                MenuItem {
+                                    text: qsTr("Ping this region")
+                                    onTriggered: appController.pingRegion(model.index)
+                                }
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    PButton {
+                        text: qsTr("Ping selected region")
+                        enabled: appController.usePsiphon && appController.xrayRunning
+                        onClicked: appController.pingRegion(appController.selectedRegionIndex)
+                    }
+                    Text {
+                        text: appController.psiphonRunning
+                              ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                              : qsTr("Psiphon: ready — pick a region")
+                        color: window.subTextColor
+                        font.pointSize: 12
+                    }
+                }
+            }
+        }
+
+        // Status pills
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            StatusPill {
+                Layout.fillWidth: true
+                text: appController.xrayRunning
+                      ? qsTr("Engine: on (%1)").arg(appController.engineName)
+                      : qsTr("Engine: off")
+                dotColor: appController.xrayRunning ? "#16a34a" : "#9ca3af"
+            }
+            StatusPill {
+                Layout.fillWidth: true
+                text: appController.proxyApplied
+                      ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
+                      : qsTr("System proxy: off")
+                dotColor: appController.proxyApplied ? "#16a34a" : "#9ca3af"
+            }
+            StatusPill {
+                Layout.fillWidth: true
+                text: !appController.usePsiphon
+                      ? qsTr("Psiphon: off")
+                      : (appController.psiphonRunning
+                         ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                         : qsTr("Psiphon: ready — pick a region"))
+                dotColor: !appController.usePsiphon ? "#9ca3af"
+                          : (appController.psiphonRunning ? "#16a34a" : "#d97706")
+            }
+        }
+
+        // Log
+        Card {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 8
+                Text {
+                    text: qsTr("Log")
+                    color: window.textColor
+                    font.pointSize: 14
+                    font.bold: true
+                }
+                TextArea {
+                    id: logArea
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    readOnly: true
+                    text: appController.logText
+                    color: window.textColor
+                    font.family: "Menlo"
+                    font.pointSize: 12
+                    background: Rectangle {
+                        color: window.darkMode ? "#0b1220" : "#f9fafb"
+                        radius: 10
+                    }
+                    onTextChanged: cursorPosition = length
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: subDialog
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(540, window.width * 0.85)
+        title: qsTr("Add subscription")
+        standardButtons: Dialog.Cancel
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 10
+            Text {
+                text: qsTr("Subscription URL:")
+                color: window.textColor
+            }
+            TextField {
+                id: subUrlField
+                Layout.fillWidth: true
+                placeholderText: "https://example.com/sub/..."
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                PButton {
+                    text: qsTr("Cancel")
+                    onClicked: subDialog.close()
+                }
+                PButton {
+                    text: qsTr("Fetch & add")
+                    primary: true
+                    onClicked: {
+                        if (subUrlField.text.trim() !== "") {
+                            appController.fetchSubscriptionUrl(subUrlField.text.trim())
+                            subDialog.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: singleDialog
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, window.width * 0.85)
+        title: qsTr("Single config")
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 10
+            Text {
+                text: qsTr("URI link or Xray/sing-box JSON config:")
+                color: window.textColor
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            TextArea {
+                id: singleText
+                Layout.fillWidth: true
+                Layout.preferredHeight: 140
+                placeholderText: "vless://..."
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                PButton {
+                    text: qsTr("Cancel")
+                    onClicked: singleDialog.close()
+                }
+                PButton {
+                    text: qsTr("Add")
+                    primary: true
+                    onClicked: {
+                        if (appController.addSingleConfigText(singleText.text)) {
+                            singleText.text = ""
+                            singleDialog.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: errorDialog
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(440, window.width * 0.8)
+        title: qsTr("Error")
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 10
+            Text {
+                id: errorText
+                color: window.textColor
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                PButton {
+                    text: qsTr("OK")
+                    primary: true
+                    onClicked: errorDialog.close()
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: appController
+        function onErrorOccurred(message) {
+            errorText.text = message
+            errorDialog.open()
+        }
+    }
+}

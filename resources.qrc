@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="qml/main.qml">qml/main.qml</file>
+        <file alias="icons/PsiphonOverXray.svg">PsiphonOverXray.svg</file>
+    </qresource>
+</RCC>

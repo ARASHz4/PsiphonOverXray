@@ -402,4 +402,143 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>در حال قطع اتصال...</translation>
         </message>
 </context>
+<context>
+    <name>main</name>
+        <message>
+            <source>PsiphonOverXray — Psiphon over Xray</source>
+            <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+        </message>
+        <message>
+            <source>فارسی</source>
+            <translation>فارسی</translation>
+        </message>
+        <message>
+            <source>English</source>
+            <translation>English</translation>
+        </message>
+        <message>
+            <source>Configs</source>
+            <translation>کانفیگ‌ها</translation>
+        </message>
+        <message>
+            <source>Add ＋</source>
+            <translation>افزودن ＋</translation>
+        </message>
+        <message>
+            <source>Subscription</source>
+            <translation>اشتراک</translation>
+        </message>
+        <message>
+            <source>Single config</source>
+            <translation>کانفیگ تکی</translation>
+        </message>
+        <message>
+            <source>Ping this config</source>
+            <translation>پینگ این کانفیگ</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>حذف</translation>
+        </message>
+        <message>
+            <source>No configs yet. Use Add to import a subscription or a single config.</source>
+            <translation>هنوز کانفیگی نیست. با افزودن یک اشتراک یا کانفیگ تکی اضافه کن.</translation>
+        </message>
+        <message>
+            <source>Ping selected</source>
+            <translation>پینگ انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Ping all</source>
+            <translation>پینگ همه</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>قطع اتصال</translation>
+        </message>
+        <message>
+            <source>Connect</source>
+            <translation>اتصال</translation>
+        </message>
+        <message>
+            <source>Psiphon region</source>
+            <translation>ریجن سایفون</translation>
+        </message>
+        <message>
+            <source>Psiphon</source>
+            <translation>سایفون</translation>
+        </message>
+        <message>
+            <source>Ping this region</source>
+            <translation>پینگ این ریجن</translation>
+        </message>
+        <message>
+            <source>Ping selected region</source>
+            <translation>پینگ ریجن انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Psiphon: on (%1)</source>
+            <translation>سایفون: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Psiphon: ready — pick a region</source>
+            <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+        </message>
+        <message>
+            <source>Engine: on (%1)</source>
+            <translation>موتور: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Engine: off</source>
+            <translation>موتور: خاموش</translation>
+        </message>
+        <message>
+            <source>System proxy: on (%1)</source>
+            <translation>پروکسی سیستم: فعال (%1)</translation>
+        </message>
+        <message>
+            <source>System proxy: off</source>
+            <translation>پروکسی سیستم: خاموش</translation>
+        </message>
+        <message>
+            <source>Psiphon: off</source>
+            <translation>سایفون: خاموش</translation>
+        </message>
+        <message>
+            <source>Log</source>
+            <translation>لاگ</translation>
+        </message>
+        <message>
+            <source>Add subscription</source>
+            <translation>افزودن اشتراک</translation>
+        </message>
+        <message>
+            <source>Subscription URL:</source>
+            <translation>لینک اشتراک:</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>لغو</translation>
+        </message>
+        <message>
+            <source>Fetch &amp; add</source>
+            <translation>دریافت و افزودن</translation>
+        </message>
+        <message>
+            <source>URI link or Xray/sing-box JSON config:</source>
+            <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>افزودن</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطا</translation>
+        </message>
+        <message>
+            <source>OK</source>
+            <translation>باشه</translation>
+        </message>
+</context>
 </TS>
