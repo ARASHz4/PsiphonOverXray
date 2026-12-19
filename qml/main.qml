@@ -113,8 +113,15 @@ Window {
             spacing: 12
             Image {
                 source: "qrc:/icons/PsiphonOverXray.svg"
-                width: 44
-                height: 44
+                // Inside a Layout, width/height are ignored and the SVG's
+                // implicit size (1024) takes over, pushing the rest of the
+                // UI off-window. Constrain via Layout properties instead.
+                Layout.preferredWidth: 44
+                Layout.preferredHeight: 44
+                Layout.maximumWidth: 44
+                Layout.maximumHeight: 44
+                sourceSize.width: 88
+                sourceSize.height: 88
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 Layout.alignment: Qt.AlignVCenter
