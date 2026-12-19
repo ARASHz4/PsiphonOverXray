@@ -24,6 +24,14 @@
             <translation>دریافت کانفیگ‌ها</translation>
         </message>
         <message>
+            <source>Subscription</source>
+            <translation>اشتراک</translation>
+        </message>
+        <message>
+            <source>Single config</source>
+            <translation>کانفیگ تکی</translation>
+        </message>
+        <message>
             <source>Add single config</source>
             <translation>افزودن کانفیگ تکی</translation>
         </message>
@@ -160,10 +168,6 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>Single JSON config</source>
             <translation>کانفیگ JSON تکی</translation>
-        </message>
-        <message>
-            <source>Single config</source>
-            <translation>کانفیگ تکی</translation>
         </message>
         <message>
             <source>Paste a URI link or a config JSON here.</source>

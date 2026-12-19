@@ -280,6 +280,8 @@ void MainWindow::retranslateUi()
                                  "PsiphonOverXray — Psiphon over Xray"));
     ui.subLabel->setText(trText("لینک اشتراک (Subscription URL):", "Subscription URL:"));
     ui.fetchBtn->setText(trText("دریافت کانفیگ‌ها", "Fetch configs"));
+    ui.tabWidget->setTabText(0, trText("اشتراک", "Subscription"));
+    ui.tabWidget->setTabText(1, trText("کانفیگ تکی", "Single config"));
     ui.addSingleBtn->setText(trText("افزودن کانفیگ تکی", "Add single config"));
     ui.singleEdit->setPlaceholderText(trText("یه کانفیگ تکی: لینک vless://... یا JSON کانفیگ Xray/sing-box اینجا پیست کن",
                                              "Single config: paste a vless:// link or Xray/sing-box JSON here"));
