@@ -42,7 +42,7 @@ resources/        باینری‌های کمکی (در گیت نیستند):
 - در بیلد، `qt_add_translations` + ‏`lrelease` فایل ‎`.qm`‎ را تولید و در باندل embed می‌کنند (`:/i18n/`).
 - تعویض زبان در UI با `QTranslator` (`MainWindow::applyLanguage`) انجام می‌شود و انتخاب زبان با کلید `language` در تنظیمات ذخیره می‌شود.
 - آیکن اپ: `PsiphonOverXray.svg` (سورس) → ‎`PsiphonOverXray.icns`‎ در باندل (`MACOSX_BUNDLE_ICON_FILE`).
-- نسخهٔ اپ در `CMakeLists.txt` (`project VERSION`) و `Info.plist` باندل (`0.2.1`) و برچسب نسخه در UI نمایش داده می‌شود.
+- نسخهٔ اپ در `CMakeLists.txt` (`project VERSION`) و `Info.plist` باندل (`0.2.2`) و برچسب نسخه در UI نمایش داده می‌شود.
 
 ## بیلد
 
@@ -105,14 +105,14 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - وضعیت پروسس‌ها: `pgrep -fl 'xray|psiphon'`
 - فایل‌های کانفیگ ساخته‌شدهٔ اپ: `~/Library/Application Support/PsiphonOverXray/`
 
-## منو، دارک‌مود و آیکن (0.2.1)
+## منو، دارک‌مود و آیکن (0.2.2)
 
 - **منوی تنظیمات (Settings):** زیرمنوی «زبان» (فارسی/English، ذخیره‌شونده) و اکشن «درباره اپلیکیشن» که دیالوگ About با نام و نسخهٔ اپ را نشان می‌دهد. کمبوباکس زبان روی صفحهٔ اصلی نیست.
 - **راست‌به‌چپ:** فرم از `mainwindow.ui` می‌آید و جهت چیدمان با زبان فعلی (فارسی=RightToLeft) روی پنجره ست می‌شود؛ تراز متن‌ها AlignLeading است.
 - **دارک‌مود:** استایل نوار وضعیت با `updateStatusStyle` بر اساس روشنایی `QPalette::Window` انتخاب می‌شود و با سیگنال `paletteChanged` خودکار به‌روز می‌شود.
 - **آیکن چندپلتفرمی:** سورس `PsiphonOverXray.svg` (قطرهٔ P سایفون روی X شعاعی Xray)؛ خروجی macOS ‏`PsiphonOverXray.icns`، ویندوز `PsiphonOverXray.ico` + ‏`PsiphonOverXray.rc`، لینوکس `icons/hicolor/<size>/apps/psiphonoverxray.png` + ‏`packaging/linux/psiphonoverxray.desktop`.
 
-## پروتکل‌ها و کانفیگ تکی (0.2.1)
+## پروتکل‌ها و کانفیگ تکی (0.2.2)
 
 - پروتکل‌های Xray: VLESS، VMess، Trojan، Shadowsocks، HTTP، SOCKS (از لینک اشتراک یا کانفیگ تکی).
 - پروتکل‌های sing-box: Hysteria2، TUIC، AnyTLS — برای این‌ها به‌جای Xray، موتور `sing-box` (باینری `resources/sing-box`) با کانفیگ ساخته‌شده توسط `SingBoxConfigBuilder` اجرا می‌شود؛ ورودی SOCKS هر دو موتور روی `18080` است.
@@ -163,6 +163,6 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 
 ## نسخه و بیلد (قانون همیشگی)
 
-- بعد از **هر تغییر**: نسخه را در `CMakeLists.txt` (`project VERSION`) یک پچ بالا ببر (مثلاً 0.2.1 ← 0.2.2) — بقیهٔ جاها (`Version.h` تولیدشده، `Info.plist` باندل، برچسب نسخه در UI و متن About) خودکار از همان منبع پر می‌شوند.
+- بعد از **هر تغییر**: نسخه را در `CMakeLists.txt` (`project VERSION`) یک پچ بالا ببر (مثلاً 0.2.2 ← 0.2.2) — بقیهٔ جاها (`Version.h` تولیدشده، `Info.plist` باندل، برچسب نسخه در UI و متن About) خودکار از همان منبع پر می‌شوند.
 - بعد از هر تغییر بیلد دیپلوی بگیر: `cmake --build` + ‏`macdeployqt` + مطمئن شو باینری‌های `xray`، `sing-box`، `psiphon-tunnel-core` داخل `Contents/Resources` باندل هستند + ‏`codesign`.
 - هر تغییر را کامیت کن.

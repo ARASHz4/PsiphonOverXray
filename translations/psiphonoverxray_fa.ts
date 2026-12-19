@@ -64,6 +64,10 @@
             <translation>ریجن سایفون:</translation>
         </message>
         <message>
+            <source>Psiphon</source>
+            <translation>سایفون</translation>
+        </message>
+        <message>
             <source>Connect</source>
             <translation>اتصال</translation>
         </message>
@@ -184,6 +188,34 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>Connection mode: Via Psiphon (%1) | Xray: %2 | Psiphon: %3 (SOCKS %4) | System proxy: %5</source>
             <translation>حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
+        </message>
+        <message>
+            <source>Engine: on (%1)</source>
+            <translation>موتور: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Engine: off</source>
+            <translation>موتور: خاموش</translation>
+        </message>
+        <message>
+            <source>System proxy: on (%1)</source>
+            <translation>پروکسی سیستم: فعال (%1)</translation>
+        </message>
+        <message>
+            <source>System proxy: off</source>
+            <translation>پروکسی سیستم: خاموش</translation>
+        </message>
+        <message>
+            <source>Psiphon: off</source>
+            <translation>سایفون: خاموش</translation>
+        </message>
+        <message>
+            <source>Psiphon: on (%1)</source>
+            <translation>سایفون: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Psiphon: ready — pick a region</source>
+            <translation>سایفون: آماده — ریجن انتخاب کن</translation>
         </message>
         <message>
             <source>Select a config from the list first.</source>

@@ -64,6 +64,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     const AppSettingsData saved = m_settings.load();
     m_lang = languageFromString(saved.language);
+    m_usePsiphon = saved.usePsiphon;
     m_lastSubscriptionUrl = saved.subscriptionUrl;
     applyLanguage();
 
@@ -81,6 +82,7 @@ MainWindow::MainWindow(QWidget *parent)
         it->setData(0, Qt::UserRole, RegionCatalog::codeAt(i));
     }
     ui.regionList->setEnabled(false);
+    ui.psiphonSwitch->setChecked(m_usePsiphon);
     ui.regionList->header()->setStretchLastSection(false);
     ui.regionList->setColumnWidth(0, 220);
     ui.regionList->setColumnWidth(1, 110);
@@ -111,6 +113,7 @@ MainWindow::MainWindow(QWidget *parent)
             [this](QTreeWidgetItem *item, int) { onRegionChanged(ui.regionList->indexOfTopLevelItem(item)); });
     ui.regionList->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(ui.regionList, &QListWidget::customContextMenuRequested, this, &MainWindow::onRegionContextMenu);
+    connect(ui.psiphonSwitch, &QCheckBox::toggled, this, &MainWindow::onPsiphonSwitchChanged);
     connect(ui.pingRegionBtn, &QPushButton::clicked, this,
             [this]() { pingRegionRow(currentRegionRow()); });
     connect(ui.connectBtn, &QPushButton::clicked, this, &MainWindow::toggleConnection);
@@ -140,6 +143,13 @@ MainWindow::MainWindow(QWidget *parent)
     m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
                                   RegionCatalog::kPsiphonSocksPort));
     connect(m_net, &QNetworkAccessManager::finished, this, &MainWindow::onRegionPingFinished);
+
+    m_statusConnLabel = new QLabel(this);
+    m_statusProxyLabel = new QLabel(this);
+    m_statusPsiphonLabel = new QLabel(this);
+    ui.statusBar->addPermanentWidget(m_statusConnLabel);
+    ui.statusBar->addPermanentWidget(m_statusProxyLabel);
+    ui.statusBar->addPermanentWidget(m_statusPsiphonLabel);
 
     m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
     m_tray->setToolTip(QStringLiteral("PsiphonOverXray v") + QStringLiteral(APP_VERSION));
@@ -174,6 +184,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     retranslateUi();
     onRegionChanged(currentRegionRow());
+    applyPsiphonVisibility();
     if (!m_links.isEmpty())
         appendLog(trText("کانفیگ‌های ذخیره‌شده بارگذاری شدند.", "Saved configs loaded."));
     updateStatus();
@@ -504,6 +515,7 @@ void MainWindow::retranslateUi()
     ui.configTree->setHeaderLabels({trText("کانفیگ", "Config"), trText("پینگ", "Ping")});
     ui.regionList->setHeaderLabels({trText("ریجن", "Region"), trText("پینگ", "Ping")});
     ui.regionLabel->setText(trText("ریجن سایفون:", "Psiphon region:"));
+    ui.psiphonSwitch->setText(trText("سایفون", "Psiphon"));
     ui.connectBtn->setText(trText("اتصال", "Connect"));
     if (m_showAction)
         m_showAction->setText(trText("نمایش برنامه", "Show window"));
@@ -756,6 +768,28 @@ void MainWindow::updateStatus()
                 .arg(psiphonRunning ? on : off)
                 .arg(RegionCatalog::kPsiphonSocksPort)
                 .arg(proxyState));
+    }
+
+    const QString engineName = m_engineName.isEmpty() ? QStringLiteral("Xray") : m_engineName;
+    m_statusConnLabel->setText(xrayRunning
+        ? trText("موتور: روشن (%1)", "Engine: on (%1)").arg(engineName)
+        : trText("موتور: خاموش", "Engine: off"));
+    m_statusConnLabel->setStyleSheet(xrayRunning ? QStringLiteral("color: #16a34a; font-weight: bold;")
+                                                 : QStringLiteral("color: #9ca3af;"));
+    m_statusProxyLabel->setText(m_proxyApplied
+        ? trText("پروکسی سیستم: فعال (%1)", "System proxy: on (%1)").arg(m_appliedProxyPort)
+        : trText("پروکسی سیستم: خاموش", "System proxy: off"));
+    m_statusProxyLabel->setStyleSheet(m_proxyApplied ? QStringLiteral("color: #16a34a; font-weight: bold;")
+                                                     : QStringLiteral("color: #9ca3af;"));
+    if (!m_usePsiphon) {
+        m_statusPsiphonLabel->setText(trText("سایفون: خاموش", "Psiphon: off"));
+        m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #9ca3af;"));
+    } else if (psiphonRunning) {
+        m_statusPsiphonLabel->setText(trText("سایفون: روشن (%1)", "Psiphon: on (%1)").arg(code));
+        m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #16a34a; font-weight: bold;"));
+    } else {
+        m_statusPsiphonLabel->setText(trText("سایفون: آماده — ریجن انتخاب کن", "Psiphon: ready — pick a region"));
+        m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #d97706; font-weight: bold;"));
     }
 }
 
@@ -1279,6 +1313,7 @@ bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
     f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
 
     binaryName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
+    m_engineName = binaryName;
     args = sing ? QStringList{QStringLiteral("run"), QStringLiteral("-c"), path}
                 : QStringList{QStringLiteral("run"), QStringLiteral("-config"), path};
     return true;
