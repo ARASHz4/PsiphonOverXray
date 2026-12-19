@@ -1,0 +1,84 @@
+# PsiphonOverXray — راهنمای ایجنت‌ها
+
+اپ دسکتاپ macOS (Qt 6 / C++17) که ترافیک سیستم را از طریق یک کانفیگ Xray (VLESS و...) و در صورت انتخاب، از طریق تونل Psiphon رد می‌کند.
+
+## جریان اجرا
+
+1. کاربر لینک اشتراک (Subscription URL) را وارد می‌کند.
+2. اپ اشتراک را از سرور می‌گیرد؛ اگر خروجی Base64 بود decode می‌کند و لینک‌های `vless://`، `vmess://`، `trojan://` و `ss://` را لیست می‌کند.
+3. کاربر یک کانفیگ از لیست انتخاب می‌کند؛ لینک انتخاب‌شده موقع Start به outbound کانفیگ Xray تبدیل می‌شود (SOCKS لوکال `127.0.0.1:18080` ← outbound لینک انتخاب‌شده).
+4. دو حالت اتصال:
+   - **از طریق سایفون (پیش‌فرض):** یک پروسس `psiphon-tunnel-core` برای ریجن انتخابی اجرا می‌شود که `UpstreamProxyURL` آن SOCKS Xray است؛ پروکسی سیستم روی پورت SOCKS سایفون (1081 تا 10818) تنظیم می‌شود.
+   - **مستقیم با Xray:** سایفون اجرا نمی‌شود؛ پروکسی سیستم مستقیم روی SOCKS خود Xray (18080) می‌نشیند و خروجی، کشور سرور لینک انتخابی است.
+5. دکمهٔ «اعمال پروکسی سیستم» روی macOS فقط از طریق `networksetup` (با تأیید ادمین از طریق osascript) ساکس فایروال `Wi-Fi` را تنظیم می‌کند — Native VPN / Network Extension استفاده نمی‌شود و اکانت Apple Developer لازم نیست.
+
+## ساختار
+
+```
+CMakeLists.txt
+src/
+  main.cpp        نقطهٔ ورود QApplication
+  mainwindow.h    اعلان کلاس و اعضا
+  mainwindow.cpp  UI + منطق (اشتراک، تبدیل لینک، اجرای پروسس‌ها، پروکسی سیستم، ترِی)
+resources/        باینری‌های کمکی (در گیت نیستند):
+  xray                    نسخهٔ رسمی darwin/arm64
+  psiphon-tunnel-core     بیلدشده از سورس رسمی با Go برای darwin/arm64
+```
+
+## بیلد
+
+Qt و CMake این ماشین روی `<qt-sdk>` نصب‌اند و در `.zshrc` به PATH اضافه شده‌اند:
+
+```bash
+export PATH="<qt-bin>:<cmake-bin>:$PATH"
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<qt-prefix>"
+cmake --build build -j 6
+codesign --force --deep -s - build/PsiphonOverXray.app
+```
+
+باینری‌های `resources/` موقع بیلد خودکار وارد `PsiphonOverXray.app/Contents/Resources/` می‌شوند. برای مستقل شدن باندل، فریم‌ورک‌های Qt را با `macdeployqt` داخل `.app/Contents/Frameworks` embed کن و دوباره ساین بگیر.
+
+## ذخیره‌سازی (Persistence)
+
+همه‌چیز با `QSettings` (پیش‌فرض سازمان/نام اپ در `main.cpp`) ذخیره می‌شود:
+
+| کلید | محتوا |
+|---|---|
+| `subscriptionUrl` | لینک اشتراک واردشده |
+| `configLinks` | آخرین لیست لینک‌های دریافت‌شده از اشتراک |
+| `selectedConfigIndex` | ایندکس کانفیگ انتخابی در لیست |
+| `regionIndex` | ایندکس ریجن سایفون انتخابی |
+| `modeIndex` | حالت اتصال (۰=از طریق سایفون، ۱=مستقیم) |
+
+با هر Fetch موفق، لیست قبلی با لیست جدید جایگزین و ذخیره می‌شود. موقع استارت اپ، لینک و کانفیگ‌های ذخیره‌شده دوباره در UI لود می‌شوند.
+
+## نگاشت ریجن‌ها و پورت‌ها
+
+۱۸ ریجن، به ترتیب: US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ
+
+- SOCKS سایفون: ‏`1081` تا `10818` (به ترتیب)
+- HTTP سایفون: ‏`8081` تا `8089`، بعد `20810` تا `20818`
+- SOCKS Xray: ‏`18080`
+
+## رفتار ترِی و خروج
+
+- بستن پنجره (دکمهٔ قرمز): اپ مخفی می‌شود و در ترِی (آیکون P در نوار منو) ادامه می‌دهد؛ پروسس‌ها زنده می‌مانند.
+- «خروج کامل» از منوی ترِی یا Cmd+Q: ابتدا Xray و سایفون terminate می‌شوند، اگر پروکسی سیستم اعمال شده باشد حذف می‌شود، بعد اپ خارج می‌شود (`shutdownCleanly`).
+- دابل‌کلیک روی آیکون ترِی پنجره را برمی‌گرداند.
+
+## تنظیمات سایفون
+
+کانفیگ هر سایفون از تمپلیت رسمی PsiphonLinux ساخته می‌شود (همان `psiphon.config` ریپوی `SpherionOS/PsiphonLinux`): شامل `PropagationChannelId`، `SponsorId`، `RemoteServerListUrl` و `RemoteServerListSignaturePublicKey` (کلید عمومی برای بررسی امضای لیست سرورها). فیلدهای داینامیک هر اینستنس: پورت‌ها، `EgressRegion`، ‏`DataRootDirectory` جدا و `UpstreamProxyURL`.
+
+## گیت
+
+- بعد از **هر تغییر** یک کامیت بزن (`git add` فایل‌های سورس + کامیت با پیام توصیفی).
+- باینری‌های `resources/` و پوشهٔ `build/` در `.gitignore` هستند و کامیت نمی‌شوند.
+- هرگز لینک اشتراک، UUID یا سکرت را داخل سورس یا پیام کامیت نگذار.
+
+## عیب‌یابی سریع
+
+- خطای کانفیگ Xray: `xray run -test -config <file>`
+- لاگ اجرای اپ: خروجی پروسس‌ها در پنل لاگ خود اپ چاپ می‌شود.
+- وضعیت پروسس‌ها: `pgrep -fl 'xray|psiphon'`
+- فایل‌های کانفیگ ساخته‌شدهٔ اپ: `~/Library/Application Support/PsiphonOverXray/`
