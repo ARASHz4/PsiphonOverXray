@@ -676,6 +676,34 @@ void MainWindow::refreshConfigLabels()
 }
 
 
+void MainWindow::applyPsiphonVisibility()
+{
+    const bool on = m_usePsiphon;
+    ui.regionList->setVisible(on);
+    ui.portLabel->setVisible(on);
+    ui.pingRegionBtn->setVisible(on);
+}
+
+void MainWindow::onPsiphonSwitchChanged(bool on)
+{
+    m_usePsiphon = on;
+    m_settings.setUsePsiphon(on);
+    if (on) {
+        appendLog(trText("سایفون روشن شد — ریجن را انتخاب کن.", "Psiphon on — pick a region."));
+        if (m_proc->xrayRunning())
+            startPsiphonForRegion(currentRegionRow());
+    } else {
+        m_proc->stopPsiphon();
+        m_activePsiphonRegion = -1;
+        m_autoPingedRegion = -1;
+        if (m_proxyApplied)
+            applyProxy(true);
+        appendLog(trText("سایفون خاموش شد — خروجی مستقیم موتور.", "Psiphon off — direct engine output."));
+    }
+    applyPsiphonVisibility();
+    updateStatus();
+}
+
 void MainWindow::updateStatusStyle()
 {
     const QColor bg = palette().color(QPalette::Window);

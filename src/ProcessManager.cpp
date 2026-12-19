@@ -122,6 +122,18 @@ void ProcessManager::restartEngine(const QString &binaryPath, const QStringList 
     startEngine(binaryPath, args);
 }
 
+void ProcessManager::stopPsiphon()
+{
+    if (m_psiphon->state() != QProcess::NotRunning) {
+        m_psiphon->terminate();
+        if (!m_psiphon->waitForFinished(3000)) {
+            m_psiphon->kill();
+            m_psiphon->waitForFinished(3000);
+        }
+    }
+    emit stateChanged();
+}
+
 void ProcessManager::stopAll()
 {
     for (QProcess *p : {m_psiphon, m_xray}) {

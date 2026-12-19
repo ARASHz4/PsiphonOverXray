@@ -22,6 +22,7 @@ public:
     bool startEngine(const QString &binaryPath, const QStringList &args);
     void restartEngine(const QString &binaryPath, const QStringList &args);
     void restartXray(const QString &binaryPath, const QString &configPath);
+    void stopPsiphon();
     void stopAll();
 
 signals:

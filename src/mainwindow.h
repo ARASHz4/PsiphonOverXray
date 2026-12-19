@@ -38,6 +38,7 @@ protected:
 
 private slots:
     void onRegionChanged(int index);
+    void onPsiphonSwitchChanged(bool on);
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
@@ -83,6 +84,7 @@ private:
     void appendLog(const QString &text);
     void updateStatus();
     void updateStatusStyle();
+    void applyPsiphonVisibility();
     void updatePortLabel();
     void retranslateUi();
     void saveAllSettings();
@@ -125,6 +127,12 @@ private:
     QAction *m_addSingleAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
+    bool m_usePsiphon = true;
+    int m_autoPingedRegion = -1;
+    QString m_engineName;
+    QLabel *m_statusConnLabel = nullptr;
+    QLabel *m_statusProxyLabel = nullptr;
+    QLabel *m_statusPsiphonLabel = nullptr;
     int m_appliedProxyPort = -1;
     bool m_trayHintShown = false;
     bool m_suppressConfigRestart = false;

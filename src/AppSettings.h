@@ -10,7 +10,8 @@ struct AppSettingsData {
     int selectedConfigIndex = -1;
     int regionIndex = 0;
     QString regionCode;
-    int modeIndex = 0; // 0 = via Psiphon, 1 = direct Xray
+    int modeIndex = 0; // legacy (unused since mode selector removal)
+    bool usePsiphon = true;
     QString language = QStringLiteral("fa");
 };
 
@@ -23,5 +24,6 @@ public:
     void setSelectedConfigIndex(int index) const;
     void setRegion(int index, const QString &code) const;
     void setModeIndex(int index) const;
+    void setUsePsiphon(bool on) const;
     void setLanguage(const QString &language) const;
 };

@@ -22,6 +22,7 @@ AppSettingsData AppSettings::load() const
     d.regionIndex = settings.value(QString::fromLatin1(kKeyRegionIdx), 0).toInt();
     d.regionCode = settings.value(QString::fromLatin1(kKeyRegionCode)).toString();
     d.modeIndex = settings.value(QString::fromLatin1(kKeyModeIdx), 0).toInt();
+    d.usePsiphon = settings.value(QStringLiteral("usePsiphon"), true).toBool();
     d.language = settings.value(QString::fromLatin1(kKeyLanguage), QStringLiteral("fa")).toString();
     return d;
 }
@@ -35,6 +36,7 @@ void AppSettings::save(const AppSettingsData &data) const
     settings.setValue(QString::fromLatin1(kKeyRegionIdx), data.regionIndex);
     settings.setValue(QString::fromLatin1(kKeyRegionCode), data.regionCode);
     settings.setValue(QString::fromLatin1(kKeyModeIdx), data.modeIndex);
+    settings.setValue(QStringLiteral("usePsiphon"), data.usePsiphon);
     settings.setValue(QString::fromLatin1(kKeyLanguage), data.language);
     settings.sync();
 }
@@ -72,5 +74,12 @@ void AppSettings::setLanguage(const QString &language) const
 {
     QSettings settings;
     settings.setValue(QString::fromLatin1(kKeyLanguage), language);
+    settings.sync();
+}
+
+void AppSettings::setUsePsiphon(bool on) const
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("usePsiphon"), on);
     settings.sync();
 }
