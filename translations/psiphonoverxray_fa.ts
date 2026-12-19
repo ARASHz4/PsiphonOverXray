@@ -48,18 +48,6 @@
             <translation>پینگ ریجن انتخاب‌شده</translation>
         </message>
         <message>
-            <source>Connection mode:</source>
-            <translation>حالت اتصال:</translation>
-        </message>
-        <message>
-            <source>Via Psiphon (VLESS ← Psiphon)</source>
-            <translation>از طریق سایفون (VLESS ← Psiphon)</translation>
-        </message>
-        <message>
-            <source>Direct Xray (no Psiphon)</source>
-            <translation>مستقیم با Xray (بدون سایفون)</translation>
-        </message>
-        <message>
             <source>Psiphon region:</source>
             <translation>ریجن سایفون:</translation>
         </message>
@@ -100,12 +88,12 @@
             <translation>درباره اپلیکیشن</translation>
         </message>
         <message>
-            <source>Direct Xray SOCKS: 127.0.0.1:%1</source>
-            <translation>SOCKS مستقیم Xray: 127.0.0.1:%1</translation>
-        </message>
-        <message>
             <source>Psiphon SOCKS: 127.0.0.1:%1</source>
             <translation>SOCKS سایفون: 127.0.0.1:%1</translation>
+        </message>
+        <message>
+            <source>Direct Xray SOCKS: 127.0.0.1:%1</source>
+            <translation>SOCKS مستقیم Xray: 127.0.0.1:%1</translation>
         </message>
         <message>
             <source>Psiphon binary not found.</source>
@@ -118,10 +106,6 @@
         <message>
             <source>Starting Psiphon %1 on SOCKS port %2...</source>
             <translation>شروع سایفون %1 روی پورت SOCKS %2 ...</translation>
-        </message>
-        <message>
-            <source>Region ping is only available in Psiphon mode.</source>
-            <translation>پینگ ریجن فقط در حالت سایفون است.</translation>
         </message>
         <message>
             <source>Connect Xray first.</source>
@@ -342,12 +326,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>باینری پیدا نشد</translation>
         </message>
         <message>
-            <source>The engine (%1) or Psiphon binary is missing from the app Resources folder.</source>
-            <translation>باینری موتور (%1) یا سایفون در پوشهٔ Resources برنامه نیستند.</translation>
-        </message>
-        <message>
-            <source>Cannot write Psiphon config</source>
-            <translation>نوشتن کانفیگ سایفون ممکن نیست</translation>
+            <source>The engine (%1) binary is missing from the app Resources folder.</source>
+            <translation>باینری موتور (%1) در پوشهٔ Resources برنامه نیست.</translation>
         </message>
         <message>
             <source>Starting engine (%1) on port %2...</source>
@@ -356,10 +336,6 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>Engine failed to start</source>
             <translation>موتور شروع نشد</translation>
-        </message>
-        <message>
-            <source>Direct mode: engine only on SOCKS %1 — Psiphon not started.</source>
-            <translation>حالت مستقیم: فقط موتور روی SOCKS %1 — سایفون اجرا نمی‌شود.</translation>
         </message>
         <message>
             <source>Engine connected — now pick a Psiphon region from the list.</source>

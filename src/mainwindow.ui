@@ -121,34 +121,6 @@
      </layout>
     </item>
     <item>
-     <layout class="QHBoxLayout" name="modeRow">
-      <item>
-       <widget class="QLabel" name="modeLabel">
-        <property name="text">
-         <string>Connection mode:</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignLeading|Qt::AlignVCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QComboBox" name="modeCombo">
-        <item>
-         <property name="text">
-          <string>Via Psiphon (VLESS ← Psiphon)</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Direct Xray (no Psiphon)</string>
-         </property>
-        </item>
-       </widget>
-      </item>
-     </layout>
-    </item>
-    <item>
      <layout class="QHBoxLayout" name="btnRow">
       <item>
        <widget class="QPushButton" name="startBtn">

@@ -38,7 +38,6 @@ protected:
 
 private slots:
     void onRegionChanged(int index);
-    void onModeChanged(int index);
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
@@ -62,7 +61,6 @@ private:
     }
     QString supportDir() const;
     QString regionDir(int regionIndex) const;
-    bool directMode() const;
     int currentProxyPort() const;
     int selectedFlatIndex() const;
     void rebuildTree(int restoreFlatIndex = -1);

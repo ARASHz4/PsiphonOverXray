@@ -90,7 +90,6 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui.regionList, &QListWidget::customContextMenuRequested, this, &MainWindow::onRegionContextMenu);
     connect(ui.pingRegionBtn, &QPushButton::clicked, this,
             [this]() { pingRegionRow(ui.regionList->currentRow()); });
-    connect(ui.modeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onModeChanged);
     connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
     connect(ui.stopBtn, &QPushButton::clicked, this, &MainWindow::stopAll);
     connect(ui.proxyBtn, &QPushButton::clicked, this, &MainWindow::applySystemProxy);
@@ -142,8 +141,6 @@ MainWindow::MainWindow(QWidget *parent)
     // Apply persisted library + selections (programmatic changes must not restart processes)
     m_suppressConfigRestart = true;
     loadLibrary(saved);
-    if (saved.modeIndex >= 0 && saved.modeIndex < ui.modeCombo->count())
-        ui.modeCombo->setCurrentIndex(saved.modeIndex);
     const int codeIdx = saved.regionCode.isEmpty() ? -1 : RegionCatalog::indexOfCode(saved.regionCode);
     const int wantRow = codeIdx >= 0 ? codeIdx : saved.regionIndex;
     if (wantRow >= 0 && wantRow < ui.regionList->count())
@@ -151,7 +148,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_suppressConfigRestart = false;
 
     retranslateUi();
-    onModeChanged(ui.modeCombo->currentIndex());
+    onRegionChanged(ui.regionList->currentRow());
     if (!m_links.isEmpty())
         appendLog(trText("کانفیگ‌های ذخیره‌شده بارگذاری شدند.", "Saved configs loaded."));
     updateStatus();
@@ -238,14 +235,10 @@ QString MainWindow::regionDir(int regionIndex) const
            RegionCatalog::codeAt(regionIndex).toLower();
 }
 
-bool MainWindow::directMode() const
-{
-    return ui.modeCombo && ui.modeCombo->currentIndex() == 1;
-}
 
 int MainWindow::currentProxyPort() const
 {
-    return directMode() ? RegionCatalog::kXraySocksPort : RegionCatalog::kPsiphonSocksPort;
+    return m_proc->psiphonRunning() ? RegionCatalog::kPsiphonSocksPort : RegionCatalog::kXraySocksPort;
 }
 
 int MainWindow::selectedFlatIndex() const
@@ -423,7 +416,7 @@ void MainWindow::saveAllSettings()
     d.selectedConfigIndex = selectedFlatIndex();
     d.regionIndex = ui.regionList->currentRow();
     d.regionCode = RegionCatalog::codeAt(ui.regionList->currentRow());
-    d.modeIndex = ui.modeCombo->currentIndex();
+    d.modeIndex = 0;
     d.language = languageToString(m_lang);
     m_settings.save(d);
     persistLibrary();
@@ -476,9 +469,6 @@ void MainWindow::retranslateUi()
     ui.pingBtn->setText(trText("پینگ انتخاب‌شده", "Ping selected"));
     ui.pingAllBtn->setText(trText("پینگ همه", "Ping all"));
     ui.pingRegionBtn->setText(trText("پینگ ریجن انتخاب‌شده", "Ping selected region"));
-    ui.modeLabel->setText(trText("حالت اتصال:", "Connection mode:"));
-    ui.modeCombo->setItemText(0, trText("از طریق سایفون (VLESS ← Psiphon)", "Via Psiphon (VLESS ← Psiphon)"));
-    ui.modeCombo->setItemText(1, trText("مستقیم با Xray (بدون سایفون)", "Direct Xray (no Psiphon)"));
     ui.regionLabel->setText(trText("ریجن سایفون:", "Psiphon region:"));
     ui.startBtn->setText(trText("اتصال", "Connect"));
     ui.stopBtn->setText(trText("توقف", "Stop"));
@@ -503,12 +493,12 @@ void MainWindow::retranslateUi()
 
 void MainWindow::updatePortLabel()
 {
-    if (directMode()) {
-        ui.portLabel->setText(trText("SOCKS مستقیم Xray: 127.0.0.1:%1", "Direct Xray SOCKS: 127.0.0.1:%1")
-                                  .arg(RegionCatalog::kXraySocksPort));
-    } else {
+    if (m_proc->psiphonRunning()) {
         ui.portLabel->setText(trText("SOCKS سایفون: 127.0.0.1:%1", "Psiphon SOCKS: 127.0.0.1:%1")
                                   .arg(RegionCatalog::kPsiphonSocksPort));
+    } else {
+        ui.portLabel->setText(trText("SOCKS مستقیم Xray: 127.0.0.1:%1", "Direct Xray SOCKS: 127.0.0.1:%1")
+                                  .arg(RegionCatalog::kXraySocksPort));
     }
 }
 
@@ -518,7 +508,7 @@ void MainWindow::onRegionChanged(int index)
         return;
     m_settings.setRegion(index, RegionCatalog::codeAt(index));
     updatePortLabel();
-    if (directMode() || m_suppressRegionRestart)
+    if (m_suppressRegionRestart)
         return;
     if (m_proc->xrayRunning() && (!m_proc->psiphonRunning() || index != m_activePsiphonRegion))
         startPsiphonForRegion(index);
@@ -553,10 +543,6 @@ void MainWindow::pingRegionRow(int row)
 {
     if (row < 0 || row >= RegionCatalog::count())
         return;
-    if (directMode()) {
-        appendLog(trText("پینگ ریجن فقط در حالت سایفون است.", "Region ping is only available in Psiphon mode."));
-        return;
-    }
     if (!m_proc->xrayRunning()) {
         appendLog(trText("اول اتصال Xray را وصل کن.", "Connect Xray first."));
         return;
@@ -639,16 +625,6 @@ void MainWindow::refreshConfigLabels()
     }
 }
 
-void MainWindow::onModeChanged(int index)
-{
-    m_settings.setModeIndex(index);
-    const bool direct = directMode();
-    ui.regionLabel->setVisible(!direct);
-    ui.regionList->setVisible(!direct);
-    ui.pingRegionBtn->setVisible(!direct);
-    onRegionChanged(ui.regionList->currentRow());
-    updateStatus();
-}
 
 void MainWindow::updateStatusStyle()
 {
@@ -673,16 +649,13 @@ void MainWindow::updateStatus()
     const bool psiphonRunning = m_proc->psiphonRunning();
     if (!psiphonRunning)
         m_activePsiphonRegion = -1;
-    ui.regionList->setEnabled(xrayRunning && !directMode());
-    ui.regionLabel->setVisible(!directMode());
-    ui.regionList->setVisible(!directMode());
-    ui.pingRegionBtn->setVisible(!directMode());
-    ui.pingRegionBtn->setEnabled(xrayRunning && !directMode());
+    ui.regionList->setEnabled(xrayRunning);
+    ui.pingRegionBtn->setEnabled(xrayRunning);
     const QString code = RegionCatalog::codeAt(ui.regionList->currentRow());
     const QString proxyState = m_proxyApplied ? trText("فعال", "active") : trText("غیرفعال", "off");
     const QString on = trText("روشن", "on");
     const QString off = trText("خاموش", "off");
-    if (directMode()) {
+    if (!psiphonRunning) {
         ui.statusLabel->setText(
             trText("حالت اتصال: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3",
                    "Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3")
@@ -1162,7 +1135,7 @@ void MainWindow::onConfigChanged()
     appendLog(trText("موتور با کانفیگ جدید راه‌اندازی مجدد شد.", "Engine restarted with the new config."));
 
     // Re-establish Psiphon tunnels through the new outbound as well.
-    if (!directMode() && m_proc->psiphonRunning()) {
+    if (m_proc->psiphonRunning()) {
         const int ridx = ui.regionList->currentRow();
         const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
         if (!psiphonBin.isEmpty()) {
@@ -1242,23 +1215,11 @@ void MainWindow::startAll()
     if (!writeCoreConfig(coreBinName, coreArgs))
         return;
 
-    const bool direct = directMode();
     const QString coreBin = m_proc->findBinary(coreBinName);
-    const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
-    if (coreBin.isEmpty() || (!direct && psiphonBin.isEmpty())) {
+    if (coreBin.isEmpty()) {
         QMessageBox::warning(this, trText("باینری پیدا نشد", "Binary not found"),
-                             trText("باینری موتور (%1) یا سایفون در پوشهٔ Resources برنامه نیستند.",
-                                    "The engine (%1) or Psiphon binary is missing from the app Resources folder.").arg(coreBinName));
-        return;
-    }
-
-    const int idx = ui.regionList->currentRow();
-    const QString base = regionDir(idx);
-    QDir().mkpath(base);
-    const QString psiphonCfg = base + QStringLiteral("/psiphon.config");
-    if (!direct && !writePsiphonConfigFile(idx, psiphonCfg)) {
-        QMessageBox::critical(this, trText("خطا", "Error"),
-                              trText("نوشتن کانفیگ سایفون ممکن نیست", "Cannot write Psiphon config"));
+                             trText("باینری موتور (%1) در پوشهٔ Resources برنامه نیست.",
+                                    "The engine (%1) binary is missing from the app Resources folder.").arg(coreBinName));
         return;
     }
 
@@ -1269,17 +1230,6 @@ void MainWindow::startAll()
         return;
     }
 
-    if (direct) {
-        appendLog(trText("حالت مستقیم: فقط موتور روی SOCKS %1 — سایفون اجرا نمی‌شود.",
-                         "Direct mode: engine only on SOCKS %1 — Psiphon not started.")
-                      .arg(RegionCatalog::kXraySocksPort));
-        updateStatus();
-        return;
-    }
-
-    (void)psiphonBin;
-    (void)psiphonCfg;
-    (void)base;
     appendLog(trText("موتور وصل شد — حالا ریجن سایفون را از لیست انتخاب کن.", "Engine connected — now pick a Psiphon region from the list."));
     updateStatus();
 }
