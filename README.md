@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="PsiphonOverXray.svg" alt="PsiphonOverXray icon" width="128">
-</p>
-
 <h1 align="center">PsiphonOverXray</h1>
 
 <p align="center">

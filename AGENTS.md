@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.1** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.2** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -236,7 +236,7 @@ fields: ports, `EgressRegion`, a separate `DataRootDirectory`, and
 After **every** change:
 
 1. Bump the patch version in `CMakeLists.txt` (`project VERSION`, e.g.
-   `0.3.1` → `0.3.2`). Everything else (generated `Version.h`, bundle
+   `0.3.2` → `0.3.3`). Everything else (generated `Version.h`, bundle
    `Info.plist`, About dialog, tray tooltip, UI version label) derives from
    that single source.
 2. Take a deploy build: `cmake --build` + `macdeployqt -qmldir=qml` + make
