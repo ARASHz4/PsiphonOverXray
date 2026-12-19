@@ -4,3 +4,4 @@ resources/xray
 resources/psiphon-tunnel-core
 .DS_Store
 *.user
+.idea/
