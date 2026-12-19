@@ -15,6 +15,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QSettings>
 #include <QPlainTextEdit>
 #include <QMenu>
 #include <QPainter>
@@ -362,6 +363,16 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_net, &QNetworkAccessManager::finished, this, &MainWindow::onSubscriptionFinished);
     connect(m_fetchBtn, &QPushButton::clicked, this, &MainWindow::fetchSubscription);
+    connect(m_subUrlEdit, &QLineEdit::textChanged, this, [](const QString &t) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("subscriptionUrl"), t);
+        settings.sync();
+    });
+    connect(m_configCombo, &QComboBox::currentIndexChanged, this, [](int idx) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("selectedConfigIndex"), idx);
+        settings.sync();
+    });
     connect(m_regionCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onRegionChanged);
     connect(m_modeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onModeChanged);
     connect(startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
@@ -388,6 +399,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(timer, &QTimer::timeout, this, &MainWindow::updateStatus);
     timer->start(1000);
 
+    loadSettings();
     onRegionChanged(m_regionCombo->currentIndex());
     updateStatus();
 }
@@ -495,6 +507,11 @@ void MainWindow::onRegionChanged(int index)
 {
     if (index < 0)
         return;
+    {
+        QSettings settings;
+        settings.setValue(QStringLiteral("regionIndex"), index);
+        settings.sync();
+    }
     if (directMode()) {
         m_portLabel->setText(QStringLiteral("SOCKS مستقیم Xray: 127.0.0.1:%1").arg(m_xraySocksPort));
     } else {
@@ -512,8 +529,13 @@ int MainWindow::currentProxyPort() const
     return directMode() ? m_xraySocksPort : socksPortFor(m_regionCombo->currentIndex());
 }
 
-void MainWindow::onModeChanged(int)
+void MainWindow::onModeChanged(int index)
 {
+    {
+        QSettings settings;
+        settings.setValue(QStringLiteral("modeIndex"), index);
+        settings.sync();
+    }
     onRegionChanged(m_regionCombo->currentIndex());
     updateStatus();
 }
@@ -537,6 +559,54 @@ void MainWindow::updateStatus()
                                         QString::fromLatin1(kRegions[m_regionCombo->currentIndex()].code),
                                         psiphonRunning ? QStringLiteral("روشن") : QStringLiteral("خاموش")));
     }
+}
+
+void MainWindow::loadSettings()
+{
+    QSettings settings;
+    const QString url = settings.value(QStringLiteral("subscriptionUrl")).toString();
+    if (!url.isEmpty())
+        m_subUrlEdit->setText(url);
+
+    m_links = settings.value(QStringLiteral("configLinks")).toStringList();
+    m_configCombo->clear();
+    for (const QString &link : m_links)
+        m_configCombo->addItem(displayNameForLink(link));
+
+    const int cfgIdx = settings.value(QStringLiteral("selectedConfigIndex"), m_links.isEmpty() ? -1 : 0).toInt();
+    if (cfgIdx >= 0 && cfgIdx < m_configCombo->count())
+        m_configCombo->setCurrentIndex(cfgIdx);
+
+    const int modeIdx = settings.value(QStringLiteral("modeIndex"), 0).toInt();
+    if (modeIdx >= 0 && modeIdx < m_modeCombo->count())
+        m_modeCombo->setCurrentIndex(modeIdx);
+
+    const int regionIdx = settings.value(QStringLiteral("regionIndex"), 0).toInt();
+    if (regionIdx >= 0 && regionIdx < m_regionCombo->count())
+        m_regionCombo->setCurrentIndex(regionIdx);
+
+    if (!m_links.isEmpty())
+        appendLog(QStringLiteral("%1 کانفیگ ذخیره‌شده بارگذاری شد.").arg(m_links.size()));
+}
+
+void MainWindow::saveSettings()
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("subscriptionUrl"), m_subUrlEdit->text());
+    settings.setValue(QStringLiteral("configLinks"), m_links);
+    settings.setValue(QStringLiteral("selectedConfigIndex"), m_configCombo->currentIndex());
+    settings.setValue(QStringLiteral("regionIndex"), m_regionCombo->currentIndex());
+    settings.setValue(QStringLiteral("modeIndex"), m_modeCombo->currentIndex());
+    settings.sync();
+}
+
+QString MainWindow::displayNameForLink(const QString &link) const
+{
+    const QUrl u(link);
+    QString remark = percentDecode(u.fragment());
+    if (!remark.isEmpty())
+        return remark;
+    return QStringLiteral("%1://%2:%3").arg(u.scheme(), u.host(), QString::number(u.port()));
 }
 
 void MainWindow::fetchSubscription()
@@ -594,10 +664,7 @@ void MainWindow::onSubscriptionFinished(QNetworkReply *reply)
             scheme != QStringLiteral("trojan") && scheme != QStringLiteral("ss") &&
             scheme != QStringLiteral("shadowsocks"))
             continue;
-        const QUrl u(line);
-        QString remark = percentDecode(u.fragment());
-        if (remark.isEmpty())
-            remark = QStringLiteral("%1://%2:%3").arg(scheme, u.host(), QString::number(u.port()));
+        const QString remark = displayNameForLink(line);
         m_links.append(line);
         m_configCombo->addItem(remark);
     }
@@ -607,6 +674,7 @@ void MainWindow::onSubscriptionFinished(QNetworkReply *reply)
                              QStringLiteral("هیچ کانفیگ VLESS/VMess/Trojan/Shadowsocks توی اشتراک پیدا نشد."));
         return;
     }
+    saveSettings();
     appendLog(QStringLiteral("%1 کانفیگ از اشتراک دریافت شد.").arg(m_links.size()));
 }
 

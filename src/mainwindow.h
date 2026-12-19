@@ -1,10 +1,10 @@
 #pragma once
 
 #include <QIcon>
-#include <QSystemTrayIcon>
 #include <QMainWindow>
 #include <QProcess>
 #include <QStringList>
+#include <QSystemTrayIcon>
 
 class QComboBox;
 class QLabel;
@@ -13,7 +13,6 @@ class QNetworkAccessManager;
 class QNetworkReply;
 class QPlainTextEdit;
 class QPushButton;
-class QSystemTrayIcon;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -51,6 +50,9 @@ private:
     void applyProxy(bool enable);
     void shutdownCleanly();
     QIcon makeTrayIcon() const;
+    void loadSettings();
+    void saveSettings();
+    QString displayNameForLink(const QString &link) const;
 
     QLineEdit *m_subUrlEdit = nullptr;
     QPushButton *m_fetchBtn = nullptr;
