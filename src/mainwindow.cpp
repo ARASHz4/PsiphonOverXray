@@ -9,7 +9,11 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QActionGroup>
+#include <QGuiApplication>
 #include <QMenu>
+#include <QMenuBar>
+#include <QPalette>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
@@ -139,6 +143,22 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_unproxyBtn, &QPushButton::clicked, this, &MainWindow::removeSystemProxy);
 
     // Tray (menu-bar) icon
+    auto *menuBar = this->menuBar();
+    m_settingsMenu = menuBar->addMenu(QString());
+    m_langMenu = m_settingsMenu->addMenu(QString());
+    m_langFaAction = m_langMenu->addAction(QStringLiteral("فارسی"));
+    m_langEnAction = m_langMenu->addAction(QStringLiteral("English"));
+    m_langFaAction->setCheckable(true);
+    m_langEnAction->setCheckable(true);
+    auto *langGroup = new QActionGroup(this);
+    langGroup->addAction(m_langFaAction);
+    langGroup->addAction(m_langEnAction);
+    langGroup->setExclusive(true);
+    connect(m_langFaAction, &QAction::triggered, this, [this]() { m_langCombo->setCurrentIndex(0); });
+    connect(m_langEnAction, &QAction::triggered, this, [this]() { m_langCombo->setCurrentIndex(1); });
+    m_settingsMenu->addSeparator();
+    m_aboutAction = m_settingsMenu->addAction(QString(), this, [this]() { showAbout(); });
+
     m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
     m_tray->setToolTip(QStringLiteral("PsiphonOverXray v0.2.0"));
     auto *trayMenu = new QMenu(this);
@@ -153,6 +173,9 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_tray, &QSystemTrayIcon::activated, this, &MainWindow::trayActivated);
     m_tray->show();
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() { shutdownCleanly(); });
+    connect(qGuiApp, &QGuiApplication::paletteChanged, this,
+            [this](const QPalette &) { updateStatusStyle(); });
+    updateStatusStyle();
 
     auto *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, [this]() { updateStatus(); });
@@ -317,6 +340,16 @@ void MainWindow::retranslateUi()
         m_showAction->setText(trText("نمایش برنامه", "Show window"));
     if (m_quitAction)
         m_quitAction->setText(trText("خروج کامل", "Quit completely"));
+    if (m_settingsMenu)
+        m_settingsMenu->setTitle(trText("تنظیمات", "Settings"));
+    if (m_langMenu)
+        m_langMenu->setTitle(trText("زبان", "Language"));
+    if (m_aboutAction)
+        m_aboutAction->setText(trText("درباره اپلیکیشن", "About"));
+    if (m_langFaAction)
+        m_langFaAction->setChecked(m_lang == AppLanguage::Fa);
+    if (m_langEnAction)
+        m_langEnAction->setChecked(m_lang == AppLanguage::En);
     onRegionChanged(m_regionCombo->currentIndex());
 }
 
@@ -398,6 +431,23 @@ void MainWindow::onModeChanged(int index)
     m_regionCombo->setVisible(!direct);
     onRegionChanged(m_regionCombo->currentIndex());
     updateStatus();
+}
+
+void MainWindow::updateStatusStyle()
+{
+    const QColor bg = palette().color(QPalette::Window);
+    const bool dark = bg.lightness() < 128;
+    m_statusLabel->setStyleSheet(
+        dark ? QStringLiteral("font-weight: bold; padding: 8px; background: #1f2937; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px;")
+             : QStringLiteral("font-weight: bold; padding: 8px; background: #eef2ff; color: #111827; border: 1px solid #c7d2fe; border-radius: 8px;"));
+}
+
+void MainWindow::showAbout()
+{
+    QMessageBox::about(
+        this, trText("درباره PsiphonOverXray", "About PsiphonOverXray"),
+        trText("PsiphonOverXray\nنسخه 0.2.0\n\nسایفون روی Xray (VLESS) — ساخته‌شده با Qt، هستهٔ Xray و هستهٔ تونل Psiphon.",
+               "PsiphonOverXray\nVersion 0.2.0\n\nPsiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core."));
 }
 
 void MainWindow::updateStatus()

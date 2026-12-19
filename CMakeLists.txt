@@ -40,6 +40,10 @@ add_executable(PsiphonOverXray MACOSX_BUNDLE ${SOURCES})
 
 target_link_libraries(PsiphonOverXray PRIVATE Qt6::Widgets Qt6::Network)
 
+if(WIN32)
+    target_sources(PsiphonOverXray PRIVATE PsiphonOverXray.rc)
+endif()
+
 qt_add_translations(PsiphonOverXray TS_FILES translations/psiphonoverxray_fa.ts)
 
 set_target_properties(PsiphonOverXray PROPERTIES

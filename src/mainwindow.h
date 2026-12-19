@@ -13,6 +13,7 @@ class QAction;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 
@@ -63,6 +64,8 @@ private:
     void updateStatus();
     void retranslateUi();
     void saveAllSettings();
+    void updateStatusStyle();
+    void showAbout();
     void applyLanguage();
     void applyProxy(bool enable);
     void shutdownCleanly();
@@ -98,6 +101,11 @@ private:
     QStringList m_links;
 
     QSystemTrayIcon *m_tray = nullptr;
+    QMenu *m_settingsMenu = nullptr;
+    QMenu *m_langMenu = nullptr;
+    QAction *m_langFaAction = nullptr;
+    QAction *m_langEnAction = nullptr;
+    QAction *m_aboutAction = nullptr;
     QTranslator *m_translator = nullptr;
     QAction *m_showAction = nullptr;
     QAction *m_quitAction = nullptr;

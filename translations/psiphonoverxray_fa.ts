@@ -72,6 +72,18 @@
             <translation>خروج کامل</translation>
         </message>
         <message>
+            <source>Settings</source>
+            <translation>تنظیمات</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>زبان</translation>
+        </message>
+        <message>
+            <source>About</source>
+            <translation>درباره اپلیکیشن</translation>
+        </message>
+        <message>
             <source>Direct Xray SOCKS: 127.0.0.1:%1</source>
             <translation>SOCKS مستقیم Xray: 127.0.0.1:%1</translation>
         </message>
@@ -90,6 +102,20 @@
         <message>
             <source>Failed to write Psiphon config.</source>
             <translation>نوشتن کانفیگ سایفون ناموفق بود.</translation>
+        </message>
+        <message>
+            <source>About PsiphonOverXray</source>
+            <translation>درباره PsiphonOverXray</translation>
+        </message>
+        <message>
+            <source>PsiphonOverXray
+Version 0.2.0
+
+Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.</source>
+            <translation>PsiphonOverXray
+نسخه 0.2.0
+
+سایفون روی Xray (VLESS) — ساخته‌شده با Qt، هستهٔ Xray و هستهٔ تونل Psiphon.</translation>
         </message>
         <message>
             <source>active</source>

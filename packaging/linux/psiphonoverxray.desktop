@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PsiphonOverXray
+GenericName=Psiphon over Xray
+Comment=Psiphon tunnels over Xray (VLESS)
+Exec=PsiphonOverXray
+Icon=psiphonoverxray
+Terminal=false
+Categories=Network;Utility;
+Keywords=vpn;proxy;psiphon;xray;

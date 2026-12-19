@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="55%" stop-color="#172554"/>
       <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
     </linearGradient>
     <clipPath id="clip">
       <rect x="0" y="0" width="1024" height="1024" rx="210" ry="210"/>
@@ -10,8 +15,26 @@
   </defs>
   <g clip-path="url(#clip)">
     <rect x="0" y="0" width="1024" height="1024" fill="url(#bg)"/>
-    <text x="512" y="400" font-family="Arial Black, Arial" font-size="430" font-weight="900" fill="#ffffff" text-anchor="middle">P</text>
-    <rect x="250" y="555" width="524" height="30" rx="15" fill="#f97316"/>
-    <text x="512" y="860" font-family="Arial Black, Arial" font-size="360" font-weight="900" fill="#fb923c" text-anchor="middle">X</text>
+
+    <!-- Psiphon droplet emblem -->
+    <path d="M512 70 C512 70 318 316 318 462 a194 194 0 1 0 388 0 C706 316 512 70 512 70 Z" fill="url(#drop)"/>
+    <text x="512" y="578" font-family="Arial Black, Arial" font-size="300" font-weight="900" fill="#0b1220" text-anchor="middle">P</text>
+
+    <!-- connector swoosh -->
+    <rect x="300" y="660" width="424" height="26" rx="13" fill="#f97316"/>
+
+    <!-- Xray burst: bold X with radiating rays -->
+    <g stroke-linecap="round">
+      <line x1="512" y1="730" x2="512" y2="672" stroke="#fdba74" stroke-width="18"/>
+      <line x1="512" y1="932" x2="512" y2="990" stroke="#fdba74" stroke-width="18"/>
+      <line x1="352" y1="770" x2="300" y2="730" stroke="#fdba74" stroke-width="18"/>
+      <line x1="672" y1="770" x2="724" y2="730" stroke="#fdba74" stroke-width="18"/>
+      <line x1="352" y1="912" x2="300" y2="952" stroke="#fdba74" stroke-width="18"/>
+      <line x1="672" y1="912" x2="724" y2="952" stroke="#fdba74" stroke-width="18"/>
+      <line x1="402" y1="730" x2="402" y2="952" stroke="#fb923c" stroke-width="62"/>
+      <line x1="622" y1="730" x2="622" y2="952" stroke="#fb923c" stroke-width="62"/>
+      <line x1="402" y1="730" x2="622" y2="952" stroke="#f97316" stroke-width="64"/>
+      <line x1="622" y1="730" x2="402" y2="952" stroke="#f97316" stroke-width="64"/>
+    </g>
   </g>
 </svg>
