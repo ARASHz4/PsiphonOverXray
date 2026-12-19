@@ -14,6 +14,7 @@
 class QAction;
 class QNetworkReply;
 class QTcpSocket;
+class QTreeWidgetItem;
 
 class ProcessManager;
 class SubscriptionManager;
@@ -36,13 +37,11 @@ protected:
 private slots:
     void onRegionChanged(int index);
     void onModeChanged(int index);
-    void fetchSubscription();
-    void addSingleConfig();
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
     void onPingSocketDone();
-    void onConfigChanged(int index);
+    void onConfigChanged();
     void startAll();
     void stopAll();
     void applySystemProxy();
@@ -60,6 +59,17 @@ private:
     QString regionDir(int regionIndex) const;
     bool directMode() const;
     int currentProxyPort() const;
+    int selectedFlatIndex() const;
+    void rebuildTree(int restoreFlatIndex = -1);
+    void persistLibrary();
+    void loadLibrary(const AppSettingsData &saved);
+    void showAddSubscriptionDialog();
+    void showSingleConfigDialog();
+    void startSubscriptionFetch(const QString &url);
+    void pingSelected();
+    void pingAll();
+    void startPingForRow(int row);
+    bool entryHostPort(const QString &payload, QString &host, int &port) const;
     bool writeCoreConfig(QString &binaryName, QStringList &args);
     bool writePsiphonConfigFile(int regionIndex, const QString &path);
     void appendLog(const QString &text);
@@ -73,13 +83,16 @@ private:
     void setLanguage(AppLanguage lang);
     void showAbout();
     void shutdownCleanly();
-    void pingSelected();
-    void pingAll();
-    void startPingForRow(int row);
-    bool entryHostPort(const QString &payload, QString &host, int &port) const;
     QIcon makeTrayIcon() const;
-    static QString displayNameForLink(const QString &link);
     QString displayNameForEntry(const QString &payload) const;
+    static QString displayNameForLink(const QString &link);
+
+    struct LibraryEntry {
+        bool isSubscription = false;
+        QString url;           // subscription entries only
+        QStringList links;     // subscription entries only
+        QString payload;       // single entries only (URI or JSON text)
+    };
 
     Ui::MainWindow ui;
     AppSettings m_settings;
@@ -88,15 +101,24 @@ private:
     ProcessManager *m_proc = nullptr;
     QTranslator *m_translator = nullptr;
 
-    QStringList m_links;
+    QList<LibraryEntry> m_entries;
+    QStringList m_links; // flattened payloads in tree order (parallel to m_flatItems)
+    QList<QTreeWidgetItem *> m_flatItems;
+    QString m_pendingSubUrl;
+    QString m_lastSubscriptionUrl;
+
+    QPushButton *m_addBtn = nullptr;
 
     QSystemTrayIcon *m_tray = nullptr;
     QAction *m_showAction = nullptr;
     QAction *m_quitAction = nullptr;
+    QAction *m_addSubAction = nullptr;
+    QAction *m_addSingleAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
     bool m_trayHintShown = false;
     bool m_suppressConfigRestart = false;
+
     QTcpSocket *m_pingSocket = nullptr;
     QElapsedTimer m_pingTimer;
     bool m_pingAllActive = false;

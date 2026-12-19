@@ -5,9 +5,11 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -20,18 +22,22 @@
 #include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QTcpSocket>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
 #include <QUrl>
+#include <QVBoxLayout>
 
 #include "LinkConverter.h"
 #include "ProcessManager.h"
 #include "PsiphonConfigBuilder.h"
 #include "RegionCatalog.h"
+#include "SingBoxConfigBuilder.h"
 #include "SubscriptionManager.h"
 #include "SystemProxy.h"
-#include "SingBoxConfigBuilder.h"
 #include "XrayConfigBuilder.h"
 
 MainWindow::MainWindow(QWidget *parent)
@@ -41,10 +47,12 @@ MainWindow::MainWindow(QWidget *parent)
 {
     const AppSettingsData saved = m_settings.load();
     m_lang = languageFromString(saved.language);
+    m_lastSubscriptionUrl = saved.subscriptionUrl;
     applyLanguage();
 
     ui.setupUi(this);
     ui.verticalLayout->setStretchFactor(ui.logEdit, 3);
+    ui.verticalLayout->setStretchFactor(ui.configTree, 2);
     setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
 
@@ -59,13 +67,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_proc, &ProcessManager::stateChanged, this, [this]() { updateStatus(); });
     connect(m_proc, &ProcessManager::connectedRegion, this, &MainWindow::onConnectedRegion);
 
-    connect(ui.fetchBtn, &QPushButton::clicked, this, &MainWindow::fetchSubscription);
     connect(ui.pingBtn, &QPushButton::clicked, this, &MainWindow::pingSelected);
     connect(ui.pingAllBtn, &QPushButton::clicked, this, &MainWindow::pingAll);
-    connect(ui.addSingleBtn, &QPushButton::clicked, this, &MainWindow::addSingleConfig);
-    connect(ui.subUrlEdit, &QLineEdit::textChanged, this,
-            [this](const QString &t) { m_settings.setSubscriptionUrl(t); });
-    connect(ui.configList, &QListWidget::currentRowChanged, this, &MainWindow::onConfigChanged);
+    connect(ui.configTree, &QTreeWidget::currentItemChanged, this,
+            [this](QTreeWidgetItem *, QTreeWidgetItem *) { onConfigChanged(); });
     connect(ui.regionCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onRegionChanged);
     connect(ui.modeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onModeChanged);
     connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
@@ -80,6 +85,13 @@ MainWindow::MainWindow(QWidget *parent)
     langGroup->addAction(ui.langFaAction);
     langGroup->addAction(ui.langEnAction);
     langGroup->setExclusive(true);
+
+    // "Add" button menu: subscription or single config
+    m_addBtn = ui.addBtn;
+    auto *addMenu = new QMenu(this);
+    m_addSubAction = addMenu->addAction(QString(), this, [this]() { showAddSubscriptionDialog(); });
+    m_addSingleAction = addMenu->addAction(QString(), this, [this]() { showSingleConfigDialog(); });
+    m_addBtn->setMenu(addMenu);
 
     // Tray (menu-bar) icon
     m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
@@ -104,16 +116,9 @@ MainWindow::MainWindow(QWidget *parent)
     connect(timer, &QTimer::timeout, this, [this]() { updateStatus(); });
     timer->start(1000);
 
-    // Apply persisted state (programmatic combo changes must not restart processes)
+    // Apply persisted library + selections (programmatic changes must not restart processes)
     m_suppressConfigRestart = true;
-    if (!saved.subscriptionUrl.isEmpty())
-        ui.subUrlEdit->setText(saved.subscriptionUrl);
-    m_links = saved.configLinks;
-    ui.configList->clear();
-    for (const QString &link : m_links)
-        ui.configList->addItem(displayNameForEntry(link));
-    if (saved.selectedConfigIndex >= 0 && saved.selectedConfigIndex < ui.configList->count())
-        ui.configList->setCurrentRow(saved.selectedConfigIndex);
+    loadLibrary(saved);
     if (saved.modeIndex >= 0 && saved.modeIndex < ui.modeCombo->count())
         ui.modeCombo->setCurrentIndex(saved.modeIndex);
     const int codeIdx = saved.regionCode.isEmpty() ? -1 : ui.regionCombo->findData(saved.regionCode);
@@ -121,8 +126,8 @@ MainWindow::MainWindow(QWidget *parent)
         ui.regionCombo->setCurrentIndex(codeIdx);
     else if (saved.regionIndex >= 0 && saved.regionIndex < ui.regionCombo->count())
         ui.regionCombo->setCurrentIndex(saved.regionIndex);
-
     m_suppressConfigRestart = false;
+
     retranslateUi();
     onModeChanged(ui.modeCombo->currentIndex());
     if (!m_links.isEmpty())
@@ -221,6 +226,14 @@ int MainWindow::currentProxyPort() const
     return directMode() ? RegionCatalog::kXraySocksPort : RegionCatalog::kPsiphonSocksPort;
 }
 
+int MainWindow::selectedFlatIndex() const
+{
+    auto *item = ui.configTree ? ui.configTree->currentItem() : nullptr;
+    if (!item || !item->data(0, Qt::UserRole).isValid())
+        return -1;
+    return item->data(0, Qt::UserRole).toInt();
+}
+
 QString MainWindow::displayNameForLink(const QString &link)
 {
     const QUrl u(link);
@@ -230,17 +243,163 @@ QString MainWindow::displayNameForLink(const QString &link)
     return QStringLiteral("%1://%2:%3").arg(u.scheme(), u.host(), QString::number(u.port()));
 }
 
+QString MainWindow::displayNameForEntry(const QString &payload) const
+{
+    const QString t = payload.trimmed();
+    if (!t.startsWith(QLatin1Char('{')))
+        return displayNameForLink(t);
+    const QJsonDocument doc = QJsonDocument::fromJson(t.toUtf8());
+    if (!doc.isObject())
+        return trText("کانفیگ JSON تکی", "Single JSON config");
+    const QJsonObject root = doc.object();
+    const QString remarks = root.value(QStringLiteral("remarks")).toString();
+    if (!remarks.isEmpty())
+        return remarks;
+    const QJsonArray obs = root.value(QStringLiteral("outbounds")).toArray();
+    auto summarize = [this](const QJsonObject &ob) -> QString {
+        const QString proto = ob.value(QStringLiteral("protocol")).toString();
+        const QString type = ob.value(QStringLiteral("type")).toString();
+        const QString name = !proto.isEmpty() ? proto : type;
+        const QJsonObject settings = ob.value(QStringLiteral("settings")).toObject();
+        QString addr;
+        int port = 0;
+        const QJsonArray vnext = settings.value(QStringLiteral("vnext")).toArray();
+        const QJsonArray servers = settings.value(QStringLiteral("servers")).toArray();
+        if (!vnext.isEmpty()) {
+            addr = vnext.first().toObject().value(QStringLiteral("address")).toString();
+            port = vnext.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
+        } else if (!servers.isEmpty()) {
+            addr = servers.first().toObject().value(QStringLiteral("address")).toString();
+            port = servers.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
+        } else {
+            addr = ob.value(QStringLiteral("server")).toString();
+            port = ob.value(QStringLiteral("server_port")).toVariant().toInt();
+        }
+        if (addr.isEmpty())
+            return trText("کانفیگ JSON تکی", "Single JSON config");
+        return QStringLiteral("%1://%2:%3").arg(name, addr, QString::number(port));
+    };
+    if (!obs.isEmpty())
+        return summarize(obs.first().toObject());
+    if (root.contains(QStringLiteral("protocol")) || root.contains(QStringLiteral("type")))
+        return summarize(root);
+    return trText("کانفیگ JSON تکی", "Single JSON config");
+}
+
+void MainWindow::rebuildTree(int restoreFlatIndex)
+{
+    ui.configTree->clear();
+    m_flatItems.clear();
+    m_links.clear();
+
+    for (const LibraryEntry &e : m_entries) {
+        if (e.isSubscription) {
+            const QString host = QUrl(e.url).host();
+            const QString title = host.isEmpty()
+                ? trText("اشتراک", "Subscription")
+                : QStringLiteral("🌐 %1 (%2)").arg(host, QString::number(e.links.size()));
+            auto *top = new QTreeWidgetItem(ui.configTree);
+            top->setText(0, title);
+            top->setFlags(Qt::ItemIsEnabled); // group header: not selectable
+            for (const QString &link : e.links) {
+                auto *child = new QTreeWidgetItem(top);
+                child->setText(0, displayNameForEntry(link));
+                child->setData(0, Qt::UserRole, m_links.size());
+                m_links.append(link);
+                m_flatItems.append(child);
+            }
+            top->setExpanded(true);
+        } else {
+            auto *item = new QTreeWidgetItem(ui.configTree);
+            item->setText(0, displayNameForEntry(e.payload));
+            item->setData(0, Qt::UserRole, m_links.size());
+            m_links.append(e.payload);
+            m_flatItems.append(item);
+        }
+    }
+
+    if (restoreFlatIndex >= 0 && restoreFlatIndex < m_flatItems.size())
+        ui.configTree->setCurrentItem(m_flatItems.at(restoreFlatIndex));
+}
+
+void MainWindow::persistLibrary()
+{
+    QJsonArray arr;
+    for (const LibraryEntry &e : m_entries) {
+        QJsonObject o;
+        if (e.isSubscription) {
+            o.insert(QStringLiteral("type"), QStringLiteral("subscription"));
+            o.insert(QStringLiteral("url"), e.url);
+            QJsonArray links;
+            for (const QString &l : e.links)
+                links.append(l);
+            o.insert(QStringLiteral("links"), links);
+        } else {
+            o.insert(QStringLiteral("type"), QStringLiteral("single"));
+            o.insert(QStringLiteral("payload"), e.payload);
+        }
+        arr.append(o);
+    }
+    QSettings settings;
+    settings.setValue(QStringLiteral("libraryEntries"),
+                      QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)));
+    settings.setValue(QStringLiteral("configLinks"), m_links);
+    settings.sync();
+}
+
+void MainWindow::loadLibrary(const AppSettingsData &saved)
+{
+    m_entries.clear();
+    QSettings settings;
+    const QString json = settings.value(QStringLiteral("libraryEntries")).toString();
+    bool loaded = false;
+    if (!json.isEmpty()) {
+        const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
+        if (doc.isArray()) {
+            for (const QJsonValue &v : doc.array()) {
+                const QJsonObject o = v.toObject();
+                LibraryEntry e;
+                if (o.value(QStringLiteral("type")).toString() == QStringLiteral("subscription")) {
+                    e.isSubscription = true;
+                    e.url = o.value(QStringLiteral("url")).toString();
+                    for (const QJsonValue &lv : o.value(QStringLiteral("links")).toArray())
+                        e.links.append(lv.toString());
+                    m_entries.append(e);
+                    loaded = true;
+                } else if (o.value(QStringLiteral("type")).toString() == QStringLiteral("single")) {
+                    e.isSubscription = false;
+                    e.payload = o.value(QStringLiteral("payload")).toString();
+                    if (!e.payload.isEmpty()) {
+                        m_entries.append(e);
+                        loaded = true;
+                    }
+                }
+            }
+        }
+    }
+    if (!loaded) {
+        for (const QString &link : saved.configLinks) {
+            LibraryEntry e;
+            e.isSubscription = false;
+            e.payload = link;
+            m_entries.append(e);
+        }
+    }
+    rebuildTree(saved.selectedConfigIndex);
+}
+
 void MainWindow::saveAllSettings()
 {
     AppSettingsData d;
-    d.subscriptionUrl = ui.subUrlEdit->text();
+    d.subscriptionUrl = m_lastSubscriptionUrl;
     d.configLinks = m_links;
-    d.selectedConfigIndex = ui.configList->currentRow();
+    d.selectedConfigIndex = selectedFlatIndex();
     d.regionIndex = ui.regionCombo->currentIndex();
     d.regionCode = RegionCatalog::codeAt(ui.regionCombo->currentIndex());
     d.modeIndex = ui.modeCombo->currentIndex();
     d.language = languageToString(m_lang);
     m_settings.save(d);
+    persistLibrary();
 }
 
 void MainWindow::applyLanguage()
@@ -281,16 +440,14 @@ void MainWindow::retranslateUi()
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
     ui.titleLabel->setText(trText("PsiphonOverXray — اتصال از طریق سایفون روی Xray",
                                  "PsiphonOverXray — Psiphon over Xray"));
-    ui.subLabel->setText(trText("لینک اشتراک (Subscription URL):", "Subscription URL:"));
-    ui.fetchBtn->setText(trText("دریافت کانفیگ‌ها", "Fetch configs"));
+    ui.addBtn->setText(trText("افزودن ＋", "Add ＋"));
+    if (m_addSubAction)
+        m_addSubAction->setText(trText("اشتراک (Subscription)", "Subscription"));
+    if (m_addSingleAction)
+        m_addSingleAction->setText(trText("کانفیگ تکی (Single config)", "Single config"));
+    ui.configLabel->setText(trText("کانفیگ‌ها:", "Configs:"));
     ui.pingBtn->setText(trText("پینگ انتخاب‌شده", "Ping selected"));
     ui.pingAllBtn->setText(trText("پینگ همه", "Ping all"));
-    ui.tabWidget->setTabText(0, trText("اشتراک", "Subscription"));
-    ui.tabWidget->setTabText(1, trText("کانفیگ تکی", "Single config"));
-    ui.addSingleBtn->setText(trText("افزودن کانفیگ تکی", "Add single config"));
-    ui.singleEdit->setPlaceholderText(trText("یه کانفیگ تکی: لینک vless://... یا JSON کانفیگ Xray/sing-box اینجا پیست کن",
-                                             "Single config: paste a vless:// link or Xray/sing-box JSON here"));
-    ui.configLabel->setText(trText("کانفیگ انتخابی Xray:", "Selected Xray config:"));
     ui.modeLabel->setText(trText("حالت اتصال:", "Connection mode:"));
     ui.modeCombo->setItemText(0, trText("از طریق سایفون (VLESS ← Psiphon)", "Via Psiphon (VLESS ← Psiphon)"));
     ui.modeCombo->setItemText(1, trText("مستقیم با Xray (بدون سایفون)", "Direct Xray (no Psiphon)"));
@@ -420,125 +577,6 @@ void MainWindow::appendLog(const QString &text)
         ui.logEdit->appendPlainText(text);
 }
 
-void MainWindow::onConfigChanged(int index)
-{
-    m_settings.setSelectedConfigIndex(index);
-    if (m_suppressConfigRestart || index < 0)
-        return;
-    if (!m_proc->xrayRunning() && !m_proc->psiphonRunning())
-        return;
-
-    appendLog(trText("تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...", "Engine config changed — applying new config..."));
-    QString binName;
-    QStringList args;
-    if (!writeCoreConfig(binName, args)) {
-        appendLog(trText("اعمال کانفیگ جدید ناموفق بود.", "Failed to apply the new config."));
-        return;
-    }
-    const QString bin = m_proc->findBinary(binName);
-    if (bin.isEmpty()) {
-        appendLog(trText("باینری موتور (%1) پیدا نشد.", "Engine binary (%1) not found.").arg(binName));
-        return;
-    }
-    m_proc->restartEngine(bin, args);
-    appendLog(trText("موتور با کانفیگ جدید راه‌اندازی مجدد شد.", "Engine restarted with the new config."));
-
-    // Re-establish Psiphon tunnels through the new outbound as well.
-    if (!directMode() && m_proc->psiphonRunning()) {
-        const int ridx = ui.regionCombo->currentIndex();
-        const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
-        if (!psiphonBin.isEmpty()) {
-            const QString base = regionDir(ridx);
-            QDir().mkpath(base);
-            const QString pcfg = base + QStringLiteral("/psiphon.config");
-            if (writePsiphonConfigFile(ridx, pcfg))
-                m_proc->restartPsiphon(psiphonBin, pcfg, base);
-        }
-    }
-    updateStatus();
-}
-
-QString MainWindow::displayNameForEntry(const QString &payload) const
-{
-    const QString t = payload.trimmed();
-    if (!t.startsWith(QLatin1Char('{')))
-        return displayNameForLink(t);
-    const QJsonDocument doc = QJsonDocument::fromJson(t.toUtf8());
-    if (!doc.isObject())
-        return trText("کانفیگ JSON تکی", "Single JSON config");
-    const QJsonObject root = doc.object();
-    const QString remarks = root.value(QStringLiteral("remarks")).toString();
-    if (!remarks.isEmpty())
-        return remarks;
-    const QJsonArray obs = root.value(QStringLiteral("outbounds")).toArray();
-    auto summarize = [this](const QJsonObject &ob) -> QString {
-        const QString proto = ob.value(QStringLiteral("protocol")).toString();
-        const QString type = ob.value(QStringLiteral("type")).toString();
-        const QString name = !proto.isEmpty() ? proto : type;
-        QJsonObject settings = ob.value(QStringLiteral("settings")).toObject();
-        QString addr;
-        int port = 0;
-        const QJsonArray vnext = settings.value(QStringLiteral("vnext")).toArray();
-        const QJsonArray servers = settings.value(QStringLiteral("servers")).toArray();
-        if (!vnext.isEmpty()) {
-            addr = vnext.first().toObject().value(QStringLiteral("address")).toString();
-            port = vnext.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
-        } else if (!servers.isEmpty()) {
-            addr = servers.first().toObject().value(QStringLiteral("address")).toString();
-            port = servers.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
-        } else {
-            addr = ob.value(QStringLiteral("server")).toString();
-            port = ob.value(QStringLiteral("server_port")).toVariant().toInt();
-        }
-        if (addr.isEmpty())
-            return trText("کانفیگ JSON تکی", "Single JSON config");
-        return QStringLiteral("%1://%2:%3").arg(name, addr, QString::number(port));
-    };
-    if (!obs.isEmpty())
-        return summarize(obs.first().toObject());
-    if (root.contains(QStringLiteral("protocol")) || root.contains(QStringLiteral("type")))
-        return summarize(root);
-    return trText("کانفیگ JSON تکی", "Single JSON config");
-}
-
-void MainWindow::addSingleConfig()
-{
-    const QString text = ui.singleEdit->toPlainText().trimmed();
-    if (text.isEmpty()) {
-        QMessageBox::warning(this, trText("کانفیگ تکی", "Single config"),
-                             trText("یه لینک URI یا JSON کانفیگ اینجا پیست کن.", "Paste a URI link or a config JSON here."));
-        return;
-    }
-
-    QString payload;
-    {
-        QJsonObject probe;
-        CoreEngine engine = CoreEngine::Xray;
-        QString err;
-        bool ok = false;
-        if (text.startsWith(QLatin1Char('{'))) {
-            payload = text;
-            ok = LinkConverter::outboundFromJsonText(payload, engine, probe, err);
-        } else {
-            payload = text.split(QLatin1Char('\n'), Qt::SkipEmptyParts).first().trimmed();
-            ok = LinkConverter::buildOutbound(payload, engine, probe, err);
-        }
-        if (!ok) {
-            QMessageBox::critical(this, trText("خطا", "Error"), err);
-            return;
-        }
-    }
-
-    m_links.append(payload);
-    m_suppressConfigRestart = true;
-    ui.configList->addItem(displayNameForEntry(payload));
-    ui.configList->setCurrentRow(ui.configList->count() - 1);
-    m_suppressConfigRestart = false;
-    saveAllSettings();
-    appendLog(trText("کانفیگ تکی اضافه شد.", "Single config added."));
-    updateStatus();
-}
-
 bool MainWindow::entryHostPort(const QString &payload, QString &host, int &port) const
 {
     const QString t = payload.trimmed();
@@ -573,7 +611,7 @@ bool MainWindow::entryHostPort(const QString &payload, QString &host, int &port)
 
 void MainWindow::pingSelected()
 {
-    const int row = ui.configList->currentRow();
+    const int row = selectedFlatIndex();
     if (row < 0 || row >= m_links.size()) {
         appendLog(trText("اول یک کانفیگ از لیست انتخاب کن.", "Select a config from the list first."));
         return;
@@ -640,8 +678,8 @@ void MainWindow::onPingSocketDone()
     if (row >= 0 && row < m_links.size()) {
         QString label = displayNameForEntry(m_links.at(row));
         label += ok ? trText(" • %1ms", " • %1 ms").arg(ms) : trText(" • ناموفق", " • failed");
-        if (auto *item = ui.configList->item(row))
-            item->setText(label);
+        if (row < m_flatItems.size())
+            m_flatItems.at(row)->setText(0, label);
         appendLog(trText("پینگ %1 (%2:%3): %4", "Ping %1 (%2:%3): %4")
                       .arg(row + 1)
                       .arg(sock->property("host").toString())
@@ -655,39 +693,135 @@ void MainWindow::onPingSocketDone()
         startPingForRow(++m_pingNextRow);
 }
 
-void MainWindow::fetchSubscription()
+void MainWindow::showAddSubscriptionDialog()
 {
-    const QString text = ui.subUrlEdit->text().trimmed();
-    const QUrl url(text);
+    QDialog dlg(this);
+    dlg.setWindowTitle(trText("افزودن اشتراک", "Add subscription"));
+    auto *lay = new QVBoxLayout(&dlg);
+    lay->addWidget(new QLabel(trText("لینک اشتراک:", "Subscription URL:"), &dlg));
+    auto *edit = new QLineEdit(m_lastSubscriptionUrl, &dlg);
+    edit->setPlaceholderText(QStringLiteral("https://example.com/sub/..."));
+    lay->addWidget(edit);
+    auto *btns = new QHBoxLayout();
+    auto *addBtn = new QPushButton(trText("دریافت و افزودن", "Fetch & add"), &dlg);
+    auto *cancelBtn = new QPushButton(trText("لغو", "Cancel"), &dlg);
+    btns->addWidget(addBtn);
+    btns->addWidget(cancelBtn);
+    lay->addLayout(btns);
+    connect(addBtn, &QPushButton::clicked, &dlg, [this, &dlg, edit]() {
+        if (edit->text().trimmed().isEmpty()) {
+            QMessageBox::warning(&dlg, trText("لینک نامعتبر", "Invalid link"),
+                                 trText("لطفاً یک لینک اشتراک معتبر وارد کنید.", "Please enter a valid subscription URL."));
+            return;
+        }
+        dlg.accept();
+    });
+    connect(cancelBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    startSubscriptionFetch(edit->text().trimmed());
+}
+
+void MainWindow::startSubscriptionFetch(const QString &urlText)
+{
+    const QUrl url(urlText);
     if (!url.isValid() || url.scheme().isEmpty()) {
         QMessageBox::warning(this, trText("لینک نامعتبر", "Invalid link"),
                              trText("لطفاً یک لینک اشتراک معتبر وارد کنید.", "Please enter a valid subscription URL."));
         return;
     }
-    m_settings.setSubscriptionUrl(text);
-    ui.fetchBtn->setEnabled(false);
+    m_pendingSubUrl = urlText;
+    m_lastSubscriptionUrl = urlText;
+    m_settings.setSubscriptionUrl(urlText);
+    m_addBtn->setEnabled(false);
     appendLog(trText("در حال دریافت اشتراک از سرور...", "Fetching subscription from server..."));
     m_subMgr->fetch(url);
 }
 
+void MainWindow::showSingleConfigDialog()
+{
+    QDialog dlg(this);
+    dlg.setWindowTitle(trText("کانفیگ تکی", "Single config"));
+    auto *lay = new QVBoxLayout(&dlg);
+    lay->addWidget(new QLabel(trText("لینک URI یا JSON کانفیگ Xray/sing-box:", "URI link or Xray/sing-box JSON config:"), &dlg));
+    auto *edit = new QPlainTextEdit(&dlg);
+    edit->setMinimumHeight(110);
+    lay->addWidget(edit);
+    auto *btns = new QHBoxLayout();
+    auto *addBtn = new QPushButton(trText("افزودن", "Add"), &dlg);
+    auto *cancelBtn = new QPushButton(trText("لغو", "Cancel"), &dlg);
+    btns->addWidget(addBtn);
+    btns->addWidget(cancelBtn);
+    lay->addLayout(btns);
+    connect(addBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
+    connect(cancelBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+
+    const QString text = edit->toPlainText().trimmed();
+    if (text.isEmpty()) {
+        QMessageBox::warning(this, trText("کانفیگ تکی", "Single config"),
+                             trText("یه لینک URI یا JSON کانفیگ اینجا پیست کن.", "Paste a URI link or a config JSON here."));
+        return;
+    }
+
+    QString payload;
+    {
+        QJsonObject probe;
+        CoreEngine engine = CoreEngine::Xray;
+        QString err;
+        bool ok = false;
+        if (text.startsWith(QLatin1Char('{'))) {
+            payload = text;
+            ok = LinkConverter::outboundFromJsonText(payload, engine, probe, err);
+        } else {
+            payload = text.split(QLatin1Char('\n'), Qt::SkipEmptyParts).first().trimmed();
+            ok = LinkConverter::buildOutbound(payload, engine, probe, err);
+        }
+        if (!ok) {
+            QMessageBox::critical(this, trText("خطا", "Error"), err);
+            return;
+        }
+    }
+
+    const int newFlat = m_links.size();
+    LibraryEntry e;
+    e.isSubscription = false;
+    e.payload = payload;
+    m_entries.append(e);
+
+    m_suppressConfigRestart = true;
+    rebuildTree(newFlat);
+    m_suppressConfigRestart = false;
+    if (newFlat < m_flatItems.size())
+        ui.configTree->setCurrentItem(m_flatItems.at(newFlat));
+    saveAllSettings();
+    appendLog(trText("کانفیگ تکی اضافه شد.", "Single config added."));
+    updateStatus();
+}
+
 void MainWindow::onLinksReady(const QStringList &links)
 {
-    ui.fetchBtn->setEnabled(true);
-    m_links = links;
+    m_addBtn->setEnabled(true);
+    const int prevFlat = selectedFlatIndex();
+    LibraryEntry e;
+    e.isSubscription = true;
+    e.url = m_pendingSubUrl;
+    e.links = links;
+    m_entries.append(e);
+    m_pendingSubUrl.clear();
+
     m_suppressConfigRestart = true;
-    ui.configList->clear();
-    for (const QString &link : m_links)
-        ui.configList->addItem(displayNameForEntry(link));
-    if (!m_links.isEmpty())
-        ui.configList->setCurrentRow(0);
+    rebuildTree(prevFlat >= 0 ? prevFlat : 0);
     m_suppressConfigRestart = false;
     saveAllSettings();
-    appendLog(trText("%1 کانفیگ از اشتراک دریافت و ذخیره شد.", "%1 configs received from subscription and saved.").arg(m_links.size()));
+    appendLog(trText("%1 کانفیگ از اشتراک دریافت و ذخیره شد.", "%1 configs received from subscription and saved.").arg(links.size()));
 }
 
 void MainWindow::onFetchFailed(const QString &message)
 {
-    ui.fetchBtn->setEnabled(true);
+    m_addBtn->setEnabled(true);
+    m_pendingSubUrl.clear();
     QMessageBox::critical(this, trText("خطا", "Error"), message);
     appendLog(trText("خطا در دریافت اشتراک: %1", "Subscription fetch failed: %1").arg(message));
 }
@@ -698,13 +832,52 @@ void MainWindow::onConnectedRegion(const QString &code)
                   .arg(code));
 }
 
+void MainWindow::onConfigChanged()
+{
+    const int index = selectedFlatIndex();
+    m_settings.setSelectedConfigIndex(index);
+    if (m_suppressConfigRestart || index < 0)
+        return;
+    if (!m_proc->xrayRunning() && !m_proc->psiphonRunning())
+        return;
+
+    appendLog(trText("تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...", "Engine config changed — applying new config..."));
+    QString binName;
+    QStringList args;
+    if (!writeCoreConfig(binName, args)) {
+        appendLog(trText("اعمال کانفیگ جدید ناموفق بود.", "Failed to apply the new config."));
+        return;
+    }
+    const QString bin = m_proc->findBinary(binName);
+    if (bin.isEmpty()) {
+        appendLog(trText("باینری موتور (%1) پیدا نشد.", "Engine binary (%1) not found.").arg(binName));
+        return;
+    }
+    m_proc->restartEngine(bin, args);
+    appendLog(trText("موتور با کانفیگ جدید راه‌اندازی مجدد شد.", "Engine restarted with the new config."));
+
+    // Re-establish Psiphon tunnels through the new outbound as well.
+    if (!directMode() && m_proc->psiphonRunning()) {
+        const int ridx = ui.regionCombo->currentIndex();
+        const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
+        if (!psiphonBin.isEmpty()) {
+            const QString base = regionDir(ridx);
+            QDir().mkpath(base);
+            const QString pcfg = base + QStringLiteral("/psiphon.config");
+            if (writePsiphonConfigFile(ridx, pcfg))
+                m_proc->restartPsiphon(psiphonBin, pcfg, base);
+        }
+    }
+    updateStatus();
+}
+
 bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
 {
-    const int idx = ui.configList->currentRow();
+    const int idx = selectedFlatIndex();
     if (idx < 0 || idx >= m_links.size()) {
         QMessageBox::warning(this, trText("انتخاب کانفیگ", "Select a config"),
-                             trText("اول لینک اشتراک را وارد کن و یک کانفیگ از لیست انتخاب کن.",
-                                    "Enter a subscription URL first and pick a config from the list."));
+                             trText("اول از دکمهٔ افزودن یک اشتراک یا کانفیگ تکی اضافه کن.",
+                                    "Use the Add button first to add a subscription or a single config."));
         return false;
     }
 
@@ -792,8 +965,8 @@ void MainWindow::startAll()
     }
 
     if (direct) {
-        appendLog(trText("حالت مستقیم: فقط Xray روی SOCKS %1 — سایفون اجرا نمی‌شود.",
-                         "Direct mode: Xray only on SOCKS %1 — Psiphon not started.")
+        appendLog(trText("حالت مستقیم: فقط موتور روی SOCKS %1 — سایفون اجرا نمی‌شود.",
+                         "Direct mode: engine only on SOCKS %1 — Psiphon not started.")
                       .arg(RegionCatalog::kXraySocksPort));
         updateStatus();
         return;

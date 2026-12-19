@@ -55,120 +55,72 @@
       </item>
      </layout>
     </item>
-        <item>
-     <widget class="QTabWidget" name="tabWidget">
-      <property name="currentIndex">
-       <number>0</number>
+    <item>
+     <layout class="QHBoxLayout" name="addRow">
+      <item>
+       <widget class="QPushButton" name="addBtn">
+        <property name="text">
+         <string>Add</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="addSpacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QLabel" name="configLabel">
+      <property name="text">
+       <string>Configs:</string>
       </property>
-      <widget class="QWidget" name="subscriptionTab">
-       <attribute name="title">
-        <string>Subscription</string>
-       </attribute>
-       <layout class="QVBoxLayout" name="subscriptionLayout">
-        <item>
-         <widget class="QLabel" name="subLabel">
-          <property name="text">
-           <string>Subscription URL:</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignLeading|Qt::AlignVCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="subRow">
-          <item>
-           <widget class="QLineEdit" name="subUrlEdit">
-            <property name="placeholderText">
-             <string>https://example.com/sub/...</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignLeading|Qt::AlignVCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="fetchBtn">
-            <property name="text">
-             <string>Fetch configs</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="cfgRow">
-          <item>
-           <widget class="QLabel" name="configLabel">
-            <property name="text">
-             <string>Selected Xray config:</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignLeading|Qt::AlignVCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QListWidget" name="configList"/>
-          </item>
-         </layout>
-        </item>
-               <item>
-         <layout class="QHBoxLayout" name="pingRow">
-          <item>
-           <widget class="QPushButton" name="pingBtn">
-            <property name="text">
-             <string>Ping selected</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="pingAllBtn">
-            <property name="text">
-             <string>Ping all</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-</layout>
-      </widget>
-      <widget class="QWidget" name="singleTab">
-       <attribute name="title">
-        <string>Single config</string>
-       </attribute>
-       <layout class="QVBoxLayout" name="singleLayout">
-        <item>
-         <widget class="QPlainTextEdit" name="singleEdit">
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>72</height>
-           </size>
-          </property>
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="placeholderText">
-           <string>Single config: paste a vless:// link or Xray/sing-box JSON here</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="addSingleBtn">
-          <property name="text">
-           <string>Add single config</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </widget>
+      <property name="alignment">
+       <set>Qt::AlignLeading|Qt::AlignVCenter</set>
+      </property>
      </widget>
     </item>
-<item>
+    <item>
+     <widget class="QTreeWidget" name="configTree">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>140</height>
+       </size>
+      </property>
+      <property name="headerHidden">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="pingRow">
+      <item>
+       <widget class="QPushButton" name="pingBtn">
+        <property name="text">
+         <string>Ping selected</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="pingAllBtn">
+        <property name="text">
+         <string>Ping all</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
      <layout class="QHBoxLayout" name="modeRow">
       <item>
        <widget class="QLabel" name="modeLabel">

@@ -12,16 +12,28 @@
             <translation>برنامه در ترِی در حال اجرا باقی ماند. برای خروج کامل، از منوی ترِی گزینهٔ «خروج کامل» را بزنید.</translation>
         </message>
         <message>
+            <source>Single JSON config</source>
+            <translation>کانفیگ JSON تکی</translation>
+        </message>
+        <message>
+            <source>Subscription</source>
+            <translation>اشتراک</translation>
+        </message>
+        <message>
             <source>PsiphonOverXray — Psiphon over Xray</source>
             <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
         </message>
         <message>
-            <source>Subscription URL:</source>
-            <translation>لینک اشتراک (Subscription URL):</translation>
+            <source>Add ＋</source>
+            <translation>افزودن ＋</translation>
         </message>
         <message>
-            <source>Fetch configs</source>
-            <translation>دریافت کانفیگ‌ها</translation>
+            <source>Single config</source>
+            <translation>کانفیگ تکی (Single config)</translation>
+        </message>
+        <message>
+            <source>Configs:</source>
+            <translation>کانفیگ‌ها:</translation>
         </message>
         <message>
             <source>Ping selected</source>
@@ -30,26 +42,6 @@
         <message>
             <source>Ping all</source>
             <translation>پینگ همه</translation>
-        </message>
-        <message>
-            <source>Subscription</source>
-            <translation>اشتراک</translation>
-        </message>
-        <message>
-            <source>Single config</source>
-            <translation>کانفیگ تکی</translation>
-        </message>
-        <message>
-            <source>Add single config</source>
-            <translation>افزودن کانفیگ تکی</translation>
-        </message>
-        <message>
-            <source>Single config: paste a vless:// link or Xray/sing-box JSON here</source>
-            <translation>یه کانفیگ تکی: لینک vless://... یا JSON کانفیگ Xray/sing-box اینجا پیست کن</translation>
-        </message>
-        <message>
-            <source>Selected Xray config:</source>
-            <translation>کانفیگ انتخابی Xray:</translation>
         </message>
         <message>
             <source>Connection mode:</source>
@@ -158,38 +150,6 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
         </message>
         <message>
-            <source>Engine config changed — applying new config...</source>
-            <translation>تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...</translation>
-        </message>
-        <message>
-            <source>Failed to apply the new config.</source>
-            <translation>اعمال کانفیگ جدید ناموفق بود.</translation>
-        </message>
-        <message>
-            <source>Engine binary (%1) not found.</source>
-            <translation>باینری موتور (%1) پیدا نشد.</translation>
-        </message>
-        <message>
-            <source>Engine restarted with the new config.</source>
-            <translation>موتور با کانفیگ جدید راه‌اندازی مجدد شد.</translation>
-        </message>
-        <message>
-            <source>Single JSON config</source>
-            <translation>کانفیگ JSON تکی</translation>
-        </message>
-        <message>
-            <source>Paste a URI link or a config JSON here.</source>
-            <translation>یه لینک URI یا JSON کانفیگ اینجا پیست کن.</translation>
-        </message>
-        <message>
-            <source>Error</source>
-            <translation>خطا</translation>
-        </message>
-        <message>
-            <source>Single config added.</source>
-            <translation>کانفیگ تکی اضافه شد.</translation>
-        </message>
-        <message>
             <source>Select a config from the list first.</source>
             <translation>اول یک کانفیگ از لیست انتخاب کن.</translation>
         </message>
@@ -226,6 +186,22 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>ناموفق</translation>
         </message>
         <message>
+            <source>Add subscription</source>
+            <translation>افزودن اشتراک</translation>
+        </message>
+        <message>
+            <source>Subscription URL:</source>
+            <translation>لینک اشتراک:</translation>
+        </message>
+        <message>
+            <source>Fetch &amp; add</source>
+            <translation>دریافت و افزودن</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>لغو</translation>
+        </message>
+        <message>
             <source>Invalid link</source>
             <translation>لینک نامعتبر</translation>
         </message>
@@ -236,6 +212,26 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>Fetching subscription from server...</source>
             <translation>در حال دریافت اشتراک از سرور...</translation>
+        </message>
+        <message>
+            <source>URI link or Xray/sing-box JSON config:</source>
+            <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>افزودن</translation>
+        </message>
+        <message>
+            <source>Paste a URI link or a config JSON here.</source>
+            <translation>یه لینک URI یا JSON کانفیگ اینجا پیست کن.</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطا</translation>
+        </message>
+        <message>
+            <source>Single config added.</source>
+            <translation>کانفیگ تکی اضافه شد.</translation>
         </message>
         <message>
             <source>%1 configs received from subscription and saved.</source>
@@ -250,12 +246,28 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>✅ اتصال سایفون برقرار شد — ریجن خروجی: %1</translation>
         </message>
         <message>
+            <source>Engine config changed — applying new config...</source>
+            <translation>تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...</translation>
+        </message>
+        <message>
+            <source>Failed to apply the new config.</source>
+            <translation>اعمال کانفیگ جدید ناموفق بود.</translation>
+        </message>
+        <message>
+            <source>Engine binary (%1) not found.</source>
+            <translation>باینری موتور (%1) پیدا نشد.</translation>
+        </message>
+        <message>
+            <source>Engine restarted with the new config.</source>
+            <translation>موتور با کانفیگ جدید راه‌اندازی مجدد شد.</translation>
+        </message>
+        <message>
             <source>Select a config</source>
             <translation>انتخاب کانفیگ</translation>
         </message>
         <message>
-            <source>Enter a subscription URL first and pick a config from the list.</source>
-            <translation>اول لینک اشتراک را وارد کن و یک کانفیگ از لیست انتخاب کن.</translation>
+            <source>Use the Add button first to add a subscription or a single config.</source>
+            <translation>اول از دکمهٔ افزودن یک اشتراک یا کانفیگ تکی اضافه کن.</translation>
         </message>
         <message>
             <source>Cannot write engine config</source>
@@ -286,8 +298,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>موتور شروع نشد</translation>
         </message>
         <message>
-            <source>Direct mode: Xray only on SOCKS %1 — Psiphon not started.</source>
-            <translation>حالت مستقیم: فقط Xray روی SOCKS %1 — سایفون اجرا نمی‌شود.</translation>
+            <source>Direct mode: engine only on SOCKS %1 — Psiphon not started.</source>
+            <translation>حالت مستقیم: فقط موتور روی SOCKS %1 — سایفون اجرا نمی‌شود.</translation>
         </message>
         <message>
             <source>Starting Psiphon %1 on SOCKS port %2...</source>
