@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -59,7 +60,8 @@ QMap<QString, QString> queryMap(const QUrlQuery &q)
     return m;
 }
 
-QJsonObject streamSettingsFromParams(const QMap<QString, QString> &p)
+QJsonObject streamSettingsFromParams(const QMap<QString, QString> &p,
+                                     const QString &fallbackHost = QString())
 {
     QJsonObject stream;
     const QString network = p.value(QStringLiteral("type"), QStringLiteral("tcp"));
@@ -71,8 +73,18 @@ QJsonObject streamSettingsFromParams(const QMap<QString, QString> &p)
         QString sni = p.value(QStringLiteral("sni"));
         if (sni.isEmpty())
             sni = p.value(QStringLiteral("host"));
-        if (!sni.isEmpty())
+        if (sni.isEmpty())
+            sni = fallbackHost;
+        // Some SNIs get reset by DPI (e.g. subscription panel domains).
+        // Send the server hostname as SNI instead, but verify the peer
+        // certificate against the original SNI name.
+        const bool hostIsIp = !QHostAddress(fallbackHost).isNull();
+        if (!sni.isEmpty() && !fallbackHost.isEmpty() && !hostIsIp && sni != fallbackHost) {
+            tls.insert(QStringLiteral("serverName"), fallbackHost);
+            tls.insert(QStringLiteral("verifyPeerCertByName"), sni);
+        } else if (!sni.isEmpty()) {
             tls.insert(QStringLiteral("serverName"), sni);
+        }
         const QString fp = p.value(QStringLiteral("fp"));
         tls.insert(QStringLiteral("fingerprint"), fp.isEmpty() ? QStringLiteral("chrome") : fp);
         const QString alpn = p.value(QStringLiteral("alpn"));
@@ -185,7 +197,7 @@ bool buildOutboundFromLink(const QString &link, QJsonObject &out, QString &err)
         settings.insert(QStringLiteral("vnext"), QJsonArray{vnext});
         out.insert(QStringLiteral("protocol"), QStringLiteral("vless"));
         out.insert(QStringLiteral("settings"), settings);
-        out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p));
+        out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p, url.host()));
         out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
         return true;
     }
@@ -199,7 +211,7 @@ bool buildOutboundFromLink(const QString &link, QJsonObject &out, QString &err)
         settings.insert(QStringLiteral("servers"), QJsonArray{server});
         out.insert(QStringLiteral("protocol"), QStringLiteral("trojan"));
         out.insert(QStringLiteral("settings"), settings);
-        out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p));
+        out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p, url.host()));
         out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
         return true;
     }
@@ -239,7 +251,7 @@ bool buildOutboundFromLink(const QString &link, QJsonObject &out, QString &err)
         mp.insert(QStringLiteral("alpn"), v.value(QStringLiteral("alpn")).toString());
         mp.insert(QStringLiteral("fp"), v.value(QStringLiteral("fp")).toString());
         mp.insert(QStringLiteral("headerType"), v.value(QStringLiteral("type")).toString());
-        out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(mp));
+        out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(mp, v.value(QStringLiteral("add")).toString()));
         out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
         return true;
     }
