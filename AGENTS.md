@@ -1,191 +1,264 @@
-# PsiphonOverXray — راهنمای ایجنت‌ها
+# PsiphonOverXray — Agent Guide
 
-اپ دسکتاپ macOS (Qt 6 / C++17) که ترافیک سیستم را از طریق یک کانفیگ Xray (VLESS و...) و در صورت انتخاب، از طریق تونل Psiphon رد می‌کند.
+Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
+sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
+exit region. Current version: **0.3.1** (branch `feat/qml-ui`).
 
-## جریان اجرا
+## Runtime flow
 
-1. کاربر لینک اشتراک (Subscription URL) را وارد می‌کند.
-2. اپ اشتراک را از سرور می‌گیرد؛ اگر خروجی Base64 بود decode می‌کند و لینک‌های `vless://`، `vmess://`، `trojan://` و `ss://` را لیست می‌کند.
-3. کاربر یک کانفیگ از لیست انتخاب می‌کند؛ لینک انتخاب‌شده موقع Start به outbound کانفیگ Xray تبدیل می‌شود (SOCKS لوکال `127.0.0.1:18080` ← outbound لینک انتخاب‌شده).
-4. دو حالت اتصال:
-   - **از طریق سایفون (پیش‌فرض):** یک پروسس `psiphon-tunnel-core` برای ریجن انتخابی اجرا می‌شود که `UpstreamProxyURL` آن SOCKS Xray است؛ پروکسی سیستم روی پورت SOCKS سایفون (1081 تا 10818) تنظیم می‌شود.
-   - **مستقیم با Xray:** سایفون اجرا نمی‌شود؛ پروکسی سیستم مستقیم روی SOCKS خود Xray (18080) می‌نشیند و خروجی، کشور سرور لینک انتخابی است.
-5. دکمهٔ «اعمال پروکسی سیستم» روی macOS فقط از طریق `networksetup` (با تأیید ادمین از طریق osascript) ساکس فایروال `Wi-Fi` را تنظیم می‌کند — Native VPN / Network Extension استفاده نمی‌شود و اکانت Apple Developer لازم نیست.
+1. The user imports configs, either by subscription URL or as single configs
+   (see "Config library" below).
+2. The app fetches the subscription, Base64-decodes it when needed, and lists
+   the share links (`vless://`, `vmess://`, `trojan://`, `ss://`, ...).
+3. The selected config's link is converted into an Xray/sing-box outbound at
+   connect time. The engine listens on local SOCKS `127.0.0.1:18080`.
+4. **Connect** starts only the engine (Xray or sing-box) and applies the macOS
+   system proxy. Selecting a Psiphon region then starts (or restarts) a
+   `psiphon-tunnel-core` process whose `UpstreamProxyURL` points at the engine
+   SOCKS, and the system proxy port switches to Psiphon's SOCKS `1081`.
+   With Psiphon off, the system proxy stays on the engine port `18080` and the
+   exit country is the selected config's server country.
+5. On macOS the system proxy is set with `networksetup` (Wi-Fi service first,
+   admin approval via `osascript`). No Native VPN / Network Extension is used,
+   and no Apple Developer account is required. This is a *system proxy*, not a
+   TUN — a real TUN would need a privileged helper and is not implemented.
 
-## ساختار
+## Project structure
 
 ```
 CMakeLists.txt
+AGENTS.md                  this file
+README.md                  GitHub-facing project description
+resources.qrc              embeds qml/main.qml + app icon SVG
+PsiphonOverXray.svg        icon source (.icns/.ico/PNG generated from it)
+qml/
+  main.qml                 main UI (Qt Quick Controls, since 0.3.0)
 translations/
-  psiphonoverxray_fa.ts   ترجمهٔ فارسی (استاندارد Qt Linguist)
+  psiphonoverxray_fa.ts    Persian translation (standard Qt Linguist)
 src/
-  main.cpp                نقطهٔ ورود QApplication (نسخهٔ اپ)
-  mainwindow.ui           فرم Qt Designer (چیدمان و راست‌به‌چپ با جهت زبان)
-  mainwindow.*            فقط رابط کاربری + ارکستراسیون
-  RegionCatalog.*         لیست ریجن‌ها و پورت‌های ثابت
-  AppSettings.*           ذخیره‌سازی QSettings
-  SubscriptionManager.*   دریافت اشتراک و پارس Base64/لینک‌ها
-  LinkConverter.*         تبدیل share link به outbound Xray
-  XrayConfigBuilder.*     ساخت کانفیگ کلاینت Xray
-  PsiphonConfigBuilder.*  ساخت کانفیگ سایفون از تمپلیت رسمی
-  ProcessManager.*        مالکیت پروسس‌های Xray و سایفون (شروع/توقف/ری‌استارت)
-  SystemProxy.*           پروکسی سیستم مک با networksetup
-  Language.h              enum زبان و کمکی‌های چندزبانه
-resources/        باینری‌های کمکی (در گیت نیستند):
-  xray                    نسخهٔ رسمی darwin/arm64
-  psiphon-tunnel-core     بیلدشده از سورس رسمی با Go برای darwin/arm64
+  main.cpp                 entry point; loads the QML UI, version from Version.h
+  mainwindow.*             business logic + orchestration; widget UI kept hidden
+  mainwindow.ui            legacy Qt Designer form (kept, no longer shown)
+  RegionCatalog.*          supported Psiphon regions and fixed ports
+  AppSettings.*            QSettings persistence
+  SubscriptionManager.*    subscription fetch + Base64/link parsing
+  LinkConverter.*          share-link / JSON -> outbound conversion (Xray & sing-box)
+  XrayConfigBuilder.*      Xray client config generation
+  SingBoxConfigBuilder.*   sing-box client config generation
+  PsiphonConfigBuilder.*   Psiphon config from the official template
+  ProcessManager.*         Xray / sing-box / Psiphon process lifecycle
+  SystemProxy.*            macOS (networksetup) / Windows (registry) / Linux (gsettings)
+  Language.h               language enum + i18n helpers
+resources/                 helper binaries (git-ignored, copied into the bundle at build):
+  xray                     official darwin/arm64 build
+  sing-box                 official darwin/arm64 build
+  psiphon-tunnel-core      built from official Psiphon source with Go for darwin/arm64
 ```
 
-## چندزبانه (استاندارد Qt)
+## Internationalization (standard Qt)
 
-- متن‌های رابط کاربری با `tr()` و سورس انگلیسی نوشته شده‌اند؛ ترجمهٔ فارسی در `translations/psiphonoverxray_fa.ts` است.
-- در بیلد، `qt_add_translations` + ‏`lrelease` فایل ‎`.qm`‎ را تولید و در باندل embed می‌کنند (`:/i18n/`).
-- تعویض زبان در UI با `QTranslator` (`MainWindow::applyLanguage`) انجام می‌شود و انتخاب زبان با کلید `language` در تنظیمات ذخیره می‌شود.
-- آیکن اپ: `PsiphonOverXray.svg` (سورس) → ‎`PsiphonOverXray.icns`‎ در باندل (`MACOSX_BUNDLE_ICON_FILE`).
-- نسخهٔ اپ در `CMakeLists.txt` (`project VERSION`) و `Info.plist` باندل (`0.2.6`) و برچسب نسخه در UI نمایش داده می‌شود.
+- UI strings use `tr()` / the `trText(fa, en)` helper with English source
+  strings; Persian translations live in `translations/psiphonoverxray_fa.ts`.
+  QML strings use `qsTr(...)` (context `main` in the `.ts` file).
+- The build runs `qt_add_translations` + `lrelease`; the `.qm` is embedded in
+  the bundle (`:/i18n/`).
+- Language switching uses `QTranslator` (`MainWindow::applyLanguage`) and the
+  choice is persisted under the `language` settings key.
+- App version single source: `project VERSION` in `CMakeLists.txt`, generated
+  into `Version.h`, the bundle `Info.plist`, the About dialog, the tray
+  tooltip and the UI version label.
 
-## بیلد
+## Build
 
-Qt و CMake این ماشین روی `<qt-sdk>` نصب‌اند و در `.zshrc` به PATH اضافه شده‌اند:
+Qt and CMake on this machine live under `<qt-sdk>`
+(also on PATH via `.zshrc`):
 
 ```bash
 export PATH="<qt-bin>:<cmake-bin>:$PATH"
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<qt-prefix>"
+QT=<qt-prefix>
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT"
 cmake --build build -j 6
+```
+
+Helper binaries from `resources/` are copied into
+`PsiphonOverXray.app/Contents/Resources/` automatically. For a standalone
+deploy bundle:
+
+```bash
+$QT/bin/macdeployqt build/PsiphonOverXray.app -qmldir=qml   # -qmldir is REQUIRED for QML modules
+cp -f resources/xray resources/sing-box resources/psiphon-tunnel-core \
+      build/PsiphonOverXray.app/Contents/Resources/
+chmod +x build/PsiphonOverXray.app/Contents/Resources/{xray,sing-box,psiphon-tunnel-core}
 codesign --force --deep -s - build/PsiphonOverXray.app
 ```
 
-باینری‌های `resources/` موقع بیلد خودکار وارد `PsiphonOverXray.app/Contents/Resources/` می‌شوند. برای مستقل شدن باندل، فریم‌ورک‌های Qt را با `macdeployqt` داخل `.app/Contents/Frameworks` embed کن و دوباره ساین بگیر.
+## QML UI (0.3.0, branch `feat/qml-ui`)
 
-## ذخیره‌سازی (Persistence)
+- The main UI is `qml/main.qml` (Qt Quick Controls): automatic light/dark
+  theme from the system palette, top-to-bottom flow — configs → Connect →
+  Psiphon region list → status pills → log.
+- `MainWindow` is the controller; its widget window stays hidden (never
+  shown). QML talks to it through `Q_PROPERTY` / `Q_INVOKABLE`
+  (`appController` context property): config/region models, ping results,
+  connection state, log text.
+- `main.cpp` forces the **Basic** controls style via
+  `QT_QUICK_CONTROLS_STYLE=Basic` because the native macOS style silently
+  ignores `background`/`contentItem` customization.
+- `main.cpp` adds QML import paths (bundle `../Resources/qml` for deployed
+  builds, `QLibraryInfo::Qml2ImportsPath` as dev fallback). Without
+  `macdeployqt -qmldir=qml` the bundle has no QML modules and the app exits
+  immediately with "module is not installed".
+- Closing the QML window hides it to the tray; full quit goes through the
+  tray menu (see below).
 
-همه‌چیز با `QSettings` (پیش‌فرض سازمان/نام اپ در `main.cpp`) ذخیره می‌شود:
+## Persistence (QSettings)
 
-| کلید | محتوا |
+Everything is stored with `QSettings` (organization/name set in `main.cpp`):
+
+| Key | Contents |
 |---|---|
-| `subscriptionUrl` | لینک اشتراک واردشده |
-| `configLinks` | آخرین لیست لینک‌های دریافت‌شده از اشتراک |
-| `selectedConfigIndex` | ایندکس کانفیگ انتخابی در لیست |
-| `regionIndex` | ایندکس ریجن سایفون انتخابی |
-| `modeIndex` | حالت اتصال (۰=از طریق سایفون، ۱=مستقیم) |
+| `libraryEntries` | JSON config library: `[{type:subscription,url,links:[...]}, {type:single,payload}]` |
+| `subscriptionUrl` | last imported subscription URL |
+| `configLinks` | last fetched flat link list (legacy flat view) |
+| `selectedConfigIndex` | selected config index in the flat list |
+| `regionCode` | selected Psiphon region code (authoritative; not just an index) |
+| `usePsiphon` | whether the Psiphon switch is on |
+| `language` | UI language (`fa` / `en`) |
 
-با هر Fetch موفق، لیست قبلی با لیست جدید جایگزین و ذخیره می‌شود. موقع استارت اپ، لینک و کانفیگ‌های ذخیره‌شده دوباره در UI لود می‌شوند.
+On every successful fetch the new links replace the previous ones and are
+saved. On startup the saved URL/configs are reloaded into the UI.
 
-## نگاشت ریجن‌ها و پورت‌ها
+## Regions and ports
 
-۲۵ ریجن پشتیبانی‌شدهٔ فعلی سایفون (از نوتیس AvailableEgressRegions)، با ترتیب قبلی اپ و ریجن‌های جدید در انتها:
+25 currently supported Psiphon regions (from the AvailableEgressRegions
+notice), in app order with newly supported regions appended:
 
+```
 US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, ID, IE, RO, RS, SG
+```
 
-- چون در هر لحظه فقط یک سایفون اجرا می‌شود، پورت ثابت است: SOCKS ‏`1081` و HTTP ‏`8081` برای همهٔ ریجن‌ها
-- با تغییر ریجن هنگام اجرا، سایفون خودکار با کانفیگ ریجن جدید ری‌استارت می‌شود
-- ریجن ذخیره‌شده با کلید `regionCode` نگه داشته می‌شود (نه فقط ایندکس)
-- SOCKS Xray: ‏`18080`
+- Only one Psiphon runs at a time, so ports are fixed for all regions:
+  SOCKS `1081`, HTTP `8081`.
+- Engine SOCKS (Xray/sing-box): `18080`. Temporary ping-test engine: `18123`.
+- Changing the region while running restarts Psiphon live with the new
+  region config.
+- The system proxy port follows the real state: Psiphon running → `1081`,
+  otherwise engine directly → `18080`.
 
-## رفتار ترِی و خروج
+## Config library and protocols
 
-- بستن پنجره (دکمهٔ قرمز): اپ مخفی می‌شود و در ترِی (آیکون P در نوار منو) ادامه می‌دهد؛ پروسس‌ها زنده می‌مانند.
-- «خروج کامل» از منوی ترِی یا Cmd+Q: ابتدا Xray و سایفون terminate می‌شوند، اگر پروکسی سیستم اعمال شده باشد حذف می‌شود، بعد اپ خارج می‌شود (`shutdownCleanly`).
-- دابل‌کلیک روی آیکون ترِی پنجره را برمی‌گرداند.
+- One **Add** button/menu (no tabs): "Subscription" and "Single config".
+- Everything shows in one shared list:
+  - each subscription = a parent group (not selectable) with its fetched
+    configs as children;
+  - each single config = a standalone item.
+- Re-fetching a subscription appends a new group (existing entries untouched).
+  The group context menu also has "Update subscription", which refetches the
+  same URL and replaces only that group's links; the user's selection is
+  preserved by config identity where possible.
+- **Single config**: paste one supported URI or a full Xray/sing-box JSON.
+  It is validated, added to the library and persisted. For full JSON, the
+  first non-direct outbound is taken.
+- Changing the selected config while connected restarts the engine (and
+  Psiphon, when on) live.
+- Protocols via Xray: VLESS, VMess, Trojan, Shadowsocks, HTTP, SOCKS.
+  Protocols via sing-box (`resources/sing-box` + `SingBoxConfigBuilder`):
+  Hysteria2, TUIC, AnyTLS. Both engines listen on SOCKS `18080`.
+- HTTP-camouflage links (`headerType=http`) always get complete headers
+  (Host defaulting host → SNI → server host, plus User-Agent /
+  Accept-Encoding / Connection / Pragma), matching common client templates.
+- TLS SNI workaround: when a link's `sni` differs from its (domain) hostname,
+  the hostname is sent as `serverName` and the certificate is verified
+  against the SNI via `verifyPeerCertByName` (some servers reset connections
+  when that SNI is sent directly).
 
-## تنظیمات سایفون
+## Context menus (config list / region list)
 
-کانفیگ هر سایفون از تمپلیت رسمی PsiphonLinux ساخته می‌شود (همان `psiphon.config` ریپوی `SpherionOS/PsiphonLinux`): شامل `PropagationChannelId`، `SponsorId`، `RemoteServerListUrl` و `RemoteServerListSignaturePublicKey` (کلید عمومی برای بررسی امضای لیست سرورها). فیلدهای داینامیک هر اینستنس: پورت‌ها، `EgressRegion`، ‏`DataRootDirectory` جدا و `UpstreamProxyURL`.
+- On a config: "Ping this config", "Delete".
+- On a subscription group: "Ping all in this subscription" (sequential over
+  children), "Update subscription", "Delete subscription" (whole group).
+- Delete updates the list and storage (`libraryEntries`); selection moves to
+  the nearest remaining config and is applied live if the engine is running.
+  Deleting the last config also stops the engines.
+- On a region: "Ping this region".
 
-## گیت
+## Ping system (real delay)
 
-- بعد از **هر تغییر** یک کامیت بزن (`git add` فایل‌های سورس + کامیت با پیام توصیفی).
-- باینری‌های `resources/` و پوشهٔ `build/` در `.gitignore` هستند و کامیت نمی‌شوند.
-- هرگز لینک اشتراک، UUID یا سکرت را داخل سورس یا پیام کامیت نگذار.
+- Config ping is **not** raw TCP: a temporary engine (Xray/sing-box) starts
+  with the config's outbound on SOCKS `18123` and a real
+  `https://www.gstatic.com/generate_204` request goes through it (like
+  v2rayN's Real Delay). Region ping sends a real request through the Psiphon
+  tunnel on `1081`.
+- Standard timeouts: config `5000ms`, region `10000ms`.
+- Results go into the separate **Ping** column of the same list (not glued to
+  the name). Colors: green `<300ms`, orange `<1000ms`, red `>=1000ms`;
+  timeout is shown red + bold as "Timeout" / «تایم‌اوت», other failures as
+  "Failed". The selected config is marked with ✓ next to its name.
+- Region ping (button or right-click) temporarily connects that region,
+  measures it, and restores the active region afterwards. The selected
+  region is also pinged automatically once the tunnel reports connected
+  (`ConnectedServerRegion`), with a 20s fallback timer; a manual ping of a
+  freshly started region waits ~12s for the tunnel to come up.
+- **Gotcha:** the config-ping completion handler must take the reply from the
+  `finished(QNetworkReply*)` signal argument — `sender()` is the
+  `QNetworkAccessManager`, not the reply — and must also handle a reply that
+  finishes synchronously inside `get()`. Otherwise results vanish silently.
 
-## عیب‌یابی سریع
+## Connection button, tray and quit behavior
 
-- خطای کانفیگ Xray: `xray run -test -config <file>`
-- لاگ اجرای اپ: خروجی پروسس‌ها در پنل لاگ خود اپ چاپ می‌شود.
-- وضعیت پروسس‌ها: `pgrep -fl 'xray|psiphon'`
-- فایل‌های کانفیگ ساخته‌شدهٔ اپ: `~/Library/Application Support/PsiphonOverXray/`
+- Single **Connect/Disconnect** toggle: Connect = start engine + apply
+  system proxy on the active port; Disconnect = stop engine/Psiphon + remove
+  system proxy. Starting Psiphon (region selection) while connected switches
+  the applied proxy port to `1081` automatically.
+- There is no connection-mode selector: flow is always
+  engine connect → pick Psiphon region.
+- Closing the window (red button): the app hides to the tray (menu-bar icon)
+  and keeps running; processes stay alive. Double-clicking the tray icon
+  brings the window back.
+- "Quit completely" from the tray menu (or Cmd+Q): Xray/sing-box and Psiphon
+  are terminated first, the system proxy is removed if applied, then the app
+  exits (`shutdownCleanly`).
+- `SystemProxy` implementations: macOS via `networksetup` (admin approval),
+  Windows via HKCU Internet Settings registry + WinINet notify (no admin),
+  Linux via `gsettings org.gnome.system.proxy` (no root).
 
-## منو، دارک‌مود و آیکن (0.2.6)
+## Psiphon configuration
 
-- **منوی تنظیمات (Settings):** زیرمنوی «زبان» (فارسی/English، ذخیره‌شونده) و اکشن «درباره اپلیکیشن» که دیالوگ About با نام و نسخهٔ اپ را نشان می‌دهد. کمبوباکس زبان روی صفحهٔ اصلی نیست.
-- **راست‌به‌چپ:** فرم از `mainwindow.ui` می‌آید و جهت چیدمان با زبان فعلی (فارسی=RightToLeft) روی پنجره ست می‌شود؛ تراز متن‌ها AlignLeading است.
-- **دارک‌مود:** استایل نوار وضعیت با `updateStatusStyle` بر اساس روشنایی `QPalette::Window` انتخاب می‌شود و با سیگنال `paletteChanged` خودکار به‌روز می‌شود.
-- **آیکن چندپلتفرمی:** سورس `PsiphonOverXray.svg` (قطرهٔ P سایفون روی X شعاعی Xray)؛ خروجی macOS ‏`PsiphonOverXray.icns`، ویندوز `PsiphonOverXray.ico` + ‏`PsiphonOverXray.rc`، لینوکس `icons/hicolor/<size>/apps/psiphonoverxray.png` + ‏`packaging/linux/psiphonoverxray.desktop`.
+Each Psiphon config is generated from the official PsiphonLinux template
+(the `psiphon.config` of `SpherionOS/PsiphonLinux`): `PropagationChannelId`,
+`SponsorId`, `RemoteServerListUrl`, `RemoteServerListSignaturePublicKey`
+(public key for verifying the server list signature). Per-instance dynamic
+fields: ports, `EgressRegion`, a separate `DataRootDirectory`, and
+`UpstreamProxyURL` (the engine SOCKS).
 
-## پروتکل‌ها و کانفیگ تکی (0.2.6)
+## Versioning and release checklist (standing rule)
 
-- پروتکل‌های Xray: VLESS، VMess، Trojan، Shadowsocks، HTTP، SOCKS (از لینک اشتراک یا کانفیگ تکی).
-- پروتکل‌های sing-box: Hysteria2، TUIC، AnyTLS — برای این‌ها به‌جای Xray، موتور `sing-box` (باینری `resources/sing-box`) با کانفیگ ساخته‌شده توسط `SingBoxConfigBuilder` اجرا می‌شود؛ ورودی SOCKS هر دو موتور روی `18080` است.
-- **کانفیگ تکی (بدون اشتراک):** در ردیف «کانفیگ تکی» می‌توانی یک URI (هر لینک پشتیبانی‌شده) یا JSON کامل Xray/sing-box پیست کنی؛ اعتبارسنجی می‌شود، به لیست کانفیگ‌ها اضافه و ذخیره می‌شود. JSON کامل: اولین outbound غیرمستقیمش برداشته می‌شود.
-- تغییر کانفیگ انتخابی وسط اجرا: موتور (Xray/sing-box) و در حالت سایفون، پروسس سایفون، زنده ری‌استارت می‌شوند.
+After **every** change:
 
-## لیست درختی کانفیگ‌ها و دکمهٔ افزودن (بدون تب)
+1. Bump the patch version in `CMakeLists.txt` (`project VERSION`, e.g.
+   `0.3.1` → `0.3.2`). Everything else (generated `Version.h`, bundle
+   `Info.plist`, About dialog, tray tooltip, UI version label) derives from
+   that single source.
+2. Take a deploy build: `cmake --build` + `macdeployqt -qmldir=qml` + make
+   sure `xray`, `sing-box` and `psiphon-tunnel-core` are inside
+   `Contents/Resources` + `codesign`. Launch-test the bundle.
+3. Commit the change.
 
-- تب‌ها حذف شده‌اند. یک دکمهٔ **افزودن (Add)** با منوی دوگزینه‌ای هست: «اشتراک» و «کانفیگ تکی».
-- همه‌چیز در **یک لیست درختی مشترک** (`QTreeWidget` به نام `configTree`) نمایش داده می‌شود:
-  - هر اشتراک = یک آیتم والد (غیرقابل انتخاب) با زیرمجموعهٔ کانفیگ‌های فچ‌شده‌اش.
-  - هر کانفیگ تکی = یک آیتم مستقل بدون زیرمجموعه.
-- ساختار ذخیره‌شده در تنظیمات با کلید `libraryEntries` (JSON) نگه داشته می‌شود: ‏`[{type:subscription,url,links:[...]}, {type:single,payload}]` — با دریافت مجدد اشتراک، گروه جدید به انتهای لیست اضافه می‌شود (قبلی‌ها دست نمی‌خورند).
-- پینگ روی هر کانفیگ از روی لیست انجام می‌شود (TCP connect به هاست:پورت خود کانفیگ).
+## Git
 
-## منوی راست‌کلیک روی لیست کانفیگ‌ها
+- Commit after **every** change (`git add` source files + commit with a
+  descriptive message).
+- Binaries under `resources/` and the `build/` folder are git-ignored and
+  never committed.
+- Never put subscription links, UUIDs or secrets in source code or commit
+  messages — they are credentials.
 
-- روی هر کانفیگ: «پینگ این کانفیگ» و «حذف».
-- روی سرگروه اشتراک: «پینگ همهٔ این اشتراک» (ترتیبی روی زیرمجموعه‌ها) و «حذف اشتراک» (کل گروه).
-- حذف، لیست و ذخیره‌سازی (`libraryEntries`) را به‌روز می‌کند؛ انتخاب به نزدیک‌ترین کانفیگ باقی‌مانده می‌رود و اگر موتور در حال اجرا باشد زنده اعمال می‌شود. حذف آخرین کانفیگ، موتورها را هم متوقف می‌کند.
+## Quick troubleshooting
 
-- روی سرگروه اشتراک گزینهٔ «به‌روزرسانی اشتراک» هم هست: همان URL دوباره فچ می‌شود و `links` همان گروه با لیست جدید جایگزین می‌شود (انتخاب کاربر بر اساس خود کانفیگ حفظ می‌شود و اگر عوض شده باشد زنده اعمال می‌شود).
-
-## جریان از بالا به پایین و پینگ ریجن
-
-- ترتیب صفحه: لیست کانفیگ (با تیک ✓ کنار انتخاب‌شده) ← حالت اتصال ← دکمهٔ «اتصال» (فقط موتور Xray/sing-box وصل می‌شود) ← لیست ریجن‌های سایفون (در حالت مستقیم مخفی و تا اتصال موتور غیرفعال است).
-- انتخاب ریجن بعد از اتصال موتور، سایفون را با همان ریجن اجرا/تعویض می‌کند؛ تعویض وسط اجرا هم زنده ری‌استارت می‌کند.
-- پینگ هر ریجن: دکمهٔ «پینگ ریجن انتخاب‌شده» یا راست‌کلیک روی ریجن ← «پینگ این ریجن»؛ آن ریجن موقتاً وصل و با یک درخواست واقعی از تونلش اندازه‌گیری می‌شود، نتیجه (ms/ناموفق) کنار ریجن نوشته و اگر ریجن فعالی بود برگردانده می‌شود.
-
-## حذف حالت اتصال و جریان موتور ← ریجن
-
-- کمبوباکس «حالت اتصال» حذف شده؛ جریان همیشه: اتصال موتور (Xray/sing-box) ← انتخاب ریجن سایفون از لیست.
-- پورت پروکسی سیستم بر اساس وضعیت واقعی انتخاب می‌شود: سایفون روشن ← ‏`1081`، وگرنه موتور مستقیم ← ‏`18080`.
-- «پروکسی سیستم» در این اپ همان تنظیم System Proxy مک (بدون TUN/utun) است و روی macOS فعال‌سازی‌اش نیازمند تأیید ادمین است؛ حالت TUN واقعی (مثل v2rayN) نیازمند Helper روت‌دار جداست و در این اپ پیاده نشده.
-
-## ستون پینگ و تایم‌اوت
-
-- نتیجهٔ پینگ در **ستون دوم (Ping)** لیست کانفیگ و لیست ریجن نوشته می‌شود (نه چسبیده به اسم).
-- تایم‌اوت استاندارد: کانفیگ‌ TCP ‏`5000ms`، ریجن (درخواست واقعی از تونل) ‏`10000ms`.
-- رنگ نتیجه: سبز ‎<300ms‎، نارنجی ‎<1000ms‎، قرمز ‎>=1000ms‎؛ تایم‌اوت **قرمز و Bold** با متن «تایم‌اوت/Timeout» نمایش داده می‌شود، خطاهای دیگر «ناموفق/Failed».
-- کانفیگ انتخاب‌شده در لیست با تیک ✓ کنار اسمش مشخص است.
-
-## دکمهٔ واحد اتصال/قطع و پروکسی سیستم کراس‌پلتفرم
-
-- فقط یک دکمهٔ «اتصال/قطع اتصال» هست: اتصال = اجرای موتور + اعمال پروکسی سیستم روی پورت فعال؛ قطع = توقف موتور/سایفون + حذف پروکسی سیستم. با شروع سایفون (انتخاب ریجن) اگر پروکسی اعمال شده باشد پورتش خودکار به `1081` سوییچ می‌شود.
-- `SystemProxy`: macOS با `networksetup` (سرویس Wi-Fi در اولویت، نیازمند تأیید ادمین)؛ Windows با رجیستری HKCU Internet Settings + نوتیفای WinINet (بدون ادمین)؛ Linux با `gsettings` ‏(org.gnome.system.proxy، بدون روت).
-- این «پروکسی سیستم» است (مثل System Proxy در v2rayN)، نه TUN/utun؛ TUN واقعی نیازمند Helper روت‌دار جداست و پیاده نشده.
-
-## نسخه و بیلد (قانون همیشگی)
-
-- بعد از **هر تغییر**: نسخه را در `CMakeLists.txt` (`project VERSION`) یک پچ بالا ببر (مثلاً 0.2.6 ← 0.2.6) — بقیهٔ جاها (`Version.h` تولیدشده، `Info.plist` باندل، برچسب نسخه در UI و متن About) خودکار از همان منبع پر می‌شوند.
-- بعد از هر تغییر بیلد دیپلوی بگیر: `cmake --build` + ‏`macdeployqt` + مطمئن شو باینری‌های `xray`، `sing-box`، `psiphon-tunnel-core` داخل `Contents/Resources` باندل هستند + ‏`codesign`.
-- هر تغییر را کامیت کن.
-
-## پینگ قابل‌اعتماد و خودکار
-
-- پینگ کانفیگ: اول DNS lookup و انتخاب IPv4 (Happy-Eyeballs دستی) بعد TCP connect؛ موقع تعویض سوکت قبلی اول disconnect می‌شود تا هندلر اشتباه صدا نخورد. لینک‌های VMess هم برای آدرس decode می‌شوند.
-- بعد از وصل شدن تونل سایفون (`ConnectedServerRegion`)، پینگ ریجن انتخابی **خودکار** گرفته می‌شود؛ اگر نوتیس از دست برود، یک فال‌بک با تأخیر ۲۰ ثانیه‌ای هم هست. پینگ دستی ریجنِ تازه‌استارت‌شده با ۱۲ ثانیه تأخیر درخواست می‌فرستد تا تونل بالا بیاید.
-
-## پینگ واقعی (Real Delay) کانفیگ‌ها
-
-- پینگ کانفیگ به‌صورت TCP خام نیست: برای هر کانفیگ یک موتور موقت (Xray/sing-box) با همان outbound روی SOCKS تست (`18123`) بالا می‌آید و یک درخواست واقعی `https://www.gstatic.com/generate_204` از آن رد می‌شود؛ زمان کل = نتیجهٔ پینگ (مثل Real Delay در v2rayN). تایم‌اوت استاندارد `5000ms`.
-- پینگ ریجن سایفون هم درخواست واقعی از تونل سایفون است (تایم‌اوت `10000ms`).
-
-- هندلر پایان پینگ کانفیگ باید ریپلای را از پارامتر سیگنال `finished(QNetworkReply*)` بگیرد (نه `sender()` که منیجر است) و حالت تمام‌شدن سینکرانوس داخل `get()` را هم هندل کند؛ وگرنه نتیجه بی‌صدا گم می‌شود.
-
-## هدر مخفی‌سازی HTTP و روش پینگ
-
-- در تبدیل لینک‌های TCP با `headerType=http`، هدرها همیشه کامل ساخته می‌شوند (Host پیش‌فرض از پارامتر host، وگرنه SNI، وگرنه هاست سرور؛ به‌علاوهٔ User-Agent/Accept-Encoding/Connection/Pragma) مثل تمپلیت کلاینت‌های رایج.
-- پینگ کانفیگ = Real Delay (موتور موقت + `generate_204`)، نه TCP خام؛ برای همین سرورهای مرده/ناسازگار درست «ناموفق/تایم‌اوت» می‌گیرند.
-
-## رابط کاربری QML (برنچ feat/qml-ui، نسخه 0.3.0)
-
-- رابط اصلی برنامه حالا `qml/main.qml` است (Qt Quick Controls، تم تیره/روشن خودکار از پالت سیستم، چیدمان بالا به پایین: کانفیگ‌ها ← اتصال ← لیست ریجن ← وضعیت ← لاگ).
-- `MainWindow` نقش کنترلر را دارد و پنجرهٔ ویجتی‌اش مخفی می‌ماند؛ QML از طریق پروپرتی‌ها و متدهای `Q_INVOKABLE` با آن حرف می‌زند (`appController`).
-- بستن پنجرهٔ QML = رفتن به ترِی؛ خروج کامل از ترِی، پروسس‌ها را می‌بندد و پروکسی سیستم را برمی‌دارد.
+- Xray config error: `xray run -test -config <file>`
+- App runtime log: the app's own log panel (engine/Psiphon output is piped
+  there).
+- Process state: `pgrep -fl 'xray|psiphon'`
+- Generated config files: `~/Library/Application Support/Local/PsiphonOverXray/`
+- QML fails to load in the bundle ("module ... is not installed"): re-run
+  `macdeployqt` with `-qmldir=qml` (see Build section).
