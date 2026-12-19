@@ -53,6 +53,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui.setupUi(this);
     ui.verticalLayout->setStretchFactor(ui.logEdit, 3);
     ui.verticalLayout->setStretchFactor(ui.configTree, 2);
+    for (QPushButton *b : {ui.addBtn, ui.pingBtn, ui.pingAllBtn, ui.startBtn, ui.stopBtn, ui.proxyBtn, ui.unproxyBtn})
+        b->setFixedHeight(32);
     setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
 
@@ -705,12 +707,14 @@ void MainWindow::showAddSubscriptionDialog()
     dlg.setWindowTitle(trText("افزودن اشتراک", "Add subscription"));
     auto *lay = new QVBoxLayout(&dlg);
     lay->addWidget(new QLabel(trText("لینک اشتراک:", "Subscription URL:"), &dlg));
-    auto *edit = new QLineEdit(m_lastSubscriptionUrl, &dlg);
+    auto *edit = new QLineEdit(&dlg);
     edit->setPlaceholderText(QStringLiteral("https://example.com/sub/..."));
     lay->addWidget(edit);
     auto *btns = new QHBoxLayout();
     auto *addBtn = new QPushButton(trText("دریافت و افزودن", "Fetch & add"), &dlg);
+    addBtn->setFixedHeight(32);
     auto *cancelBtn = new QPushButton(trText("لغو", "Cancel"), &dlg);
+    cancelBtn->setFixedHeight(32);
     btns->addWidget(addBtn);
     btns->addWidget(cancelBtn);
     lay->addLayout(btns);
@@ -894,7 +898,9 @@ void MainWindow::showSingleConfigDialog()
     lay->addWidget(edit);
     auto *btns = new QHBoxLayout();
     auto *addBtn = new QPushButton(trText("افزودن", "Add"), &dlg);
+    addBtn->setFixedHeight(32);
     auto *cancelBtn = new QPushButton(trText("لغو", "Cancel"), &dlg);
+    cancelBtn->setFixedHeight(32);
     btns->addWidget(addBtn);
     btns->addWidget(cancelBtn);
     lay->addLayout(btns);
