@@ -73,9 +73,9 @@ codesign --force --deep -s - build/PsiphonOverXray.app
 
 ## نگاشت ریجن‌ها و پورت‌ها
 
-۲۵ ریجن پشتیبانی‌شدهٔ فعلی سایفون (از نوتیس AvailableEgressRegions)، به ترتیب کد:
+۲۵ ریجن پشتیبانی‌شدهٔ فعلی سایفون (از نوتیس AvailableEgressRegions)، با ترتیب قبلی اپ و ریجن‌های جدید در انتها:
 
-AT, AU, BE, CA, CH, CZ, DE, DK, ES, FI, FR, GB, ID, IE, IN, IT, JP, NL, NO, PL, RO, RS, SE, SG, US
+US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, ID, IE, RO, RS, SG
 
 - چون در هر لحظه فقط یک سایفون اجرا می‌شود، پورت ثابت است: SOCKS ‏`1081` و HTTP ‏`8081` برای همهٔ ریجن‌ها
 - با تغییر ریجن هنگام اجرا، سایفون خودکار با کانفیگ ریجن جدید ری‌استارت می‌شود
