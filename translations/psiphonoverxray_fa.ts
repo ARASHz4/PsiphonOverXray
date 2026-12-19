@@ -238,6 +238,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>باینری موتور تست پینگ (%1) پیدا نشد.</translation>
         </message>
         <message>
+            <source>Testing config %1 ...</source>
+            <translation>در حال تست کانفیگ %1 ...</translation>
+        </message>
+        <message>
             <source>Add subscription</source>
             <translation>افزودن اشتراک</translation>
         </message>

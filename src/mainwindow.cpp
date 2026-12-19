@@ -152,7 +152,8 @@ MainWindow::MainWindow(QWidget *parent)
     m_pingNet = new QNetworkAccessManager(this);
     m_pingNet->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
                                       kPingTestSocksPort));
-    connect(m_pingNet, &QNetworkAccessManager::finished, this, &MainWindow::onConfigPingDone);
+    connect(m_pingNet, &QNetworkAccessManager::finished, this,
+            [this](QNetworkReply *reply) { onConfigPingDone(reply); });
 
     m_net = new QNetworkAccessManager(this);
     m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
@@ -1002,25 +1003,33 @@ void MainWindow::startPingForRow(int row)
         return;
     }
 
+    appendLog(trText("در حال تست کانفیگ %1 ...", "Testing config %1 ...").arg(row + 1));
     m_pingTimer.start();
     QNetworkRequest req(QUrl(QStringLiteral("https://www.gstatic.com/generate_204")));
     req.setTransferTimeout(kConfigPingTimeoutMs);
     req.setRawHeader("User-Agent", ("PsiphonOverXray/" + QStringLiteral(APP_VERSION)).toUtf8());
     m_pingReply = m_pingNet->get(req);
+    if (m_pingReply->isFinished()) {
+        // Finished synchronously inside get() (before assignment): handle now.
+        auto *done = m_pingReply;
+        m_pingReply = nullptr;
+        onConfigPingDone(done);
+    }
 }
 
-void MainWindow::onConfigPingDone()
+void MainWindow::onConfigPingDone(QNetworkReply *reply)
 {
-    auto *reply = qobject_cast<QNetworkReply *>(sender());
-    if (!reply || reply != m_pingReply)
+    if (!reply)
         return;
+    if (m_pingReply && reply != m_pingReply)
+        return; // stale reply from a superseded test
     m_pingReply = nullptr;
     const qint64 ms = m_pingTimer.elapsed();
     const bool ok = reply->error() == QNetworkReply::NoError;
     const bool timedOut = !ok && (reply->error() == QNetworkReply::TimeoutError || ms >= kConfigPingTimeoutMs);
+    const int row = m_pingCurrentRow;
     reply->deleteLater();
     stopPingTestProcess();
-    const int row = m_pingCurrentRow;
     const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
                               : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
     markConfigPingResult(row, result, timedOut, ok, ms);

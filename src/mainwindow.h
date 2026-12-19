@@ -44,7 +44,7 @@ private slots:
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
     void onRegionPingFinished(QNetworkReply *reply);
-    void onConfigPingDone();
+    void onConfigPingDone(QNetworkReply *reply);
     void onRegionContextMenu(const QPoint &pos);
     void onConfigContextMenu(const QPoint &pos);
     void onConfigChanged();
