@@ -4,6 +4,24 @@
 
 namespace {
 
+bool runProgram(const QString &program, const QStringList &args, QString &error)
+{
+    QProcess proc;
+    proc.start(program, args);
+    if (!proc.waitForFinished(30000)) {
+        error = QStringLiteral("Timeout running ") + program;
+        return false;
+    }
+    if (proc.exitCode() == 0)
+        return true;
+    QString msg = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+    if (msg.isEmpty())
+        msg = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+    error = msg.isEmpty() ? QStringLiteral("Exit code %1").arg(proc.exitCode()) : msg;
+    return false;
+}
+
+#if defined(Q_OS_MACOS)
 QString primaryService()
 {
     QProcess proc;
@@ -28,7 +46,6 @@ QString primaryService()
 
 bool runAdminShell(const QString &shellCmd, QString &error)
 {
-#if defined(Q_OS_MACOS)
     QString escaped = shellCmd;
     escaped.replace(QLatin1Char('"'), QStringLiteral("\\\""));
     const QString script =
@@ -39,12 +56,25 @@ bool runAdminShell(const QString &shellCmd, QString &error)
         return true;
     error = QString::fromUtf8(proc.readAllStandardError());
     return false;
-#else
-    Q_UNUSED(shellCmd);
-    error = QStringLiteral("System proxy is only supported on macOS");
-    return false;
-#endif
 }
+#endif
+
+#if defined(Q_OS_WIN)
+const char *kWinInetKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings";
+
+void notifyWinInetChanged()
+{
+    const QString ps =
+        QStringLiteral("Add-Type -Namespace WinInet -Name NativeMethods -MemberDefinition "
+                       "'[DllImport(\"wininet.dll\", SetLastError=true)] public static extern bool "
+                       "InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);'; "
+                       "[WinInet.NativeMethods]::InternetSetOption([IntPtr]::Zero, 39, [IntPtr]::Zero, 0) | Out-Null; "
+                       "[WinInet.NativeMethods]::InternetSetOption([IntPtr]::Zero, 37, [IntPtr]::Zero, 0) | Out-Null");
+    QProcess::execute(QStringLiteral("powershell.exe"),
+                      {QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"),
+                       QStringLiteral("-Command"), ps});
+}
+#endif
 
 } // namespace
 
@@ -57,9 +87,46 @@ bool SystemProxy::apply(int socksPort, QString &error)
                        "/usr/sbin/networksetup -setsocksfirewallproxystate \"%1\" on")
             .arg(service, QString::number(socksPort));
     return runAdminShell(shell, error);
+#elif defined(Q_OS_WIN)
+    // Per-user proxy (HKCU) — no administrator rights required.
+    if (!runProgram(QStringLiteral("reg.exe"),
+                    {QStringLiteral("add"), QString::fromLatin1(kWinInetKey),
+                     QStringLiteral("/v"), QStringLiteral("ProxyServer"),
+                     QStringLiteral("/t"), QStringLiteral("REG_SZ"),
+                     QStringLiteral("/d"), QStringLiteral("socks=127.0.0.1:%1").arg(socksPort),
+                     QStringLiteral("/f")},
+                    error))
+        return false;
+    if (!runProgram(QStringLiteral("reg.exe"),
+                    {QStringLiteral("add"), QString::fromLatin1(kWinInetKey),
+                     QStringLiteral("/v"), QStringLiteral("ProxyEnable"),
+                     QStringLiteral("/t"), QStringLiteral("REG_DWORD"),
+                     QStringLiteral("/d"), QStringLiteral("1"),
+                     QStringLiteral("/f")},
+                    error))
+        return false;
+    notifyWinInetChanged();
+    return true;
+#elif defined(Q_OS_LINUX)
+    // GNOME system proxy (gsettings). No root required for the desktop session.
+    const QString mode = QStringLiteral("org.gnome.system.proxy.mode");
+    const QString socks = QStringLiteral("org.gnome.system.proxy.socks");
+    if (!runProgram(QStringLiteral("gsettings"),
+                    {QStringLiteral("set"), mode, QStringLiteral("manual")}, error))
+        return false;
+    if (!runProgram(QStringLiteral("gsettings"),
+                    {QStringLiteral("set"), socks, QStringLiteral("host"), QStringLiteral("127.0.0.1")}, error))
+        return false;
+    if (!runProgram(QStringLiteral("gsettings"),
+                    {QStringLiteral("set"), socks, QStringLiteral("port"), QString::number(socksPort)}, error))
+        return false;
+    runProgram(QStringLiteral("gsettings"),
+               {QStringLiteral("set"), socks, QStringLiteral("use-authentication"), QStringLiteral("false")},
+               error);
+    return true;
 #else
     Q_UNUSED(socksPort);
-    error = QStringLiteral("System proxy is only supported on macOS");
+    error = QStringLiteral("System proxy is only supported on macOS, Windows and Linux");
     return false;
 #endif
 }
@@ -71,8 +138,24 @@ bool SystemProxy::remove(QString &error)
     const QString shell =
         QStringLiteral("/usr/sbin/networksetup -setsocksfirewallproxystate \"%1\" off").arg(service);
     return runAdminShell(shell, error);
+#elif defined(Q_OS_WIN)
+    if (!runProgram(QStringLiteral("reg.exe"),
+                    {QStringLiteral("add"), QString::fromLatin1(kWinInetKey),
+                     QStringLiteral("/v"), QStringLiteral("ProxyEnable"),
+                     QStringLiteral("/t"), QStringLiteral("REG_DWORD"),
+                     QStringLiteral("/d"), QStringLiteral("0"),
+                     QStringLiteral("/f")},
+                    error))
+        return false;
+    notifyWinInetChanged();
+    return true;
+#elif defined(Q_OS_LINUX)
+    return runProgram(QStringLiteral("gsettings"),
+                      {QStringLiteral("set"), QStringLiteral("org.gnome.system.proxy.mode"),
+                       QStringLiteral("none")},
+                      error);
 #else
-    error = QStringLiteral("System proxy is only supported on macOS");
+    error = QStringLiteral("System proxy is only supported on macOS, Windows and Linux");
     return false;
 #endif
 }

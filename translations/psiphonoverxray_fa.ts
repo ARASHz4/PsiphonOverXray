@@ -68,18 +68,6 @@
             <translation>اتصال</translation>
         </message>
         <message>
-            <source>Stop</source>
-            <translation>توقف</translation>
-        </message>
-        <message>
-            <source>Apply system proxy</source>
-            <translation>اعمال پروکسی سیستم (مک)</translation>
-        </message>
-        <message>
-            <source>Remove system proxy</source>
-            <translation>حذف پروکسی سیستم</translation>
-        </message>
-        <message>
             <source>Show window</source>
             <translation>نمایش برنامه</translation>
         </message>
@@ -176,6 +164,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>on</source>
             <translation>روشن</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>قطع اتصال</translation>
         </message>
         <message>
             <source>Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3</source>
@@ -360,6 +352,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>System proxy error: %1</source>
             <translation>خطا در اعمال پروکسی سیستم: %1</translation>
+        </message>
+        <message>
+            <source>Disconnecting...</source>
+            <translation>در حال قطع اتصال...</translation>
         </message>
 </context>
 </TS>

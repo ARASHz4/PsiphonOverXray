@@ -68,7 +68,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui.setupUi(this);
     ui.verticalLayout->setStretchFactor(ui.logEdit, 3);
     ui.verticalLayout->setStretchFactor(ui.configTree, 2);
-    for (QPushButton *b : {ui.addBtn, ui.pingBtn, ui.pingAllBtn, ui.pingRegionBtn, ui.startBtn, ui.stopBtn, ui.proxyBtn, ui.unproxyBtn})
+    for (QPushButton *b : {ui.addBtn, ui.pingBtn, ui.pingAllBtn, ui.pingRegionBtn, ui.connectBtn})
         b->setFixedHeight(32);
     setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
@@ -111,10 +111,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui.regionList, &QListWidget::customContextMenuRequested, this, &MainWindow::onRegionContextMenu);
     connect(ui.pingRegionBtn, &QPushButton::clicked, this,
             [this]() { pingRegionRow(currentRegionRow()); });
-    connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
-    connect(ui.stopBtn, &QPushButton::clicked, this, &MainWindow::stopAll);
-    connect(ui.proxyBtn, &QPushButton::clicked, this, &MainWindow::applySystemProxy);
-    connect(ui.unproxyBtn, &QPushButton::clicked, this, &MainWindow::removeSystemProxy);
+    connect(ui.connectBtn, &QPushButton::clicked, this, &MainWindow::toggleConnection);
     connect(ui.langFaAction, &QAction::triggered, this, [this]() { setLanguage(AppLanguage::Fa); });
     connect(ui.langEnAction, &QAction::triggered, this, [this]() { setLanguage(AppLanguage::En); });
     connect(ui.aboutAction, &QAction::triggered, this, [this]() { showAbout(); });
@@ -504,10 +501,7 @@ void MainWindow::retranslateUi()
     ui.configTree->setHeaderLabels({trText("کانفیگ", "Config"), trText("پینگ", "Ping")});
     ui.regionList->setHeaderLabels({trText("ریجن", "Region"), trText("پینگ", "Ping")});
     ui.regionLabel->setText(trText("ریجن سایفون:", "Psiphon region:"));
-    ui.startBtn->setText(trText("اتصال", "Connect"));
-    ui.stopBtn->setText(trText("توقف", "Stop"));
-    ui.proxyBtn->setText(trText("اعمال پروکسی سیستم (مک)", "Apply system proxy"));
-    ui.unproxyBtn->setText(trText("حذف پروکسی سیستم", "Remove system proxy"));
+    ui.connectBtn->setText(trText("اتصال", "Connect"));
     if (m_showAction)
         m_showAction->setText(trText("نمایش برنامه", "Show window"));
     if (m_quitAction)
@@ -569,6 +563,8 @@ bool MainWindow::startPsiphonForRegion(int index)
     m_proc->restartPsiphon(bin, cfg, base);
     if (m_proc->psiphonRunning())
         m_activePsiphonRegion = index;
+    if (m_proxyApplied && m_appliedProxyPort != RegionCatalog::kPsiphonSocksPort)
+        applyProxy(true);
     updateStatus();
     return m_proc->psiphonRunning();
 }
@@ -709,6 +705,9 @@ void MainWindow::updateStatus()
     const QString proxyState = m_proxyApplied ? trText("فعال", "active") : trText("غیرفعال", "off");
     const QString on = trText("روشن", "on");
     const QString off = trText("خاموش", "off");
+    ui.connectBtn->setText((xrayRunning || psiphonRunning)
+                               ? trText("قطع اتصال", "Disconnect")
+                               : trText("اتصال", "Connect"));
     if (!psiphonRunning) {
         ui.statusLabel->setText(
             trText("حالت اتصال: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3",
@@ -1309,6 +1308,7 @@ void MainWindow::applyProxy(bool enable)
     const bool ok = enable ? SystemProxy::apply(currentProxyPort(), err) : SystemProxy::remove(err);
     if (ok) {
         m_proxyApplied = enable;
+        m_appliedProxyPort = enable ? currentProxyPort() : -1;
         appendLog(enable ? trText("پروکسی سیستم فعال شد (Wi-Fi → 127.0.0.1:%1)", "System proxy on (Wi-Fi → 127.0.0.1:%1)")
                                .arg(currentProxyPort())
                          : trText("پروکسی سیستم حذف شد", "System proxy removed"));
@@ -1318,12 +1318,20 @@ void MainWindow::applyProxy(bool enable)
     updateStatus();
 }
 
-void MainWindow::applySystemProxy()
+void MainWindow::toggleConnection()
 {
-    applyProxy(true);
-}
-
-void MainWindow::removeSystemProxy()
-{
-    applyProxy(false);
+    if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
+        appendLog(trText("در حال قطع اتصال...", "Disconnecting..."));
+        m_proc->stopAll();
+        m_activePsiphonRegion = -1;
+        if (m_proxyApplied)
+            applyProxy(false);
+        updatePortLabel();
+        updateStatus();
+        return;
+    }
+    startAll();
+    if (m_proc->xrayRunning())
+        applyProxy(true);
+    updateStatus();
 }

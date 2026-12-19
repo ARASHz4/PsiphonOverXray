@@ -48,8 +48,7 @@ private slots:
     void onConfigChanged();
     void startAll();
     void stopAll();
-    void applySystemProxy();
-    void removeSystemProxy();
+    void toggleConnection();
     void trayActivated(QSystemTrayIcon::ActivationReason reason);
     void quitApp();
 
@@ -126,6 +125,7 @@ private:
     QAction *m_addSingleAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
+    int m_appliedProxyPort = -1;
     bool m_trayHintShown = false;
     bool m_suppressConfigRestart = false;
     int m_pendingUpdateEntry = -1;
