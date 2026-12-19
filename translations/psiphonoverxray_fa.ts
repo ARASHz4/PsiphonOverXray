@@ -540,5 +540,21 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <source>OK</source>
             <translation>باشه</translation>
         </message>
+        <message>
+            <source>TUN mode</source>
+            <translation>حالت TUN</translation>
+        </message>
+        <message>
+            <source>All system traffic — needs admin approval once</source>
+            <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+        </message>
+        <message>
+            <source>TUN: on</source>
+            <translation>TUN: روشن</translation>
+        </message>
+        <message>
+            <source>TUN: off</source>
+            <translation>TUN: خاموش</translation>
+        </message>
 </context>
 </TS>

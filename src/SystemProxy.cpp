@@ -82,6 +82,21 @@ bool SystemProxy::apply(int socksPort, QString &error)
 {
 #if defined(Q_OS_MACOS)
     const QString service = primaryService();
+    // v2rayN-style: try networksetup directly first. On a typical admin Mac
+    // with "Require an administrator password to access system-wide
+    // preferences" off, this succeeds without any password prompt. Only
+    // fall back to an elevated shell when authorization is actually denied.
+    QString directError;
+    const bool directOk =
+        runProgram(QStringLiteral("/usr/sbin/networksetup"),
+                   {QStringLiteral("-setsocksfirewallproxy"), service, QStringLiteral("127.0.0.1"),
+                    QString::number(socksPort)},
+                   directError) &&
+        runProgram(QStringLiteral("/usr/sbin/networksetup"),
+                   {QStringLiteral("-setsocksfirewallproxystate"), service, QStringLiteral("on")},
+                   directError);
+    if (directOk)
+        return true;
     const QString shell =
         QStringLiteral("/usr/sbin/networksetup -setsocksfirewallproxy \"%1\" 127.0.0.1 %2 && "
                        "/usr/sbin/networksetup -setsocksfirewallproxystate \"%1\" on")
@@ -135,6 +150,12 @@ bool SystemProxy::remove(QString &error)
 {
 #if defined(Q_OS_MACOS)
     const QString service = primaryService();
+    // See apply(): direct networksetup first, elevated shell as fallback.
+    QString directError;
+    if (runProgram(QStringLiteral("/usr/sbin/networksetup"),
+                   {QStringLiteral("-setsocksfirewallproxystate"), service, QStringLiteral("off")},
+                   directError))
+        return true;
     const QString shell =
         QStringLiteral("/usr/sbin/networksetup -setsocksfirewallproxystate \"%1\" off").arg(service);
     return runAdminShell(shell, error);

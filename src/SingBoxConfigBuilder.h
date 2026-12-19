@@ -6,4 +6,8 @@
 class SingBoxConfigBuilder {
 public:
     static QJsonObject build(const QJsonObject &outbound, int socksPort);
+    // TUN pre-core (second sing-box): utun inbound -> selector(engine SOCKS | Psiphon SOCKS).
+    // The selector is switched at runtime via the Clash API, so toggling Psiphon
+    // never requires restarting (or re-elevating) this root process.
+    static QJsonObject buildTun(int enginePort, int psiphonPort, int apiPort);
 };

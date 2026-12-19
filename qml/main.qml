@@ -308,6 +308,50 @@ Window {
             onClicked: appController.toggleConnect()
         }
 
+        // TUN mode switch (replaces system proxy; captures all traffic)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Text {
+                text: qsTr("TUN mode")
+                color: window.textColor
+                font.pointSize: 13
+                font.bold: true
+            }
+            Text {
+                text: qsTr("All system traffic — needs admin approval once")
+                color: window.subTextColor
+                font.pointSize: 11
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+            Item {
+                id: tunSwitch
+                implicitWidth: 54
+                implicitHeight: 30
+                Layout.alignment: Qt.AlignVCenter
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 15
+                    color: appController.tunMode ? "#2563eb" : (window.darkMode ? "#374151" : "#d1d5db")
+                    Rectangle {
+                        width: 24
+                        height: 24
+                        radius: 12
+                        y: 3
+                        x: appController.tunMode ? parent.width - 27 : 3
+                        color: "white"
+                        Behavior on x { NumberAnimation { duration: 160 } }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: appController.setTunMode(!appController.tunMode)
+                }
+            }
+        }
+
         // Psiphon section
         Card {
             id: psiphonCard
@@ -451,10 +495,14 @@ Window {
             }
             StatusPill {
                 Layout.fillWidth: true
-                text: appController.proxyApplied
+                text: appController.tunMode
+                      ? (appController.running ? qsTr("TUN: on") : qsTr("TUN: off"))
+                      : (appController.proxyApplied
                       ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
-                      : qsTr("System proxy: off")
-                dotColor: appController.proxyApplied ? "#16a34a" : "#9ca3af"
+                      : qsTr("System proxy: off"))
+                dotColor: appController.tunMode
+                      ? (appController.running ? "#16a34a" : "#9ca3af")
+                      : (appController.proxyApplied ? "#16a34a" : "#9ca3af")
             }
             StatusPill {
                 Layout.fillWidth: true

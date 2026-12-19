@@ -12,6 +12,7 @@ struct AppSettingsData {
     QString regionCode;
     int modeIndex = 0; // legacy (unused since mode selector removal)
     bool usePsiphon = true;
+    bool tunMode = false;
     QString language = QStringLiteral("fa");
 };
 
@@ -25,5 +26,6 @@ public:
     void setRegion(int index, const QString &code) const;
     void setModeIndex(int index) const;
     void setUsePsiphon(bool on) const;
+    void setTunMode(bool on) const;
     void setLanguage(const QString &language) const;
 };

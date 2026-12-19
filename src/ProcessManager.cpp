@@ -5,6 +5,14 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QThread>
+#include <QTimer>
+
+#if defined(Q_OS_MACOS)
+#include <cerrno>
+#include <csignal>
+#include <unistd.h>
+#endif
 
 namespace {
 void onReadyRead(ProcessManager *self, QProcess *p)
@@ -28,11 +36,53 @@ void onReadyRead(ProcessManager *self, QProcess *p)
         }
     }
 }
+#if defined(Q_OS_MACOS)
+QString shellQuote(const QString &path)
+{
+    QString p = path;
+    p.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+    return QStringLiteral("'%1'").arg(p);
+}
+
+bool pidAlive(qint64 pid)
+{
+    if (pid <= 0)
+        return false;
+    if (::kill(static_cast<pid_t>(pid), 0) == 0)
+        return true;
+    return errno == EPERM; // exists but owned by root
+}
+
+bool runElevatedCapture(const QString &shellCmd, QString &out, QString &error)
+{
+    QString escaped = shellCmd;
+    escaped.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
+    escaped.replace(QLatin1Char('"'), QStringLiteral("\\\""));
+    const QString script =
+        QStringLiteral("do shell script \"%1\" with administrator privileges").arg(escaped);
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/bin/osascript"), {QStringLiteral("-e"), script});
+    if (!proc.waitForStarted(3000) || !proc.waitForFinished(120000)) {
+        error = QStringLiteral("Timed out waiting for administrator approval.");
+        return false;
+    }
+    out = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+    if (proc.exitCode() != 0) {
+        error = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+        if (error.isEmpty())
+            error = QStringLiteral("Elevated command failed (exit %1).").arg(proc.exitCode());
+        return false;
+    }
+    return true;
+}
+#endif
 } // namespace
 
 ProcessManager::ProcessManager(QObject *parent)
     : QObject(parent), m_xray(new QProcess(this)), m_psiphon(new QProcess(this))
 {
+    m_tunTimer = new QTimer(this);
+    connect(m_tunTimer, &QTimer::timeout, this, &ProcessManager::checkTunAlive);
     m_psiphon->setProperty("isPsiphon", true);
     for (QProcess *p : {m_xray, m_psiphon}) {
         p->setProcessChannelMode(QProcess::MergedChannels);
@@ -43,7 +93,9 @@ ProcessManager::ProcessManager(QObject *parent)
 
 bool ProcessManager::xrayRunning() const
 {
-    return m_xray->state() == QProcess::Running;
+    // The TUN pre-core counts as part of the engine: tunnel traffic flows
+    // through it, so the UI must not report "disconnected" while it is up.
+    return m_xray->state() == QProcess::Running || tunRunning();
 }
 
 bool ProcessManager::psiphonRunning() const
@@ -144,8 +196,108 @@ void ProcessManager::stopPsiphon()
     emit stateChanged();
 }
 
+bool ProcessManager::tunRunning() const
+{
+#if defined(Q_OS_MACOS)
+    if (m_tunPid <= 0)
+        return false;
+    if (::kill(static_cast<pid_t>(m_tunPid), 0) == 0)
+        return true;
+    return errno == EPERM;
+#else
+    return false;
+#endif
+}
+
+void ProcessManager::clearTun()
+{
+    m_tunPid = -1;
+    if (m_tunTimer)
+        m_tunTimer->stop();
+}
+
+void ProcessManager::checkTunAlive()
+{
+#if defined(Q_OS_MACOS)
+    if (m_tunPid > 0 && !pidAlive(m_tunPid)) {
+        clearTun();
+        emit stateChanged();
+    }
+#endif
+}
+
+void ProcessManager::adoptTunPid(qint64 pid)
+{
+#if defined(Q_OS_MACOS)
+    if (pid <= 0)
+        return;
+    m_tunPid = pid;
+    if (pidAlive(pid))
+        m_tunTimer->start(1000);
+    else
+        clearTun();
+#endif
+}
+
+bool ProcessManager::startTun(const QString &binaryPath, const QString &configPath,
+                              const QString &logPath, QString &error)
+{
+#if defined(Q_OS_MACOS)
+    if (tunRunning())
+        return true;
+    clearTun();
+
+    const QString shell = QStringLiteral("nohup %1 run -c %2 >> %3 2>&1 & echo $!")
+                              .arg(shellQuote(binaryPath), shellQuote(configPath), shellQuote(logPath));
+    QString out;
+    if (!runElevatedCapture(shell, out, error))
+        return false;
+    bool okNum = false;
+    const qint64 pid = out.split(QLatin1Char('\n')).last().trimmed().toLongLong(&okNum);
+    if (!okNum || pid <= 0) {
+        error = QStringLiteral("Could not read TUN core pid (output: %1)").arg(out);
+        return false;
+    }
+    m_tunPid = pid;
+    for (int i = 0; i < 8 && !pidAlive(pid); ++i)
+        QThread::msleep(250);
+    if (!pidAlive(pid)) {
+        clearTun();
+        error = QStringLiteral("TUN core exited immediately — see tun-core.log.");
+        return false;
+    }
+    m_tunTimer->start(1000);
+    emit stateChanged();
+    return true;
+#else
+    Q_UNUSED(binaryPath); Q_UNUSED(configPath); Q_UNUSED(logPath);
+    error = QStringLiteral("TUN mode is only supported on macOS in this build.");
+    return false;
+#endif
+}
+
+void ProcessManager::stopTun()
+{
+#if defined(Q_OS_MACOS)
+    if (m_tunPid <= 0)
+        return;
+    const qint64 pid = m_tunPid;
+    QString out, error;
+    runElevatedCapture(QStringLiteral("kill %1").arg(pid), out, error);
+    for (int i = 0; i < 8 && pidAlive(pid); ++i)
+        QThread::msleep(250);
+    if (pidAlive(pid)) {
+        runElevatedCapture(QStringLiteral("kill -9 %1").arg(pid), out, error);
+        QThread::msleep(300);
+    }
+    clearTun();
+    emit stateChanged();
+#endif
+}
+
 void ProcessManager::stopAll()
 {
+    stopTun(); // remove utun routes before the engine underneath disappears
     for (QProcess *p : {m_psiphon, m_xray}) {
         if (p->state() != QProcess::NotRunning) {
             p->terminate();

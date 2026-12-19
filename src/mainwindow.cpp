@@ -25,6 +25,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QRegularExpression>
 #include <QListWidget>
 #include <QNetworkAccessManager>
 #include <QNetworkProxy>
@@ -80,6 +81,7 @@ MainWindow::MainWindow(QWidget *parent)
     const AppSettingsData saved = m_settings.load();
     m_lang = languageFromString(saved.language);
     m_usePsiphon = saved.usePsiphon;
+    m_tunMode = saved.tunMode;
     m_lastSubscriptionUrl = saved.subscriptionUrl;
     applyLanguage();
 
@@ -205,6 +207,18 @@ MainWindow::MainWindow(QWidget *parent)
     if (wantRow >= 0 && wantRow < ui.regionList->topLevelItemCount())
         ui.regionList->setCurrentItem(ui.regionList->topLevelItem(wantRow));
     m_suppressConfigRestart = false;
+
+    // Re-adopt a TUN pre-core left running by a previous session (crash/kill),
+    // so it can be stopped cleanly instead of holding the utun interface.
+    {
+        QFile pidFile(supportDir() + QStringLiteral("/tun.pid"));
+        if (pidFile.open(QIODevice::ReadOnly)) {
+            bool okNum = false;
+            const qint64 pid = QString::fromUtf8(pidFile.readAll()).trimmed().toLongLong(&okNum);
+            if (okNum && pid > 0)
+                m_proc->adoptTunPid(pid);
+        }
+    }
 
     retranslateUi();
     onRegionChanged(currentRegionRow());
@@ -480,6 +494,7 @@ void MainWindow::saveAllSettings()
     d.regionIndex = currentRegionRow();
     d.regionCode = RegionCatalog::codeAt(currentRegionRow());
     d.modeIndex = 0;
+    d.tunMode = m_tunMode;
     d.language = languageToString(m_lang);
     m_settings.save(d);
     persistLibrary();
@@ -599,6 +614,7 @@ bool MainWindow::startPsiphonForRegion(int index)
     m_proc->restartPsiphon(bin, cfg, base);
     if (m_proc->psiphonRunning()) {
         m_activePsiphonRegion = index;
+        applyTunSelector(); // TUN traffic now exits via Psiphon (same SOCKS port, no restart)
         QTimer::singleShot(20000, this, [this, index]() {
             if (m_usePsiphon && m_proc->psiphonRunning() && m_activePsiphonRegion == index &&
                 !m_regionPingInProgress && m_autoPingedRegion != index) {
@@ -761,6 +777,7 @@ void MainWindow::onPsiphonSwitchChanged(bool on)
         m_proc->stopPsiphon();
         m_activePsiphonRegion = -1;
         m_autoPingedRegion = -1;
+        applyTunSelector(); // TUN traffic back to the engine directly
         if (m_proxyApplied)
             applyProxy(true);
         appendLog(trText("سایفون خاموش شد — خروجی مستقیم موتور.", "Psiphon off — direct engine output."));
@@ -1001,6 +1018,8 @@ void MainWindow::startPingForRow(int row)
         return;
     }
 
+    if (m_tunMode)
+        injectTunBind(outbound, engine);
     const bool sing = engine == CoreEngine::SingBox;
     const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, kPingTestSocksPort)
                                  : XrayConfigBuilder::build(outbound, kPingTestSocksPort);
@@ -1417,6 +1436,56 @@ void MainWindow::onConfigChanged()
     updateStatus();
 }
 
+QString MainWindow::defaultInterfaceName() const
+{
+#if defined(Q_OS_MACOS)
+    // Prefer the Wi-Fi device (e.g. en0): binding the engine outbound to the
+    // physical interface keeps its own traffic out of the TUN utun (loop
+    // protection, same idea as v2rayN's TUN protect).
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/sbin/networksetup"), {QStringLiteral("-listallhardwareports")});
+    if (proc.waitForFinished(3000)) {
+        const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
+        QString currentPort;
+        for (const QString &line : lines) {
+            const QString t = line.trimmed();
+            if (t.startsWith(QStringLiteral("Hardware Port:")))
+                currentPort = t.mid(QStringLiteral("Hardware Port:").size()).trimmed();
+            else if (currentPort == QStringLiteral("Wi-Fi") && t.startsWith(QStringLiteral("Device:"))) {
+                const QString dev = t.mid(QStringLiteral("Device:").size()).trimmed();
+                if (!dev.isEmpty())
+                    return dev;
+            }
+        }
+    }
+    QProcess route;
+    route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
+    if (route.waitForFinished(3000)) {
+        const QRegularExpression re(QStringLiteral("interface:\\s*(\\S+)"));
+        const auto m = re.match(QString::fromUtf8(route.readAllStandardOutput()));
+        if (m.hasMatch())
+            return m.captured(1);
+    }
+#endif
+    return QString();
+}
+
+void MainWindow::injectTunBind(QJsonObject &outbound, CoreEngine engine) const
+{
+    const QString iface = defaultInterfaceName();
+    if (iface.isEmpty())
+        return;
+    if (engine == CoreEngine::SingBox) {
+        outbound.insert(QStringLiteral("bind_interface"), iface);
+    } else {
+        QJsonObject ss = outbound.value(QStringLiteral("streamSettings")).toObject();
+        QJsonObject sockopt = ss.value(QStringLiteral("sockopt")).toObject();
+        sockopt.insert(QStringLiteral("interface"), iface);
+        ss.insert(QStringLiteral("sockopt"), sockopt);
+        outbound.insert(QStringLiteral("streamSettings"), ss);
+    }
+}
+
 bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
 {
     const int idx = selectedFlatIndex();
@@ -1438,6 +1507,8 @@ bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
         QMessageBox::critical(this, trText("خطا", "Error"), err);
         return false;
     }
+    if (m_tunMode)
+        injectTunBind(outbound, engine);
 
     const bool sing = engine == CoreEngine::SingBox;
     const QString path = supportDir() + (sing ? QStringLiteral("/singbox-config.json")
@@ -1473,6 +1544,92 @@ bool MainWindow::writePsiphonConfigFile(int regionIndex, const QString &path)
     return true;
 }
 
+bool MainWindow::startTunPreCore()
+{
+    if (!m_tunMode)
+        return true;
+    if (m_proc->tunRunning())
+        return true;
+    const QString bin = m_proc->findBinary(QStringLiteral("sing-box"));
+    if (bin.isEmpty()) {
+        appendLog(trText("باینری sing-box برای TUN پیدا نشد.", "sing-box binary not found for TUN."));
+        return false;
+    }
+    const QString cfgPath = supportDir() + QStringLiteral("/tun-pre-config.json");
+    const QJsonObject cfg = SingBoxConfigBuilder::buildTun(RegionCatalog::kXraySocksPort,
+                                                           RegionCatalog::kPsiphonSocksPort,
+                                                           RegionCatalog::kTunApiPort);
+    QFile f(cfgPath);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        appendLog(trText("نوشتن کانفیگ TUN ممکن نیست.", "Cannot write TUN config."));
+        return false;
+    }
+    f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+    f.close();
+
+    appendLog(trText("شروع هستهٔ TUN — تأیید مدیر سیستم لازم است...", "Starting TUN core — administrator approval required..."));
+    QString err;
+    if (!m_proc->startTun(bin, cfgPath, supportDir() + QStringLiteral("/tun-core.log"), err)) {
+        appendLog(trText("شروع TUN ناموفق بود: %1", "TUN failed to start: %1").arg(err));
+        return false;
+    }
+    QFile pidFile(supportDir() + QStringLiteral("/tun.pid"));
+    if (pidFile.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        pidFile.write(QByteArray::number(m_proc->tunPid()));
+    appendLog(trText("حالت TUN روشن شد — کل ترافیک سیستم تونل می‌شود.", "TUN mode on — all system traffic is tunnelled."));
+    applyTunSelector();
+    return true;
+}
+
+void MainWindow::applyTunSelector()
+{
+    if (!m_proc->tunRunning())
+        return;
+    const QByteArray name = (m_usePsiphon && m_proc->psiphonRunning())
+                                ? QByteArrayLiteral("psiphon")
+                                : QByteArrayLiteral("engine");
+    auto send = [this, name]() {
+        auto *nam = new QNetworkAccessManager(this);
+        QNetworkRequest req(QUrl(QStringLiteral("http://127.0.0.1:%1/proxies/proxy")
+                                    .arg(RegionCatalog::kTunApiPort)));
+        req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+        QJsonObject body;
+        body.insert(QStringLiteral("name"), QString::fromLatin1(name));
+        auto *reply = nam->put(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
+        connect(reply, &QNetworkReply::finished, nam, [nam, reply]() {
+            reply->deleteLater();
+            nam->deleteLater();
+        });
+    };
+    send();
+    QTimer::singleShot(1500, this, send);
+}
+
+void MainWindow::setTunMode(bool on)
+{
+    if (m_tunMode == on)
+        return;
+    m_tunMode = on;
+    m_settings.setTunMode(on);
+    if (on) {
+        appendLog(trText("حالت TUN روشن شد.", "TUN mode on."));
+        if (m_proxyApplied)
+            applyProxy(false);
+        if (m_proc->xrayRunning() && !m_proc->tunRunning())
+            startTunPreCore();
+    } else {
+        appendLog(trText("حالت TUN خاموش شد — بازگشت به پروکسی سیستم.", "TUN mode off — back to system proxy."));
+        if (m_proc->tunRunning()) {
+            m_proc->stopTun();
+            QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
+        }
+        if (m_proc->xrayRunning() && !m_proxyApplied)
+            applyProxy(true);
+    }
+    updateStatus();
+    emit uiStateChanged();
+}
+
 void MainWindow::startAll()
 {
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
@@ -1496,6 +1653,13 @@ void MainWindow::startAll()
                   .arg(coreBinName, QString::number(RegionCatalog::kXraySocksPort)));
     if (!m_proc->startEngine(coreBin, coreArgs)) {
         QMessageBox::critical(this, trText("خطا", "Error"), trText("موتور شروع نشد", "Engine failed to start"));
+        return;
+    }
+
+    if (m_tunMode && !startTunPreCore()) {
+        appendLog(trText("بدون TUN اتصال کامل نمی‌شود؛ موتور متوقف شد.", "Connection aborted without TUN; engine stopped."));
+        m_proc->stopAll();
+        updateStatus();
         return;
     }
 
@@ -1538,8 +1702,12 @@ void MainWindow::toggleConnection()
         return;
     }
     startAll();
-    if (m_proc->xrayRunning())
+    if (m_tunMode) {
+        if (m_proxyApplied)
+            applyProxy(false); // TUN replaces the system proxy; never both
+    } else if (m_proc->xrayRunning()) {
         applyProxy(true);
+    }
     updateStatus();
 }
 

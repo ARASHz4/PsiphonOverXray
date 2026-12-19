@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.4** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.5** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -221,6 +221,29 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - `SystemProxy` implementations: macOS via `networksetup` (admin approval),
   Windows via HKCU Internet Settings registry + WinINet notify (no admin),
   Linux via `gsettings org.gnome.system.proxy` (no root).
+
+## TUN mode and password-less system proxy (since 0.3.5)
+
+- **macOS system proxy tries direct `networksetup` first** (v2rayN-style):
+  on an admin account with system-wide-preferences sharing enabled this
+  needs no password prompt. Only on authorization failure does it fall back
+  to the elevated `osascript` shell.
+- **TUN mode** (persisted `tunMode`, QML switch under Connect) replaces the
+  system proxy: all traffic enters a `utun100` interface owned by a second,
+  elevated sing-box "pre-core" (`tun-pre-config.json`), which forwards to a
+  selector outbound — `engine` (main engine SOCKS 18080) or `psiphon`
+  (SOCKS 1081) — switched at runtime via its Clash API on `19090`
+  (`RegionCatalog::kTunApiPort`), so Psiphon toggles never restart it.
+  The main engine stays unprivileged and works for every protocol.
+- Anti-loop: in TUN mode the main outbound gets `bind_interface` (sing-box)
+  or `streamSettings.sockopt.interface` (Xray) set to the Wi-Fi device, so
+  the engine's own egress bypasses the utun. The pre-core's loopback
+  outbounds are never captured by the utun routes.
+- The pre-core is launched detached via `osascript ... with administrator
+  privileges` (one approval per TUN connect), tracked by pid
+  (`tun.pid` in the support dir, re-adopted on startup), output appended to
+  `tun-core.log`. macOS only for now; the system proxy is never applied
+  while TUN mode is on.
 
 ## Psiphon configuration
 

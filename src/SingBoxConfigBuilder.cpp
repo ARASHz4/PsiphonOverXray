@@ -29,3 +29,61 @@ QJsonObject SingBoxConfigBuilder::build(const QJsonObject &outbound, int socksPo
     cfg.insert(QStringLiteral("route"), route);
     return cfg;
 }
+
+QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int apiPort)
+{
+    QJsonObject tun;
+    tun.insert(QStringLiteral("type"), QStringLiteral("tun"));
+    tun.insert(QStringLiteral("tag"), QStringLiteral("tun-in"));
+    tun.insert(QStringLiteral("interface_name"), QStringLiteral("utun100"));
+    tun.insert(QStringLiteral("address"),
+               QJsonArray{QStringLiteral("172.19.0.1/30"), QStringLiteral("fdfe:dcba:9876::1/126")});
+    tun.insert(QStringLiteral("mtu"), 9000);
+    tun.insert(QStringLiteral("auto_route"), true);
+    tun.insert(QStringLiteral("strict_route"), false);
+    tun.insert(QStringLiteral("stack"), QStringLiteral("system"));
+
+    auto socksOutbound = [](const QString &tag, int port) {
+        QJsonObject ob;
+        ob.insert(QStringLiteral("type"), QStringLiteral("socks"));
+        ob.insert(QStringLiteral("tag"), tag);
+        ob.insert(QStringLiteral("server"), QStringLiteral("127.0.0.1"));
+        ob.insert(QStringLiteral("server_port"), port);
+        return ob;
+    };
+    QJsonObject selector;
+    selector.insert(QStringLiteral("type"), QStringLiteral("selector"));
+    selector.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
+    selector.insert(QStringLiteral("outbounds"), QJsonArray{QStringLiteral("engine"), QStringLiteral("psiphon")});
+    selector.insert(QStringLiteral("default"), QStringLiteral("engine"));
+
+    QJsonObject direct;
+    direct.insert(QStringLiteral("type"), QStringLiteral("direct"));
+    direct.insert(QStringLiteral("tag"), QStringLiteral("direct"));
+
+    QJsonObject privateRule;
+    privateRule.insert(QStringLiteral("ip_is_private"), true);
+    privateRule.insert(QStringLiteral("outbound"), QStringLiteral("direct"));
+
+    QJsonObject route;
+    route.insert(QStringLiteral("rules"), QJsonArray{privateRule});
+    route.insert(QStringLiteral("final"), QStringLiteral("proxy"));
+    route.insert(QStringLiteral("auto_detect_interface"), true);
+
+    QJsonObject clashApi;
+    clashApi.insert(QStringLiteral("external_controller"), QStringLiteral("127.0.0.1:%1").arg(apiPort));
+    QJsonObject experimental;
+    experimental.insert(QStringLiteral("clash_api"), clashApi);
+
+    QJsonObject cfg;
+    QJsonObject log;
+    log.insert(QStringLiteral("level"), QStringLiteral("warn"));
+    cfg.insert(QStringLiteral("log"), log);
+    cfg.insert(QStringLiteral("experimental"), experimental);
+    cfg.insert(QStringLiteral("inbounds"), QJsonArray{tun});
+    cfg.insert(QStringLiteral("outbounds"),
+               QJsonArray{socksOutbound(QStringLiteral("engine"), enginePort),
+                          socksOutbound(QStringLiteral("psiphon"), psiphonPort), selector, direct});
+    cfg.insert(QStringLiteral("route"), route);
+    return cfg;
+}
