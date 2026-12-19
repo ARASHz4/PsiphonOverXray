@@ -325,7 +325,8 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addLayout(modeRow);
 
     auto *row = new QHBoxLayout();
-    row->addWidget(new QLabel(QStringLiteral("ریجن سایفون:"), central));
+    m_regionLabel = new QLabel(QStringLiteral("ریجن سایفون:"), central);
+    row->addWidget(m_regionLabel);
     m_regionCombo = new QComboBox(central);
     for (int i = 0; i < kRegionCount; ++i) {
         m_regionCombo->addItem(QStringLiteral("%1 %2").arg(QString::fromUtf8(kRegions[i].flag), QString::fromLatin1(kRegions[i].code)));
@@ -536,6 +537,10 @@ void MainWindow::onModeChanged(int index)
         settings.setValue(QStringLiteral("modeIndex"), index);
         settings.sync();
     }
+    const bool direct = directMode();
+    if (m_regionLabel)
+        m_regionLabel->setVisible(!direct);
+    m_regionCombo->setVisible(!direct);
     onRegionChanged(m_regionCombo->currentIndex());
     updateStatus();
 }

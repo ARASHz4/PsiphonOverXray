@@ -59,6 +59,7 @@ private:
     QComboBox *m_configCombo = nullptr;
     QComboBox *m_modeCombo = nullptr;
     QComboBox *m_regionCombo = nullptr;
+    QLabel *m_regionLabel = nullptr;
     QLabel *m_portLabel = nullptr;
     QLabel *m_statusLabel = nullptr;
     QPlainTextEdit *m_logEdit = nullptr;
