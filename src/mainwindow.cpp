@@ -18,6 +18,7 @@
 #include <QNetworkRequest>
 #include <QSettings>
 #include <QPlainTextEdit>
+#include <QRegularExpression>
 #include <QMenu>
 #include <QPainter>
 #include <QPixmap>
@@ -395,7 +396,14 @@ MainWindow::MainWindow(QWidget *parent)
     for (QProcess *p : {m_xray, m_psiphon}) {
         p->setProcessChannelMode(QProcess::MergedChannels);
         connect(p, &QProcess::readyReadStandardOutput, this, [this, p]() {
-            appendLog(QString::fromUtf8(p->readAllStandardOutput()).trimmed());
+            const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
+            appendLog(out);
+            if (p == m_psiphon) {
+                const QRegularExpression re(QStringLiteral("\"serverRegion\"\\s*:\\s*\"([A-Z]+)\""));
+                const auto match = re.match(out);
+                if (match.hasMatch())
+                    appendLog(QStringLiteral("✅ اتصال سایفون برقرار شد — ریجن خروجی: %1").arg(match.captured(1)));
+            }
         });
         connect(p, &QProcess::stateChanged, this, [this](QProcess::ProcessState) { updateStatus(); });
     }
@@ -565,8 +573,10 @@ void MainWindow::onRegionChanged(int index)
         const QString code = QString::fromLatin1(kRegions[index].code);
         appendLog(QStringLiteral("تغییر ریجن سایفون به %1 — راه‌اندازی مجدد سایفون...").arg(code));
         m_psiphon->terminate();
-        if (!m_psiphon->waitForFinished(3000))
+        if (!m_psiphon->waitForFinished(3000)) {
             m_psiphon->kill();
+            m_psiphon->waitForFinished(3000);
+        }
         const QString bin = findBinary(QStringLiteral("psiphon-tunnel-core"));
         if (bin.isEmpty()) {
             appendLog(QStringLiteral("باینری سایفون پیدا نشد."));
