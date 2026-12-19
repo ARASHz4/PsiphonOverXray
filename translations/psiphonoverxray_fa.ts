@@ -210,6 +210,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>لطفاً یک لینک اشتراک معتبر وارد کنید.</translation>
         </message>
         <message>
+            <source>Update subscription</source>
+            <translation>به‌روزرسانی اشتراک</translation>
+        </message>
+        <message>
             <source>Ping all in this subscription</source>
             <translation>پینگ همهٔ این اشتراک</translation>
         </message>
@@ -256,6 +260,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <message>
             <source>Single config added.</source>
             <translation>کانفیگ تکی اضافه شد.</translation>
+        </message>
+        <message>
+            <source>Subscription updated: %1 configs.</source>
+            <translation>اشتراک به‌روزرسانی شد: %1 کانفیگ.</translation>
         </message>
         <message>
             <source>%1 configs received from subscription and saved.</source>

@@ -741,10 +741,14 @@ void MainWindow::onConfigContextMenu(const QPoint &pos)
     const bool isGroup = item->parent() == nullptr && m_entries.at(topIdx).isSubscription;
     QMenu menu(this);
     if (isGroup) {
+        auto *updateAct = menu.addAction(trText("به‌روزرسانی اشتراک", "Update subscription"));
         auto *pingAct = menu.addAction(trText("پینگ همهٔ این اشتراک", "Ping all in this subscription"));
         auto *delAct = menu.addAction(trText("حذف اشتراک", "Delete subscription"));
         auto *chosen = menu.exec(ui.configTree->viewport()->mapToGlobal(pos));
-        if (chosen == pingAct) {
+        if (chosen == updateAct) {
+            m_pendingUpdateEntry = topIdx;
+            startSubscriptionFetch(m_entries.at(topIdx).url);
+        } else if (chosen == pingAct) {
             int first = 0;
             for (int i = 0; i < topIdx; ++i)
                 first += m_entries.at(i).isSubscription ? m_entries.at(i).links.size() : 1;
@@ -945,24 +949,45 @@ void MainWindow::onLinksReady(const QStringList &links)
 {
     m_addBtn->setEnabled(true);
     const int prevFlat = selectedFlatIndex();
-    LibraryEntry e;
-    e.isSubscription = true;
-    e.url = m_pendingSubUrl;
-    e.links = links;
-    m_entries.append(e);
+    const QString prevPayload = (prevFlat >= 0 && prevFlat < m_links.size()) ? m_links.at(prevFlat) : QString();
+    const bool isUpdate = m_pendingUpdateEntry >= 0 && m_pendingUpdateEntry < m_entries.size();
+    if (isUpdate) {
+        m_entries[m_pendingUpdateEntry].links = links;
+    } else {
+        LibraryEntry e;
+        e.isSubscription = true;
+        e.url = m_pendingSubUrl;
+        e.links = links;
+        m_entries.append(e);
+    }
+    m_pendingUpdateEntry = -1;
     m_pendingSubUrl.clear();
 
     m_suppressConfigRestart = true;
-    rebuildTree(prevFlat >= 0 ? prevFlat : 0);
+    rebuildTree(-1);
+    int target = prevPayload.isEmpty() ? -1 : m_links.indexOf(prevPayload);
+    const bool contentChanged = !prevPayload.isEmpty() && target < 0;
+    if (target < 0 && !m_links.isEmpty())
+        target = qMin(qMax(prevFlat, 0), m_links.size() - 1);
+    if (target >= 0 && target < m_flatItems.size())
+        ui.configTree->setCurrentItem(m_flatItems.at(target));
     m_suppressConfigRestart = false;
     saveAllSettings();
-    appendLog(trText("%1 کانفیگ از اشتراک دریافت و ذخیره شد.", "%1 configs received from subscription and saved.").arg(links.size()));
+
+    if (isUpdate)
+        appendLog(trText("اشتراک به‌روزرسانی شد: %1 کانفیگ.", "Subscription updated: %1 configs.").arg(links.size()));
+    else
+        appendLog(trText("%1 کانفیگ از اشتراک دریافت و ذخیره شد.", "%1 configs received from subscription and saved.").arg(links.size()));
+
+    if (contentChanged && (m_proc->xrayRunning() || m_proc->psiphonRunning()))
+        onConfigChanged();
 }
 
 void MainWindow::onFetchFailed(const QString &message)
 {
     m_addBtn->setEnabled(true);
     m_pendingSubUrl.clear();
+    m_pendingUpdateEntry = -1;
     QMessageBox::critical(this, trText("خطا", "Error"), message);
     appendLog(trText("خطا در دریافت اشتراک: %1", "Subscription fetch failed: %1").arg(message));
 }

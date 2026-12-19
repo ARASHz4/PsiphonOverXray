@@ -122,6 +122,7 @@ private:
     bool m_proxyApplied = false;
     bool m_trayHintShown = false;
     bool m_suppressConfigRestart = false;
+    int m_pendingUpdateEntry = -1;
 
     QTcpSocket *m_pingSocket = nullptr;
     QElapsedTimer m_pingTimer;
