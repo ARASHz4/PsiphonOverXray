@@ -33,6 +33,7 @@ protected:
 private slots:
     void onRegionChanged(int index);
     void onModeChanged(int index);
+    void onConfigChanged(int index);
     void fetchSubscription();
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
@@ -84,5 +85,6 @@ private:
     QAction *m_quitAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
+    bool m_suppressConfigRestart = false;
     bool m_trayHintShown = false;
 };

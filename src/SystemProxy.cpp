@@ -12,13 +12,18 @@ QString primaryService()
     if (!proc.waitForFinished(10000))
         return QStringLiteral("Wi-Fi");
     const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
+    QStringList enabled;
     for (int i = 1; i < lines.size(); ++i) {
         QString s = lines.at(i).trimmed();
         if (s.isEmpty() || s.startsWith(QLatin1Char('*')))
             continue; // skip header and disabled services
-        return s;
+        enabled.append(s);
     }
-    return QStringLiteral("Wi-Fi");
+    // Prefer Wi-Fi (the service actually in use); the first listed service
+    // is often an unused Thunderbolt/Ethernet bridge.
+    if (enabled.contains(QStringLiteral("Wi-Fi")))
+        return QStringLiteral("Wi-Fi");
+    return enabled.isEmpty() ? QStringLiteral("Wi-Fi") : enabled.first();
 }
 
 bool runAdminShell(const QString &shellCmd, QString &error)

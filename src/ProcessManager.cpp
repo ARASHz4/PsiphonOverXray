@@ -90,6 +90,18 @@ void ProcessManager::restartPsiphon(const QString &binaryPath, const QString &co
     startPsiphon(binaryPath, configPath, workDir);
 }
 
+void ProcessManager::restartXray(const QString &binaryPath, const QString &configPath)
+{
+    if (m_xray->state() == QProcess::Running) {
+        m_xray->terminate();
+        if (!m_xray->waitForFinished(3000)) {
+            m_xray->kill();
+            m_xray->waitForFinished(3000);
+        }
+    }
+    startXray(binaryPath, configPath);
+}
+
 void ProcessManager::stopAll()
 {
     for (QProcess *p : {m_psiphon, m_xray}) {

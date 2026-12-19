@@ -59,8 +59,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui.fetchBtn, &QPushButton::clicked, this, &MainWindow::fetchSubscription);
     connect(ui.subUrlEdit, &QLineEdit::textChanged, this,
             [this](const QString &t) { m_settings.setSubscriptionUrl(t); });
-    connect(ui.configCombo, &QComboBox::currentIndexChanged, this,
-            [this](int idx) { m_settings.setSelectedConfigIndex(idx); });
+    connect(ui.configCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onConfigChanged);
     connect(ui.regionCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onRegionChanged);
     connect(ui.modeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onModeChanged);
     connect(ui.startBtn, &QPushButton::clicked, this, &MainWindow::startAll);
@@ -99,7 +98,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(timer, &QTimer::timeout, this, [this]() { updateStatus(); });
     timer->start(1000);
 
-    // Apply persisted state
+    // Apply persisted state (programmatic combo changes must not restart processes)
+    m_suppressConfigRestart = true;
     if (!saved.subscriptionUrl.isEmpty())
         ui.subUrlEdit->setText(saved.subscriptionUrl);
     m_links = saved.configLinks;
@@ -116,6 +116,7 @@ MainWindow::MainWindow(QWidget *parent)
     else if (saved.regionIndex >= 0 && saved.regionIndex < ui.regionCombo->count())
         ui.regionCombo->setCurrentIndex(saved.regionIndex);
 
+    m_suppressConfigRestart = false;
     retranslateUi();
     onModeChanged(ui.modeCombo->currentIndex());
     if (!m_links.isEmpty())
@@ -406,6 +407,43 @@ void MainWindow::appendLog(const QString &text)
         ui.logEdit->appendPlainText(text);
 }
 
+void MainWindow::onConfigChanged(int index)
+{
+    m_settings.setSelectedConfigIndex(index);
+    if (m_suppressConfigRestart || index < 0)
+        return;
+    if (!m_proc->xrayRunning() && !m_proc->psiphonRunning())
+        return;
+
+    appendLog(trText("تغییر کانفیگ Xray — در حال اعمال کانفیگ جدید...", "Xray config changed — applying new config..."));
+    if (!writeXrayConfig()) {
+        appendLog(trText("اعمال کانفیگ جدید ناموفق بود.", "Failed to apply the new config."));
+        return;
+    }
+    const QString xrayBin = m_proc->findBinary(QStringLiteral("xray"));
+    if (xrayBin.isEmpty()) {
+        appendLog(trText("باینری Xray پیدا نشد.", "Xray binary not found."));
+        return;
+    }
+    const QString cfgPath = supportDir() + QStringLiteral("/xray-config.json");
+    m_proc->restartXray(xrayBin, cfgPath);
+    appendLog(trText("Xray با کانفیگ جدید راه‌اندازی مجدد شد.", "Xray restarted with the new config."));
+
+    // Re-establish Psiphon tunnels through the new outbound as well.
+    if (!directMode() && m_proc->psiphonRunning()) {
+        const int ridx = ui.regionCombo->currentIndex();
+        const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
+        if (!psiphonBin.isEmpty()) {
+            const QString base = regionDir(ridx);
+            QDir().mkpath(base);
+            const QString pcfg = base + QStringLiteral("/psiphon.config");
+            if (writePsiphonConfigFile(ridx, pcfg))
+                m_proc->restartPsiphon(psiphonBin, pcfg, base);
+        }
+    }
+    updateStatus();
+}
+
 void MainWindow::fetchSubscription()
 {
     const QString text = ui.subUrlEdit->text().trimmed();
@@ -425,11 +463,13 @@ void MainWindow::onLinksReady(const QStringList &links)
 {
     ui.fetchBtn->setEnabled(true);
     m_links = links;
+    m_suppressConfigRestart = true;
     ui.configCombo->clear();
     for (const QString &link : m_links)
         ui.configCombo->addItem(displayNameForLink(link));
     if (!m_links.isEmpty())
         ui.configCombo->setCurrentIndex(0);
+    m_suppressConfigRestart = false;
     saveAllSettings();
     appendLog(trText("%1 کانفیگ از اشتراک دریافت و ذخیره شد.", "%1 configs received from subscription and saved.").arg(m_links.size()));
 }

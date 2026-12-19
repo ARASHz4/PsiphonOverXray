@@ -19,6 +19,7 @@ public:
     bool startXray(const QString &binaryPath, const QString &configPath);
     bool startPsiphon(const QString &binaryPath, const QString &configPath, const QString &workDir);
     void restartPsiphon(const QString &binaryPath, const QString &configPath, const QString &workDir);
+    void restartXray(const QString &binaryPath, const QString &configPath);
     void stopAll();
 
 signals:
