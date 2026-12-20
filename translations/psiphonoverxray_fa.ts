@@ -604,5 +604,9 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <source>‹ Back</source>
             <translation>‹ بازگشت</translation>
         </message>
+        <message>
+            <source>Clear</source>
+            <translation>پاک کردن</translation>
+        </message>
 </context>
 </TS>

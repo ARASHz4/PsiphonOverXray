@@ -903,6 +903,14 @@ void MainWindow::appendLog(const QString &text)
         ui.logEdit->appendPlainText(text);
 }
 
+void MainWindow::clearLog()
+{
+    m_logText.clear();
+    emit logChanged();
+    if (ui.logEdit)
+        ui.logEdit->clear();
+}
+
 bool MainWindow::entryHostPort(const QString &payload, QString &host, int &port) const
 {
     const QString t = payload.trimmed();

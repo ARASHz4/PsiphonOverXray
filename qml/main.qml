@@ -8,8 +8,8 @@ Window {
     visible: false
     width: 980
     height: 760
-    minimumWidth: 760
-    minimumHeight: 600
+    minimumWidth: 640
+    minimumHeight: 480
     title: "PsiphonOverXray"
     color: bgColor
 
@@ -113,9 +113,21 @@ Window {
         }
     }
 
-    ColumnLayout {
+    Flickable {
+        id: mainFlick
         anchors.fill: parent
+        clip: true
+        contentWidth: width
+        contentHeight: mainColumn.height + 36
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+    ColumnLayout {
+        id: mainColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: 18
+        height: Math.max(implicitHeight, mainFlick.height - 36)
         spacing: 14
 
         // Header
@@ -161,7 +173,8 @@ Window {
         // Configs card
         Card {
             Layout.fillWidth: true
-            Layout.preferredHeight: 235
+            Layout.minimumHeight: 235
+            Layout.fillHeight: true
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
@@ -405,6 +418,50 @@ Window {
             }
         }
 
+        // Log entry point: opens the separate Log page further below.
+        PButton {
+            Layout.fillWidth: true
+            implicitHeight: 40
+            text: qsTr("Log")
+            onClicked: logPage.visible = true
+        }
+
+    }
+    }
+
+    // Log page: separate full-window page (opened from the Log button).
+    Item {
+        id: logPage
+        anchors.fill: parent
+        visible: false
+        z: 20
+        Rectangle {
+            anchors.fill: parent
+            color: window.bgColor
+        }
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 14
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                PButton {
+                    text: qsTr("‹ Back")
+                    onClicked: logPage.visible = false
+                }
+                Text {
+                    text: qsTr("Log")
+                    color: window.textColor
+                    font.pointSize: 18
+                    font.bold: true
+                }
+                Item { Layout.fillWidth: true }
+                PButton {
+                    text: qsTr("Clear")
+                    onClicked: appController.clearLog()
+                }
+            }
         // Log
         Card {
             Layout.fillWidth: true
@@ -419,10 +476,15 @@ Window {
                     font.pointSize: 14
                     font.bold: true
                 }
-                TextArea {
-                    id: logArea
+                ScrollView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    clip: true
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 12 }
+
+                TextArea {
+                    id: logArea
+                    width: parent.width
                     readOnly: true
                     text: appController.logText
                     color: window.textColor
@@ -434,7 +496,9 @@ Window {
                     }
                     onTextChanged: cursorPosition = length
                 }
+                }
             }
+        }
         }
     }
 
