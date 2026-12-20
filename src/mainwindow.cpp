@@ -1547,6 +1547,10 @@ void MainWindow::onConfigChanged()
     const int index = selectedFlatIndex();
     m_settings.setSelectedConfigIndex(index);
     refreshConfigLabels();
+    // Notify QML immediately: returning before updateStatus() left the
+    // selection highlight stale until the 1s poll (the key includes the
+    // selected index, so this emits exactly when the selection changed).
+    updateStatus();
     if (m_suppressConfigRestart || index < 0)
         return;
     if (!m_proc->xrayRunning() && !m_proc->psiphonRunning())

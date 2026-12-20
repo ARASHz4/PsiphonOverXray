@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.35** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.36** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -196,7 +196,9 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   It is validated, added to the library and persisted. For full JSON, the
   first non-direct outbound is taken.
 - Changing the selected config while connected restarts the engine (and
-  Psiphon, when on) live.
+  Psiphon, when on) live. `onConfigChanged` must call `updateStatus()`
+  before its early returns — otherwise the QML highlight only refreshes
+  on the 1s poll and selection feels laggy/dead.
 - Protocols via Xray: VLESS, VMess, Trojan, Shadowsocks, HTTP, SOCKS.
   Protocols via sing-box (`resources/sing-box` + `SingBoxConfigBuilder`):
   Hysteria2, TUIC, AnyTLS. Both engines listen on SOCKS `18080`.

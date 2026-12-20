@@ -291,7 +291,8 @@ Window {
                         height: model.isGroup ? 30 : 40
                         radius: 9
                         color: model.isGroup ? "transparent"
-                             : (model.selected ? (window.darkMode ? "#1e3a5f" : "#dbeafe") : "transparent")
+                             : (model.selected ? (window.darkMode ? "#1e3a5f" : "#dbeafe")
+                                : (cfgMouse.containsMouse ? (window.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"))
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -330,7 +331,10 @@ Window {
                             }
                         }
                         MouseArea {
+                            id: cfgMouse
                             anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: model.isGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
                                 if (model.isGroup) {
