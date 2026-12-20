@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.40 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.41 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,6 +30,8 @@ set(SOURCES
     src/PsiphonConfigBuilder.h
     src/SubscriptionManager.cpp
     src/SubscriptionManager.h
+    src/PingManager.cpp
+    src/PingManager.h
     src/ProcessManager.cpp
     src/ProcessManager.h
     src/SystemProxy.cpp

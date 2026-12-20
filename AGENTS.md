@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.40** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.41** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -46,6 +46,7 @@ src/
   XrayConfigBuilder.*      Xray client config generation
   SingBoxConfigBuilder.*   sing-box client config generation
   PsiphonConfigBuilder.*   Psiphon config from the official template
+  PingManager.*            real-delay config ping (temp engine, probe, sequencing)
   ProcessManager.*         Xray / sing-box / Psiphon process lifecycle
   SystemProxy.*            macOS (networksetup) / Windows (registry) / Linux (gsettings)
   Language.h               language enum + i18n helpers
