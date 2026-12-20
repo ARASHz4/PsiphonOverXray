@@ -885,7 +885,8 @@ void MainWindow::updateStatus()
                             QString::number(m_proxyApplied ? 1 : 0), QString::number(m_appliedProxyPort),
                             QString::number(m_activePsiphonRegion), QString::number(currentRegionRow()),
                             QString::number(selectedFlatIndex()), m_engineName,
-                            languageToString(m_lang), QString::number(m_usePsiphon ? 1 : 0)}
+                            languageToString(m_lang), QString::number(m_usePsiphon ? 1 : 0),
+                            QString::number(m_tunMode ? 1 : 0)}
                             .join(QLatin1Char('|'));
     if (key != m_lastUiStateKey) {
         m_lastUiStateKey = key;
@@ -1871,7 +1872,15 @@ void MainWindow::toggleConnection()
     m_tunTransition = true;
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
         appendLog(trText("در حال قطع اتصال...", "Disconnecting..."));
+        // Disconnecting also turns the TUN switch off (persisted), so the
+        // next Connect starts in system-proxy mode instead of silently
+        // re-enabling the tunnel.
+        if (m_tunMode) {
+            m_tunMode = false;
+            m_settings.setTunMode(false);
+        }
         m_proc->stopAll();
+        QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
         m_activePsiphonRegion = -1;
         if (m_proxyApplied)
             applyProxy(false);
