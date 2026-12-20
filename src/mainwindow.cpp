@@ -223,6 +223,10 @@ MainWindow::MainWindow(QWidget *parent)
                 m_proc->adoptTunPid(pid);
         }
     }
+    // If a previous session died with the tunnel DNS still pointed at the
+    // (now dead) utun, restore the saved servers before anything else.
+    if (QFile::exists(tunDnsBackupPath()) && !m_proc->tunRunning())
+        restoreTunDnsServers(false);
 
     retranslateUi();
     onRegionChanged(currentRegionRow());
@@ -271,6 +275,7 @@ void MainWindow::shutdownCleanly()
 {
     m_quitting = true;
     m_proc->stopAll();
+    restoreTunDnsServers(true);
     if (m_proxyApplied) {
         QString err;
         if (SystemProxy::remove(err))
@@ -1677,6 +1682,114 @@ bool MainWindow::writePsiphonConfigFile(int regionIndex, const QString &path)
     return true;
 }
 
+QString MainWindow::tunDnsServiceName() const
+{
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/sbin/networksetup"), {QStringLiteral("-listallnetworkservices")});
+    if (proc.waitForFinished(3000)) {
+        const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
+        QString first;
+        for (const QString &line : lines) {
+            const QString s = line.trimmed();
+            if (s.isEmpty() || s.startsWith(QLatin1Char('*')))
+                continue;
+            if (s == QStringLiteral("Wi-Fi"))
+                return s;
+            if (first.isEmpty())
+                first = s;
+        }
+        if (!first.isEmpty())
+            return first;
+    }
+    return QStringLiteral("Wi-Fi");
+}
+
+QString MainWindow::tunDnsBackupPath() const
+{
+    return supportDir() + QStringLiteral("/tun-dns-backup.txt");
+}
+
+static bool runSudoNetworksetupDns(const QStringList &args)
+{
+    QProcess proc;
+    QStringList full{QStringLiteral("-n"), QStringLiteral("/usr/sbin/networksetup")};
+    full += args;
+    proc.start(QStringLiteral("/usr/bin/sudo"), full);
+    return proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+}
+
+void MainWindow::applyTunDnsServers()
+{
+    const QString service = tunDnsServiceName();
+    QStringList saved;
+    {
+        QProcess proc;
+        proc.start(QStringLiteral("/usr/sbin/networksetup"),
+                   {QStringLiteral("-getdnsservers"), service});
+        if (proc.waitForFinished(3000)) {
+            const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
+            for (const QString &line : lines) {
+                const QString s = line.trimmed();
+                if (!s.isEmpty() && !s.startsWith(QStringLiteral("There aren't")))
+                    saved.append(s);
+            }
+        }
+    }
+    {
+        QFile bf(tunDnsBackupPath());
+        if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            bf.write(saved.join(QLatin1Char('\n')).toUtf8());
+    }
+    // Point the system resolver at the tunnel DNS address: macOS scoped
+    // queries to the LAN/ISP resolver bypass the utun entirely, which is
+    // the leak. Queries to 172.28.0.2 enter the tunnel and hit hijack-dns.
+    if (runSudoNetworksetupDns({QStringLiteral("-setdnsservers"), service, QStringLiteral("172.28.0.2")})) {
+        appendLog(trText("DNS سیستم به تونل اشاره می‌کند (172.28.0.2).", "System DNS pointed at the tunnel (172.28.0.2)."));
+    } else {
+        appendLog(trText("تنظیم DNS تونل ناموفق بود؛ ممکن است DNS نشت کند.", "Could not set tunnel DNS; DNS may leak."));
+    }
+}
+
+void MainWindow::restoreTunDnsServers(bool allowElevatedFallback)
+{
+    QFile bf(tunDnsBackupPath());
+    if (!bf.open(QIODevice::ReadOnly))
+        return;
+    const QString content = QString::fromUtf8(bf.readAll());
+    bf.close();
+    QFile::remove(tunDnsBackupPath());
+    const QString service = tunDnsServiceName();
+    QStringList args{QStringLiteral("-setdnsservers"), service};
+    for (const QString &line : content.split(QLatin1Char('\n'))) {
+        const QString s = line.trimmed();
+        if (!s.isEmpty())
+            args.append(s);
+    }
+    if (runSudoNetworksetupDns(args)) {
+        appendLog(trText("DNS سیستم بازگردانده شد.", "System DNS restored."));
+        return;
+    }
+    if (!allowElevatedFallback)
+        return;
+    // Fallback: one elevated prompt (helper not installed).
+    QStringList parts{QStringLiteral("/usr/sbin/networksetup -setdnsservers")};
+    auto quoted = [](const QString &s) {
+        QString c = s;
+        c.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+        return QStringLiteral("'%1'").arg(c);
+    };
+    parts.append(quoted(service));
+    for (int i = 2; i < args.size(); ++i)
+        parts.append(quoted(args.at(i)));
+    const QString script = QStringLiteral("do shell script \"%1\" with administrator privileges").arg(parts.join(QLatin1Char(' ')));
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/bin/osascript"), {QStringLiteral("-e"), script});
+    if (proc.waitForStarted(3000) && proc.waitForFinished(120000) && proc.exitCode() == 0)
+        appendLog(trText("DNS سیستم بازگردانده شد.", "System DNS restored."));
+    else
+        appendLog(trText("بازگردانی DNS سیستم ناموفق بود.", "Failed to restore system DNS."));
+}
+
 bool MainWindow::startTunPreCore()
 {
     if (!m_tunMode)
@@ -1717,6 +1830,7 @@ bool MainWindow::startTunPreCore()
     if (pidFile.open(QIODevice::WriteOnly | QIODevice::Truncate))
         pidFile.write(QByteArray::number(m_proc->tunPid()));
     appendLog(trText("حالت TUN روشن شد — کل ترافیک سیستم تونل می‌شود.", "TUN mode on — all system traffic is tunnelled."));
+    applyTunDnsServers();
     applyTunSelector();
     return true;
 }
@@ -1805,6 +1919,7 @@ void MainWindow::setTunMode(bool on)
             m_proc->stopTun();
             QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
         }
+        restoreTunDnsServers(true);
         if (m_proc->xrayRunning() && !m_proxyApplied)
             applyProxy(true);
     }
@@ -1887,6 +2002,7 @@ void MainWindow::toggleConnection()
         }
         m_proc->stopAll();
         QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
+        restoreTunDnsServers(true);
         m_activePsiphonRegion = -1;
         if (m_proxyApplied)
             applyProxy(false);

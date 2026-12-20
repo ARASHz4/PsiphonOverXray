@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.24** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.25** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -311,9 +311,17 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   fallback above is used. Trade-off: NOPASSWD sudo for a root-owned
   binary is a standing privilege for the user account.
 - **DNS in TUN mode:** the pre-core hijacks port-53 traffic
-  (`hijack-dns` rule before the private-direct rule) and resolves via
-  DoH (1.1.1.1) inside the tunnel (`.local` via the system resolver), so
-  queries to the LAN/ISP resolver don't leak around the tunnel.
+  (`hijack-dns` rule before the private-direct rule, `dns_mode: hijack`
+  with `dns_address` 172.28.0.2) and resolves via DoH (1.1.1.1) inside
+  the tunnel (`.local` via the system resolver). Hijacking alone is NOT
+  enough on macOS: the CLI core does not set Apple interface DNS, and
+  scoped system-resolver queries go straight to the LAN/ISP resolver on
+  en0 without ever entering the utun. While the pre-core runs, the app
+  therefore points the Wi-Fi service DNS at 172.28.0.2 (saved to
+  `tun-dns-backup.txt`, restored on stop/disconnect/quit and on next
+  launch after a crash) via password-less sudo `networksetup`
+  (the sudoers rule includes `-setdnsservers *`/`-getdnsservers *`;
+  readiness probes it, so older installs refresh once).
 
 ## Psiphon configuration
 

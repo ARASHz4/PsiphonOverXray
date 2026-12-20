@@ -45,6 +45,11 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     tun.insert(QStringLiteral("auto_route"), true);
     tun.insert(QStringLiteral("strict_route"), false);
     tun.insert(QStringLiteral("stack"), QStringLiteral("system"));
+    // DNS address derived by sing-box would be 172.28.0.2 (next after .1);
+    // the app points the system DNS at it while TUN is active (the CLI
+    // core does not set Apple interface DNS itself on macOS).
+    tun.insert(QStringLiteral("dns_mode"), QStringLiteral("hijack"));
+    tun.insert(QStringLiteral("dns_address"), QJsonArray{QStringLiteral("172.28.0.2")});
 
     auto socksOutbound = [](const QString &tag, int port) {
         QJsonObject ob;

@@ -162,6 +162,10 @@ private:
     bool writeCoreConfig(QString &binaryName, QStringList &args);
     bool startTunPreCore();
     void applyTunSelector();
+    QString tunDnsServiceName() const;
+    QString tunDnsBackupPath() const;
+    void applyTunDnsServers();
+    void restoreTunDnsServers(bool allowElevatedFallback);
     QString defaultInterfaceName() const;
     void injectTunBind(QJsonObject &outbound, CoreEngine engine) const;
     bool writePsiphonConfigFile(int regionIndex, const QString &path);

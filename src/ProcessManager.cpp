@@ -126,7 +126,15 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     if (!versionFile.open(QIODevice::ReadOnly))
         return false;
     const QString installedVersion = QString::fromUtf8(versionFile.readAll()).trimmed();
-    return !installedVersion.isEmpty() && installedVersion == bundledSingBoxVersion(bundledBinary);
+    if (installedVersion.isEmpty() || installedVersion != bundledSingBoxVersion(bundledBinary))
+        return false;
+    // Also requires the networksetup entries (TUN system-DNS switching);
+    // older installs lack them and must be refreshed once.
+    QProcess probe;
+    probe.start(QStringLiteral("/usr/bin/sudo"),
+                {QStringLiteral("-n"), QStringLiteral("/usr/sbin/networksetup"),
+                 QStringLiteral("-getdnsservers"), QStringLiteral("Wi-Fi")});
+    return probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
 }
 
 qint64 childPidOf(qint64 parentPid)
@@ -314,7 +322,11 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
     const QString installed = QString::fromLatin1(kTunInstalledBin);
     const QString dir = QString::fromLatin1(kTunInstalledDir);
     // Single line (no embedded newline: AppleScript strings cannot span lines).
-    const QString sudoers = QStringLiteral("%1 ALL=(root) NOPASSWD: %2 run *, /bin/kill *").arg(user, installed);
+    const QString sudoers =
+        QStringLiteral("%1 ALL=(root) NOPASSWD: %2 run *, /bin/kill *, "
+                       "/usr/sbin/networksetup -setdnsservers *, "
+                       "/usr/sbin/networksetup -getdnsservers *")
+            .arg(user, installed);
     const QString tmp = QStringLiteral("/tmp/psiphonoverxray.sudoers.tmp");
     // NOTE: %s must stay a bare %s (no %%): QString::arg only replaces
     // %1..%99, so %%s reaches printf literally and writes "%s" into the
