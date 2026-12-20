@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.17** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.18** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -114,10 +114,12 @@ codesign --force --deep -s - build/PsiphonOverXray.app
   The main page is wrapped in a `Flickable` with a vertical `ScrollBar`
   (window minimum is 640×480 so overflow scrolls instead of clipping);
   the log lives on its own full-window page (`logPage`, same overlay
-  pattern as `psiphonPage`) whose `TextArea` sits in a `ScrollView` with a
-  vertical `ScrollBar` (attaching `ScrollBar` directly to a Basic-style
-  `TextArea` errors — it is not a `Flickable`) and a Clear button
-  (`clearLog()`).
+  pattern as `psiphonPage`) with a Clear button (`clearLog()`). All
+  dialogs are custom `ThemedDialog` overlay cards and all input surfaces
+  are plain `TextInput`/`TextEdit` on themed rectangles
+  (`fieldBgColor`/`fieldBorderColor`): the native-styled `Dialog`/
+  `TextField`/`TextArea` take the OS appearance and ignore the app theme
+  (dark dialog in light mode, invisible text on forced themes).
 - `main.cpp` sets **no** `QT_QUICK_CONTROLS_STYLE`: Qt's OS-default style
   is used (macOS Style / Windows Style / Fusion / Material...). Trade-off:
   native styles silently ignore `background`/`contentItem` customization

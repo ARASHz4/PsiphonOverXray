@@ -27,6 +27,10 @@ Window {
     readonly property color subTextColor: darkMode ? "#9ca3af" : "#6b7280"
     readonly property color accent: "#2563eb"
     readonly property color accent2: "#06b6d4"
+    // Input-field surfaces follow the theme like every other surface
+    // (native-styled fields would keep the OS appearance instead).
+    readonly property color fieldBgColor: darkMode ? "#0b1220" : "#f9fafb"
+    readonly property color fieldBorderColor: darkMode ? "#374151" : "#d1d5db"
     readonly property bool hasSelectedConfig: appController.configRows.some(function(r) { return r.selected; })
 
     onClosing: (close) => {
@@ -123,6 +127,53 @@ Window {
                 Layout.alignment: Qt.AlignVCenter
             }
         }
+    }
+
+    // Theme-colored modal dialog (custom overlay card). The native Dialog
+    // control takes its surface colors from the OS style and ignores our
+    // light/dark theme, so dialogs are plain items using window colors.
+    component ThemedDialog: Item {
+        id: dlgRoot
+        property string title: ""
+        property int dialWidth: 520
+        function open() { visible = true }
+        function close() { visible = false }
+        anchors.fill: parent
+        visible: false
+        z: 30
+        Rectangle {
+            anchors.fill: parent
+            color: "#000000"
+            opacity: 0.35
+            MouseArea {
+                anchors.fill: parent
+                onClicked: dlgRoot.close()
+            }
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(dlgRoot.dialWidth, window.width * 0.9)
+            height: dlgColumn.implicitHeight + 32
+            radius: 16
+            color: window.cardColor
+            border.color: window.cardBorder
+            border.width: 1
+            MouseArea { anchors.fill: parent; onClicked: {} } // block scrim clicks through the card
+            ColumnLayout {
+                id: dlgColumn
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 12
+                Text {
+                    visible: dlgRoot.title !== ""
+                    text: dlgRoot.title
+                    color: window.textColor
+                    font.pointSize: 16
+                    font.bold: true
+                }
+            }
+        }
+        default property alias contentData: dlgColumn.data
     }
 
     Flickable {
@@ -488,22 +539,39 @@ Window {
                     font.pointSize: 14
                     font.bold: true
                 }
-                ScrollView {
+                Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    clip: true
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 12 }
-
-                TextArea {
-                    id: logArea
-                    width: parent.width
-                    readOnly: true
-                    text: appController.logText
-                    color: window.textColor
-                    font.family: "Menlo"
-                    font.pointSize: 12
-                    onTextChanged: cursorPosition = length
-                }
+                    radius: 10
+                    color: window.fieldBgColor
+                    border.color: window.fieldBorderColor
+                    border.width: 1
+                    Flickable {
+                        id: logFlick
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        clip: true
+                        contentWidth: width
+                        contentHeight: logEdit.contentHeight
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 12 }
+                        TextEdit {
+                            id: logEdit
+                            width: logFlick.width
+                            height: Math.max(logFlick.height, contentHeight)
+                            readOnly: true
+                            text: appController.logText
+                            color: window.textColor
+                            selectionColor: window.accent
+                            selectedTextColor: "white"
+                            font.family: "Menlo"
+                            font.pointSize: 12
+                            wrapMode: TextEdit.Wrap
+                            onTextChanged: {
+                                cursorPosition = length
+                                logFlick.contentY = Math.max(0, logFlick.contentHeight - logFlick.height)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -676,179 +744,206 @@ Window {
         }
     }
 
-    Dialog {
+    ThemedDialog {
         id: subDialog
-        modal: true
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(540, window.width * 0.85)
         title: qsTr("Add subscription")
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 10
+        dialWidth: 540
+        Text {
+            text: qsTr("Subscription URL:")
+            color: window.textColor
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 38
+            radius: 8
+            color: window.fieldBgColor
+            border.color: window.fieldBorderColor
+            border.width: 1
             Text {
-                text: qsTr("Subscription URL:")
-                color: window.textColor
+                visible: subUrlField.text === ""
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: "https://example.com/sub/..."
+                color: window.subTextColor
+                font.pointSize: 13
             }
-            TextField {
+            TextInput {
                 id: subUrlField
-                Layout.fillWidth: true
-                placeholderText: "https://example.com/sub/..."
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                verticalAlignment: TextInput.AlignVCenter
+                color: window.textColor
+                selectionColor: window.accent
+                selectedTextColor: "white"
+                font.pointSize: 13
             }
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                PButton {
-                    text: qsTr("Cancel")
-                    onClicked: subDialog.close()
-                }
-                PButton {
-                    text: qsTr("Fetch & add")
-                    primary: true
-                    onClicked: {
-                        if (subUrlField.text.trim() !== "") {
-                            appController.fetchSubscriptionUrl(subUrlField.text.trim())
-                            subDialog.close()
-                        }
+        }
+        RowLayout {
+            Layout.alignment: Qt.AlignRight
+            PButton {
+                text: qsTr("Cancel")
+                onClicked: subDialog.close()
+            }
+            PButton {
+                text: qsTr("Fetch & add")
+                primary: true
+                onClicked: {
+                    if (subUrlField.text.trim() !== "") {
+                        appController.fetchSubscriptionUrl(subUrlField.text.trim())
+                        subDialog.close()
                     }
                 }
             }
         }
     }
 
-    Dialog {
+    ThemedDialog {
         id: singleDialog
-        modal: true
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(560, window.width * 0.85)
         title: qsTr("Single config")
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 10
-            Text {
-                text: qsTr("URI link or Xray/sing-box JSON config:")
-                color: window.textColor
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-            }
-            TextArea {
-                id: singleText
-                Layout.fillWidth: true
-                Layout.preferredHeight: 140
-                placeholderText: "vless://..."
-            }
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                PButton {
-                    text: qsTr("Cancel")
-                    onClicked: singleDialog.close()
+        dialWidth: 560
+        Text {
+            text: qsTr("URI link or Xray/sing-box JSON config:")
+            color: window.textColor
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 150
+            radius: 10
+            color: window.fieldBgColor
+            border.color: window.fieldBorderColor
+            border.width: 1
+            Flickable {
+                id: singleFlick
+                anchors.fill: parent
+                anchors.margins: 8
+                clip: true
+                contentWidth: width
+                contentHeight: singleText.contentHeight
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 12 }
+                TextEdit {
+                    id: singleText
+                    width: singleFlick.width
+                    height: Math.max(singleFlick.height, contentHeight)
+                    color: window.textColor
+                    selectionColor: window.accent
+                    selectedTextColor: "white"
+                    font.pointSize: 13
+                    wrapMode: TextEdit.Wrap
                 }
-                PButton {
-                    text: qsTr("Add")
-                    primary: true
-                    onClicked: {
-                        if (appController.addSingleConfigText(singleText.text)) {
-                            singleText.text = ""
-                            singleDialog.close()
-                        }
+            }
+            Text {
+                visible: singleText.text === ""
+                anchors.left: parent.left
+                anchors.leftMargin: 18
+                anchors.top: parent.top
+                anchors.topMargin: 16
+                text: "vless://..."
+                color: window.subTextColor
+                font.pointSize: 13
+            }
+        }
+        RowLayout {
+            Layout.alignment: Qt.AlignRight
+            PButton {
+                text: qsTr("Cancel")
+                onClicked: singleDialog.close()
+            }
+            PButton {
+                text: qsTr("Add")
+                primary: true
+                onClicked: {
+                    if (appController.addSingleConfigText(singleText.text)) {
+                        singleText.text = ""
+                        singleDialog.close()
                     }
                 }
             }
         }
     }
 
-    Dialog {
+    ThemedDialog {
         id: errorDialog
-        modal: true
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(440, window.width * 0.8)
         title: qsTr("Error")
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 10
-            Text {
-                id: errorText
-                color: window.textColor
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-            }
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                PButton {
-                    text: qsTr("OK")
-                    primary: true
-                    onClicked: errorDialog.close()
-                }
+        dialWidth: 440
+        Text {
+            id: errorText
+            color: window.textColor
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+        RowLayout {
+            Layout.alignment: Qt.AlignRight
+            PButton {
+                text: qsTr("OK")
+                primary: true
+                onClicked: errorDialog.close()
             }
         }
     }
 
-    // Settings: the common single-window QML pattern — a modal dialog
-    // opened from the header, sections with label-left / control-right rows.
-    Dialog {
+    // Settings: label-left / control-right rows inside a themed dialog.
+    ThemedDialog {
         id: settingsDialog
-        modal: true
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(520, window.width * 0.85)
         title: qsTr("Settings")
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 16
-            // Appearance
-            RowLayout {
+        dialWidth: 520
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Text {
+                text: qsTr("Appearance")
+                color: window.textColor
+                font.pointSize: 13
+                font.bold: true
                 Layout.fillWidth: true
-                spacing: 10
-                Text {
-                    text: qsTr("Appearance")
-                    color: window.textColor
-                    font.pointSize: 13
-                    font.bold: true
-                    Layout.fillWidth: true
-                }
-                PButton {
-                    text: qsTr("System")
-                    primary: appController.themeMode === "system"
-                    onClicked: appController.setThemeMode("system")
-                }
-                PButton {
-                    text: qsTr("Light")
-                    primary: appController.themeMode === "light"
-                    onClicked: appController.setThemeMode("light")
-                }
-                PButton {
-                    text: qsTr("Dark")
-                    primary: appController.themeMode === "dark"
-                    onClicked: appController.setThemeMode("dark")
-                }
             }
-            // Language
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Text {
-                    text: qsTr("Language")
-                    color: window.textColor
-                    font.pointSize: 13
-                    font.bold: true
-                    Layout.fillWidth: true
-                }
-                PButton {
-                    text: qsTr("فارسی")
-                    primary: appController.language === "fa"
-                    onClicked: appController.setLanguageByCode("fa")
-                }
-                PButton {
-                    text: qsTr("English")
-                    primary: appController.language === "en"
-                    onClicked: appController.setLanguageByCode("en")
-                }
+            PButton {
+                text: qsTr("System")
+                primary: appController.themeMode === "system"
+                onClicked: appController.setThemeMode("system")
             }
-            RowLayout {
+            PButton {
+                text: qsTr("Light")
+                primary: appController.themeMode === "light"
+                onClicked: appController.setThemeMode("light")
+            }
+            PButton {
+                text: qsTr("Dark")
+                primary: appController.themeMode === "dark"
+                onClicked: appController.setThemeMode("dark")
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Text {
+                text: qsTr("Language")
+                color: window.textColor
+                font.pointSize: 13
+                font.bold: true
                 Layout.fillWidth: true
-                Item { Layout.fillWidth: true }
-                PButton {
-                    text: qsTr("Close")
-                    primary: true
-                    onClicked: settingsDialog.close()
-                }
+            }
+            PButton {
+                text: qsTr("فارسی")
+                primary: appController.language === "fa"
+                onClicked: appController.setLanguageByCode("fa")
+            }
+            PButton {
+                text: qsTr("English")
+                primary: appController.language === "en"
+                onClicked: appController.setLanguageByCode("en")
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Item { Layout.fillWidth: true }
+            PButton {
+                text: qsTr("Close")
+                primary: true
+                onClicked: settingsDialog.close()
             }
         }
     }
