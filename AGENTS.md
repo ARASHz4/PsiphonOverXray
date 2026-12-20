@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.38** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.39** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -71,8 +71,12 @@ resources/                 helper binaries (git-ignored, copied into the bundle 
   `QGuiApplication::setLayoutDirection`, and the QML **content roots**
   (`mainFlick`, `psiphonPage`, `logPage`, `ThemedDialog` — not the
   `Window` itself, which is not an Item and does not propagate to its
-  content item) bind `LayoutMirroring.enabled` to
-  `Qt.application.layoutDirection` with `childrenInherit: true`.
+  content item) bind `LayoutMirroring.enabled` with
+  `childrenInherit: true`. Empirically `Qt.application.layoutDirection`
+  did not flip to RTL on this platform despite `setLayoutDirection`, so
+  the QML bindings key off `appController.language === "fa"` instead
+  (verified live in an isolated offscreen QML test, including runtime
+  toggling); `setLayoutDirection` is kept for native Controls.
   Widget-only `setLayoutDirection` calls do not affect QML.
   x-coordinate positioning (switch knobs) is not mirrored by Qt — those
   bindings XOR with the layout direction explicitly.

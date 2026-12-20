@@ -148,7 +148,7 @@ Window {
         anchors.fill: parent
         visible: false
         z: 30
-        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.enabled: appController.language === "fa"
         LayoutMirroring.childrenInherit: true
         Rectangle {
             anchors.fill: parent
@@ -188,7 +188,7 @@ Window {
     Flickable {
         id: mainFlick
         anchors.fill: parent
-        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.enabled: appController.language === "fa"
         LayoutMirroring.childrenInherit: true
         clip: true
         contentWidth: width
@@ -441,7 +441,7 @@ Window {
                         height: 24
                         radius: 12
                         y: 3
-                        x: (appController.tunMode !== (Qt.application.layoutDirection === Qt.RightToLeft)) ? parent.width - 27 : 3
+                        x: (appController.tunMode !== (appController.language === "fa")) ? parent.width - 27 : 3
                         color: "white"
                         Behavior on x { NumberAnimation { duration: 160 } }
                     }
@@ -519,7 +519,7 @@ Window {
         anchors.fill: parent
         visible: false
         z: 20
-        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.enabled: appController.language === "fa"
         LayoutMirroring.childrenInherit: true
         Rectangle {
             anchors.fill: parent
@@ -608,7 +608,7 @@ Window {
         anchors.fill: parent
         visible: false
         z: 20
-        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.enabled: appController.language === "fa"
         LayoutMirroring.childrenInherit: true
         Rectangle {
             anchors.fill: parent
@@ -666,7 +666,7 @@ Window {
                                 height: 24
                                 radius: 12
                                 y: 3
-                                x: (appController.usePsiphon !== (Qt.application.layoutDirection === Qt.RightToLeft)) ? parent.width - 27 : 3
+                                x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
                                 color: "white"
                                 Behavior on x { NumberAnimation { duration: 160 } }
                             }
