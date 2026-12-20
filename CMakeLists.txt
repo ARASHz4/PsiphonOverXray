@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.43 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.44 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,7 +13,6 @@ set(SOURCES
     src/main.cpp
     resources.qrc
     src/mainwindow.cpp
-    src/mainwindow.ui
     src/mainwindow.h
     src/RegionCatalog.cpp
     src/RegionCatalog.h

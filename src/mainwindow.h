@@ -15,7 +15,6 @@
 #include "LinkConverter.h"
 #include "RegionCatalog.h"
 #include "Version.h"
-#include "ui_mainwindow.h"
 
 class QAction;
 class QNetworkReply;
@@ -26,16 +25,15 @@ class QNetworkAccessManager;
 class PingManager;
 class QQmlEngine;
 class QQuickWindow;
-class QTreeWidgetItem;
 
 class ProcessManager;
 class SubscriptionManager;
 
-// UI only: all logic lives in AppSettings, SubscriptionManager, LinkConverter,
-// XrayConfigBuilder, SingBoxConfigBuilder, PsiphonConfigBuilder,
-// ProcessManager and SystemProxy.
-// The form is defined in mainwindow.ui (Qt Designer), so Qt handles layout
-// direction (RTL for Persian) itself.
+// QML controller: orchestration lives here; building blocks are
+// AppSettings, SubscriptionManager, LinkConverter, XrayConfigBuilder,
+// SingBoxConfigBuilder, PsiphonConfigBuilder, PingManager,
+// ProcessManager and SystemProxy. (The legacy widget UI was removed;
+// selection state is held in plain members, not hidden widgets.)
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -115,8 +113,6 @@ signals:
     void errorOccurred(const QString &message);
 
 protected:
-    void closeEvent(QCloseEvent *event) override;
-    bool event(QEvent *event) override;
 
 private slots:
     void onRegionChanged(int index);
@@ -125,8 +121,6 @@ private slots:
     void onFetchFailed(const QString &message);
     void onConnectedRegion(const QString &code);
     void onRegionPingFinished(QNetworkReply *reply);
-    void onRegionContextMenu(const QPoint &pos);
-    void onConfigContextMenu(const QPoint &pos);
     void onConfigChanged();
     void startAll();
     void stopAll();
@@ -147,8 +141,6 @@ private:
     void rebuildTree(int restoreFlatIndex = -1);
     void persistLibrary();
     void loadLibrary(const AppSettingsData &saved);
-    void showAddSubscriptionDialog();
-    void showSingleConfigDialog();
     void startSubscriptionFetch(const QString &url);
     Q_INVOKABLE void pingSelected();
     void pingAll();
@@ -159,7 +151,6 @@ private:
     void setConfigPingText(int row, const QString &text, const QColor &color);
     bool startPsiphonForRegion(int index);
     void pingRegionRow(int row);
-    void refreshConfigLabels();
     bool entryHostPort(const QString &payload, QString &host, int &port) const;
     void deleteConfigAtFlat(int flat);
     void deleteSubscriptionGroup(int entryIndex);
@@ -176,15 +167,10 @@ private:
     bool writePsiphonConfigFile(int regionIndex, const QString &path);
     void appendLog(const QString &text);
     void updateStatus();
-    void updateStatusStyle();
-    void applyPsiphonVisibility();
-    void updatePortLabel();
-    void retranslateUi();
     void saveAllSettings();
     void applyProxy(bool enable);
     void applyLanguage();
     void setLanguage(AppLanguage lang);
-    void showAbout();
     void shutdownCleanly();
     void showQmlWindow();
     QIcon makeTrayIcon() const;
@@ -198,7 +184,6 @@ private:
         QString payload;       // single entries only (URI or JSON text)
     };
 
-    Ui::MainWindow ui;
     AppSettings m_settings;
     AppLanguage m_lang = AppLanguage::Fa;
     SubscriptionManager *m_subMgr = nullptr;
@@ -206,14 +191,14 @@ private:
     QTranslator *m_translator = nullptr;
 
     QList<LibraryEntry> m_entries;
+    int m_selectedFlat = -1;
+    int m_regionRow = -1;
     QSet<QString> m_collapsedSubUrls; // subscription URLs whose group is collapsed in the UI
     QStringList m_links;
     QStringList m_configPingSuffixes;
-    QList<QTreeWidgetItem *> m_flatItems;
     QString m_pendingSubUrl;
     QString m_lastSubscriptionUrl;
 
-    QPushButton *m_addBtn = nullptr;
 
     QSystemTrayIcon *m_tray = nullptr;
     QQuickWindow *m_qmlWindow = nullptr;
@@ -223,8 +208,6 @@ private:
     QStringList m_regionPingColors;
     QAction *m_showAction = nullptr;
     QAction *m_quitAction = nullptr;
-    QAction *m_addSubAction = nullptr;
-    QAction *m_addSingleAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
     bool m_usePsiphon = true;
@@ -235,9 +218,6 @@ private:
     QQmlEngine *m_qmlEngine = nullptr;
     int m_autoPingedRegion = -1;
     QString m_engineName;
-    QLabel *m_statusConnLabel = nullptr;
-    QLabel *m_statusProxyLabel = nullptr;
-    QLabel *m_statusPsiphonLabel = nullptr;
     int m_appliedProxyPort = -1;
     bool m_trayHintShown = false;
     bool m_suppressConfigRestart = false;

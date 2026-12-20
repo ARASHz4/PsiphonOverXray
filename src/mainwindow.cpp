@@ -89,72 +89,14 @@ MainWindow::MainWindow(QWidget *parent)
     m_lastSubscriptionUrl = saved.subscriptionUrl;
     applyLanguage();
 
-    ui.setupUi(this);
-    ui.verticalLayout->setStretchFactor(ui.logEdit, 3);
-    ui.verticalLayout->setStretchFactor(ui.configTree, 2);
-    for (QPushButton *b : {ui.addBtn, ui.pingBtn, ui.pingAllBtn, ui.pingRegionBtn, ui.connectBtn})
-        b->setFixedHeight(32);
-    setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);
-    setWindowTitle(QStringLiteral("PsiphonOverXray"));
-
-    for (int i = 0; i < RegionCatalog::count(); ++i) {
-        auto *it = new QTreeWidgetItem(ui.regionList);
-        it->setText(0, QStringLiteral("%1 %2").arg(RegionCatalog::flagAt(i), RegionCatalog::codeAt(i)));
-        it->setData(0, Qt::UserRole, RegionCatalog::codeAt(i));
-    }
-    ui.regionList->setEnabled(false);
     m_regionPingTexts.assign(RegionCatalog::count(), QString());
     m_regionPingColors.assign(RegionCatalog::count(), QStringLiteral("#9ca3af"));
-    ui.psiphonSwitch->setChecked(m_usePsiphon);
-    ui.regionList->header()->setStretchLastSection(false);
-    ui.regionList->setColumnWidth(0, 220);
-    ui.regionList->setColumnWidth(1, 110);
-    ui.regionList->setHeaderHidden(false);
-    ui.configTree->header()->setStretchLastSection(false);
-    ui.configTree->setColumnWidth(0, 520);
-    ui.configTree->setColumnWidth(1, 110);
-    ui.configTree->setHeaderHidden(false);
 
     connect(m_subMgr, &SubscriptionManager::linksReady, this, &MainWindow::onLinksReady);
     connect(m_subMgr, &SubscriptionManager::fetchFailed, this, &MainWindow::onFetchFailed);
     connect(m_proc, &ProcessManager::output, this, &MainWindow::appendLog);
     connect(m_proc, &ProcessManager::stateChanged, this, [this]() { updateStatus(); });
     connect(m_proc, &ProcessManager::connectedRegion, this, &MainWindow::onConnectedRegion);
-
-    connect(ui.pingBtn, &QPushButton::clicked, this, &MainWindow::pingSelected);
-    connect(ui.pingAllBtn, &QPushButton::clicked, this, &MainWindow::pingAll);
-    connect(ui.configTree, &QTreeWidget::currentItemChanged, this,
-            [this](QTreeWidgetItem *, QTreeWidgetItem *) { onConfigChanged(); });
-    ui.configTree->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui.configTree, &QTreeWidget::customContextMenuRequested, this, &MainWindow::onConfigContextMenu);
-    connect(ui.regionList, &QTreeWidget::currentItemChanged, this,
-            [this](QTreeWidgetItem *current, QTreeWidgetItem *) {
-                if (current)
-                    onRegionChanged(ui.regionList->indexOfTopLevelItem(current));
-            });
-    connect(ui.regionList, &QTreeWidget::itemClicked, this,
-            [this](QTreeWidgetItem *item, int) { onRegionChanged(ui.regionList->indexOfTopLevelItem(item)); });
-    ui.regionList->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(ui.regionList, &QListWidget::customContextMenuRequested, this, &MainWindow::onRegionContextMenu);
-    connect(ui.psiphonSwitch, &QCheckBox::toggled, this, &MainWindow::onPsiphonSwitchChanged);
-    connect(ui.pingRegionBtn, &QPushButton::clicked, this,
-            [this]() { pingRegionRow(currentRegionRow()); });
-    connect(ui.connectBtn, &QPushButton::clicked, this, &MainWindow::toggleConnection);
-    connect(ui.langFaAction, &QAction::triggered, this, [this]() { setLanguage(AppLanguage::Fa); });
-    connect(ui.langEnAction, &QAction::triggered, this, [this]() { setLanguage(AppLanguage::En); });
-    connect(ui.aboutAction, &QAction::triggered, this, [this]() { showAbout(); });
-
-    auto *langGroup = new QActionGroup(this);
-    langGroup->addAction(ui.langFaAction);
-    langGroup->addAction(ui.langEnAction);
-    langGroup->setExclusive(true);
-
-    // "Add" button menu: subscription or single config
-    m_addBtn = ui.addBtn;
-    auto *addMenu = new QMenu(this);
-    m_addSubAction = addMenu->addAction(QString(), this, [this]() { showAddSubscriptionDialog(); });
-    m_addSingleAction = addMenu->addAction(QString(), this, [this]() { showSingleConfigDialog(); });
-    m_addBtn->setMenu(addMenu);
 
     m_net = new QNetworkAccessManager(this);
     m_net->setProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"),
@@ -173,24 +115,16 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_pinger, &PingManager::logLine, this, &MainWindow::appendLog);
     connect(m_pinger, &PingManager::allFinished, this, [this]() { appendLog(trText("Ping all finished.")); });
 
-    m_statusConnLabel = new QLabel(this);
-    m_statusProxyLabel = new QLabel(this);
-    m_statusPsiphonLabel = new QLabel(this);
-    ui.statusBar->addPermanentWidget(m_statusConnLabel);
-    ui.statusBar->addPermanentWidget(m_statusProxyLabel);
-    ui.statusBar->addPermanentWidget(m_statusPsiphonLabel);
-
     m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
     m_tray->setToolTip(QStringLiteral("PsiphonOverXray v") + QStringLiteral(APP_VERSION));
     auto *trayMenu = new QMenu(this);
-    m_showAction = trayMenu->addAction(QString(), this, [this]() { showQmlWindow(); });
+    m_showAction = trayMenu->addAction(trText("Show window"), this, [this]() { showQmlWindow(); });
     trayMenu->addSeparator();
-    m_quitAction = trayMenu->addAction(QString(), this, [this]() { quitApp(); });
+    m_quitAction = trayMenu->addAction(trText("Quit completely"), this, [this]() { quitApp(); });
     m_tray->setContextMenu(trayMenu);
     connect(m_tray, &QSystemTrayIcon::activated, this, &MainWindow::trayActivated);
     m_tray->show();
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() { shutdownCleanly(); });
-    updateStatusStyle();
 
     auto *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, [this]() { updateStatus(); });
@@ -201,8 +135,8 @@ MainWindow::MainWindow(QWidget *parent)
     loadLibrary(saved);
     const int codeIdx = saved.regionCode.isEmpty() ? -1 : RegionCatalog::indexOfCode(saved.regionCode);
     const int wantRow = codeIdx >= 0 ? codeIdx : saved.regionIndex;
-    if (wantRow >= 0 && wantRow < ui.regionList->topLevelItemCount())
-        ui.regionList->setCurrentItem(ui.regionList->topLevelItem(wantRow));
+    if (wantRow >= 0 && wantRow < RegionCatalog::count())
+        m_regionRow = wantRow;
     m_suppressConfigRestart = false;
 
     // Re-adopt a TUN pre-core left running by a previous session (crash/kill),
@@ -227,9 +161,7 @@ MainWindow::MainWindow(QWidget *parent)
         removeTunInterfaceDns();
     }
 
-    retranslateUi();
     onRegionChanged(currentRegionRow());
-    applyPsiphonVisibility();
     if (!m_links.isEmpty())
         appendLog(trText("Saved configs loaded."));
     updateStatus();
@@ -238,29 +170,6 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     stopAll();
-}
-
-bool MainWindow::event(QEvent *e)
-{
-    if (e->type() == QEvent::ApplicationPaletteChange)
-        updateStatusStyle();
-    return QMainWindow::event(e);
-}
-
-void MainWindow::closeEvent(QCloseEvent *event)
-{
-    if (m_quitting) {
-        QMainWindow::closeEvent(event);
-        return;
-    }
-    hide();
-    event->ignore();
-    if (m_tray && m_tray->isVisible() && !m_trayHintShown) {
-        m_trayHintShown = true;
-        m_tray->showMessage(QStringLiteral("PsiphonOverXray"),
-                            trText("App minimized to tray. Use the tray menu's \"Quit Completely\" to exit fully."),
-                            QSystemTrayIcon::Information, 3000);
-    }
 }
 
 void MainWindow::trayActivated(QSystemTrayIcon::ActivationReason reason)
@@ -324,8 +233,7 @@ QString MainWindow::regionDir(int regionIndex) const
 
 int MainWindow::currentRegionRow() const
 {
-    auto *item = ui.regionList ? ui.regionList->currentItem() : nullptr;
-    return item ? ui.regionList->indexOfTopLevelItem(item) : -1;
+    return m_regionRow;
 }
 
 int MainWindow::currentProxyPort() const
@@ -335,10 +243,7 @@ int MainWindow::currentProxyPort() const
 
 int MainWindow::selectedFlatIndex() const
 {
-    auto *item = ui.configTree ? ui.configTree->currentItem() : nullptr;
-    if (!item || !item->data(0, Qt::UserRole).isValid())
-        return -1;
-    return item->data(0, Qt::UserRole).toInt();
+    return m_selectedFlat;
 }
 
 QString MainWindow::displayNameForLink(const QString &link)
@@ -395,43 +300,17 @@ QString MainWindow::displayNameForEntry(const QString &payload) const
 
 void MainWindow::rebuildTree(int restoreFlatIndex)
 {
-    ui.configTree->clear();
-    m_flatItems.clear();
     m_links.clear();
-
     for (const LibraryEntry &e : m_entries) {
         if (e.isSubscription) {
-            const QString host = QUrl(e.url).host();
-            const QString title = host.isEmpty()
-                ? trText("Subscription")
-                : QStringLiteral("🌐 %1 (%2)").arg(host, QString::number(e.links.size()));
-            auto *top = new QTreeWidgetItem(ui.configTree);
-            top->setText(0, title);
-            top->setFlags(Qt::ItemIsEnabled); // group header: not selectable
-            for (const QString &link : e.links) {
-                auto *child = new QTreeWidgetItem(top);
-                const int flat = m_links.size();
-                child->setText(0, QStringLiteral("%1%2").arg(flat == restoreFlatIndex ? QStringLiteral("✓ ") : QString(),
-                                                            displayNameForEntry(link)));
-                child->setData(0, Qt::UserRole, flat);
+            for (const QString &link : e.links)
                 m_links.append(link);
-                m_flatItems.append(child);
-            }
-            top->setExpanded(true);
         } else {
-            auto *item = new QTreeWidgetItem(ui.configTree);
-            const int flat = m_links.size();
-            item->setText(0, QStringLiteral("%1%2").arg(flat == restoreFlatIndex ? QStringLiteral("✓ ") : QString(),
-                                                        displayNameForEntry(e.payload)));
-            item->setData(0, Qt::UserRole, flat);
             m_links.append(e.payload);
-            m_flatItems.append(item);
         }
     }
-
     m_configPingSuffixes.assign(m_links.size(), QString());
-    if (restoreFlatIndex >= 0 && restoreFlatIndex < m_flatItems.size())
-        ui.configTree->setCurrentItem(m_flatItems.at(restoreFlatIndex));
+    m_selectedFlat = (restoreFlatIndex >= 0 && restoreFlatIndex < m_links.size()) ? restoreFlatIndex : -1;
 }
 
 void MainWindow::persistLibrary()
@@ -539,8 +418,7 @@ void MainWindow::applyLanguage()
         } else {
             delete m_translator;
             m_translator = nullptr;
-            if (ui.logEdit)
-                appendLog(QStringLiteral("Warning: psiphonoverxray_fa.qm not loaded; using English source strings."));
+            appendLog(QStringLiteral("Warning: psiphonoverxray_fa.qm not loaded; using English source strings."));
         }
     }
     // QML qsTr() bindings only re-evaluate when the engine retranslates;
@@ -567,55 +445,7 @@ void MainWindow::setLanguage(AppLanguage lang)
     m_settings.setLanguage(languageToString(m_lang));
     applyLanguage();
     setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);
-    retranslateUi();
     updateStatus();
-}
-
-void MainWindow::retranslateUi()
-{
-    setWindowTitle(QStringLiteral("PsiphonOverXray"));
-    ui.versionLabel->setText(QStringLiteral("v") + QStringLiteral(APP_VERSION));
-    ui.titleLabel->setText(trText("PsiphonOverXray — Psiphon over Xray"));
-    ui.addBtn->setText(trText("Add ＋"));
-    if (m_addSubAction)
-        m_addSubAction->setText(trText("Subscription"));
-    if (m_addSingleAction)
-        m_addSingleAction->setText(trText("Single config"));
-    ui.configLabel->setText(trText("Configs:"));
-    ui.pingBtn->setText(trText("Ping selected"));
-    ui.pingAllBtn->setText(trText("Ping all"));
-    ui.pingRegionBtn->setText(trText("Ping selected region"));
-    ui.configTree->setHeaderLabels({trText("Config"), trText("Ping")});
-    ui.regionList->setHeaderLabels({trText("Region"), trText("Ping")});
-    ui.regionLabel->setText(trText("Psiphon region:"));
-    ui.psiphonSwitch->setText(trText("Psiphon"));
-    ui.connectBtn->setText(trText("Connect"));
-    if (m_showAction)
-        m_showAction->setText(trText("Show window"));
-    if (m_quitAction)
-        m_quitAction->setText(trText("Quit completely"));
-    if (ui.settingsMenu)
-        ui.settingsMenu->setTitle(trText("Settings"));
-    if (ui.langMenu)
-        ui.langMenu->setTitle(trText("Language"));
-    if (ui.aboutAction)
-        ui.aboutAction->setText(trText("About"));
-    if (ui.langFaAction)
-        ui.langFaAction->setChecked(m_lang == AppLanguage::Fa);
-    if (ui.langEnAction)
-        ui.langEnAction->setChecked(m_lang == AppLanguage::En);
-    updatePortLabel();
-}
-
-void MainWindow::updatePortLabel()
-{
-    if (m_proc->psiphonRunning()) {
-        ui.portLabel->setText(trText("Psiphon SOCKS: 127.0.0.1:%1")
-                                  .arg(RegionCatalog::kPsiphonSocksPort));
-    } else {
-        ui.portLabel->setText(trText("Direct Xray SOCKS: 127.0.0.1:%1")
-                                  .arg(RegionCatalog::kXraySocksPort));
-    }
 }
 
 void MainWindow::onRegionChanged(int index)
@@ -623,7 +453,6 @@ void MainWindow::onRegionChanged(int index)
     if (index < 0)
         return;
     m_settings.setRegion(index, RegionCatalog::codeAt(index));
-    updatePortLabel();
     if (m_suppressRegionRestart)
         return;
     if (m_proc->xrayRunning() && (!m_proc->psiphonRunning() || index != m_activePsiphonRegion))
@@ -690,9 +519,7 @@ void MainWindow::pingRegionRow(int row)
     m_regionPingRestore = m_proc->psiphonRunning() ? m_activePsiphonRegion : -1;
     appendLog(trText("Testing region %1 ...").arg(RegionCatalog::codeAt(row)));
 
-    m_suppressRegionRestart = true;
-    ui.regionList->setCurrentItem(ui.regionList->topLevelItem(row));
-    m_suppressRegionRestart = false;
+    m_regionRow = row;
     bool justStarted = false;
     if (row != m_activePsiphonRegion || !m_proc->psiphonRunning()) {
         justStarted = true;
@@ -736,13 +563,6 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
         m_regionPingTexts[row] = result;
         m_regionPingColors[row] = (ok ? pingColorForMs(ms) : QColor(220, 38, 38)).name();
         emit uiStateChanged();
-        if (auto *item = ui.regionList->topLevelItem(row)) {
-            item->setText(1, result);
-            item->setForeground(1, ok ? pingColorForMs(ms) : QColor(220, 38, 38));
-            QFont f = item->font(1);
-            f.setBold(timedOut);
-            item->setFont(1, f);
-        }
         appendLog(trText("Ping region %1: %2")
                       .arg(RegionCatalog::codeAt(row), result));
     }
@@ -753,60 +573,10 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
     m_regionPingTarget = -1;
     m_regionPingRestore = -1;
     if (restore >= 0 && restore != row && m_proc->psiphonRunning()) {
-        m_suppressRegionRestart = true;
-        ui.regionList->setCurrentItem(ui.regionList->topLevelItem(restore));
-        m_suppressRegionRestart = false;
+        m_regionRow = restore;
         startPsiphonForRegion(restore);
     }
     updateStatus();
-}
-
-void MainWindow::onRegionContextMenu(const QPoint &pos)
-{
-    auto *item = ui.regionList->itemAt(pos);
-    if (!item)
-        return;
-    const int row = ui.regionList->indexOfTopLevelItem(item);
-    QMenu menu(this);
-    auto *pingAct = menu.addAction(trText("Ping this region"));
-    auto *chosen = menu.exec(ui.regionList->viewport()->mapToGlobal(pos));
-    if (chosen == pingAct)
-        pingRegionRow(row);
-}
-
-void MainWindow::refreshConfigLabels()
-{
-    const int sel = selectedFlatIndex();
-    for (int i = 0; i < m_flatItems.size(); ++i) {
-        QString label = QStringLiteral("%1%2").arg(i == sel ? QStringLiteral("✓ ") : QString(),
-                                                   displayNameForEntry(m_links.at(i)));
-        m_flatItems.at(i)->setText(0, label);
-        const QString suffix = i < m_configPingSuffixes.size() ? m_configPingSuffixes.at(i) : QString();
-        m_flatItems.at(i)->setText(1, suffix);
-        if (!suffix.isEmpty()) {
-            const bool isTimeout = suffix.contains(trText("Timeout"));
-            QColor color = isTimeout ? QColor(220, 38, 38) : QColor(217, 119, 6);
-            if (!isTimeout) {
-                bool okNum = false;
-                const qint64 parsed = suffix.split(QLatin1Char(' ')).first().toLongLong(&okNum);
-                if (okNum)
-                    color = pingColorForMs(parsed);
-            }
-            m_flatItems.at(i)->setForeground(1, color);
-            QFont f = m_flatItems.at(i)->font(1);
-            f.setBold(isTimeout);
-            m_flatItems.at(i)->setFont(1, f);
-        }
-    }
-}
-
-
-void MainWindow::applyPsiphonVisibility()
-{
-    const bool on = m_usePsiphon;
-    ui.regionList->setVisible(on);
-    ui.portLabel->setVisible(on);
-    ui.pingRegionBtn->setVisible(on);
 }
 
 void MainWindow::onPsiphonSwitchChanged(bool on)
@@ -826,25 +596,7 @@ void MainWindow::onPsiphonSwitchChanged(bool on)
             applyProxy(true);
         appendLog(trText("Psiphon off — direct engine output."));
     }
-    applyPsiphonVisibility();
     updateStatus();
-}
-
-void MainWindow::updateStatusStyle()
-{
-    const QColor bg = palette().color(QPalette::Window);
-    const bool dark = bg.lightness() < 128;
-    ui.statusLabel->setStyleSheet(
-        dark ? QStringLiteral("font-weight: bold; padding: 8px; background: #1f2937; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px;")
-             : QStringLiteral("font-weight: bold; padding: 8px; background: #eef2ff; color: #111827; border: 1px solid #c7d2fe; border-radius: 8px;"));
-}
-
-void MainWindow::showAbout()
-{
-    QMessageBox::about(
-        this, trText("About PsiphonOverXray"),
-        trText("PsiphonOverXray\nVersion %1\n\nPsiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.")
-            .arg(QStringLiteral(APP_VERSION)));
 }
 
 void MainWindow::updateStatus()
@@ -853,53 +605,6 @@ void MainWindow::updateStatus()
     const bool psiphonRunning = m_proc->psiphonRunning();
     if (!psiphonRunning)
         m_activePsiphonRegion = -1;
-    ui.regionList->setEnabled(xrayRunning);
-    ui.pingRegionBtn->setEnabled(xrayRunning);
-    const QString code = RegionCatalog::codeAt(currentRegionRow());
-    const QString proxyState = m_proxyApplied ? trText("active") : trText("off");
-    const QString on = trText("on");
-    const QString off = trText("off");
-    ui.connectBtn->setText((xrayRunning || psiphonRunning)
-                               ? trText("Disconnect")
-                               : trText("Connect"));
-    if (!psiphonRunning) {
-        ui.statusLabel->setText(
-            trText("Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3")
-                .arg(xrayRunning ? on : off)
-                .arg(RegionCatalog::kXraySocksPort)
-                .arg(proxyState));
-    } else {
-        ui.statusLabel->setText(
-            trText("Connection mode: Via Psiphon (%1) | Xray: %2 | Psiphon: %3 (SOCKS %4) | System proxy: %5")
-                .arg(code)
-                .arg(xrayRunning ? on : off)
-                .arg(psiphonRunning ? on : off)
-                .arg(RegionCatalog::kPsiphonSocksPort)
-                .arg(proxyState));
-    }
-
-    const QString engineName = m_engineName.isEmpty() ? QStringLiteral("Xray") : m_engineName;
-    m_statusConnLabel->setText(xrayRunning
-        ? trText("Engine: on (%1)").arg(engineName)
-        : trText("Engine: off"));
-    m_statusConnLabel->setStyleSheet(xrayRunning ? QStringLiteral("color: #16a34a; font-weight: bold;")
-                                                 : QStringLiteral("color: #9ca3af;"));
-    m_statusProxyLabel->setText(m_proxyApplied
-        ? trText("System proxy: on (%1)").arg(m_appliedProxyPort)
-        : trText("System proxy: off"));
-    m_statusProxyLabel->setStyleSheet(m_proxyApplied ? QStringLiteral("color: #16a34a; font-weight: bold;")
-                                                     : QStringLiteral("color: #9ca3af;"));
-    if (!m_usePsiphon) {
-        m_statusPsiphonLabel->setText(trText("Psiphon: off"));
-        m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #9ca3af;"));
-    } else if (psiphonRunning) {
-        m_statusPsiphonLabel->setText(trText("Psiphon: on (%1)").arg(code));
-        m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #16a34a; font-weight: bold;"));
-    } else {
-        m_statusPsiphonLabel->setText(trText("Psiphon: ready — pick a region"));
-        m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #d97706; font-weight: bold;"));
-    }
-
     const QString key = QStringList{
                             QString::number(xrayRunning ? 1 : 0), QString::number(psiphonRunning ? 1 : 0),
                             QString::number(m_proxyApplied ? 1 : 0), QString::number(m_appliedProxyPort),
@@ -920,16 +625,12 @@ void MainWindow::appendLog(const QString &text)
         return;
     m_logText += text + QLatin1Char('\n');
     emit logChanged();
-    if (ui.logEdit)
-        ui.logEdit->appendPlainText(text);
 }
 
 void MainWindow::clearLog()
 {
     m_logText.clear();
     emit logChanged();
-    if (ui.logEdit)
-        ui.logEdit->clear();
 }
 
 bool MainWindow::entryHostPort(const QString &payload, QString &host, int &port) const
@@ -1000,16 +701,7 @@ void MainWindow::setConfigPingText(int row, const QString &text, const QColor &c
     if (row >= m_configPingSuffixes.size())
         m_configPingSuffixes.resize(m_links.size());
     m_configPingSuffixes[row] = text;
-    if (row < m_flatItems.size()) {
-        auto *item = m_flatItems.at(row);
-        item->setText(0, QStringLiteral("%1%2").arg(row == selectedFlatIndex() ? QStringLiteral("✓ ") : QString(),
-                                                    displayNameForEntry(m_links.at(row))));
-        item->setText(1, text);
-        item->setForeground(1, color);
-        QFont f = item->font(1);
-        f.setBold(false);
-        item->setFont(1, f);
-    }
+    Q_UNUSED(color); // widget column is gone; color is derived for QML in configRows()
     // The QML model is configRows (NOTIFY uiStateChanged): without this the
     // per-row ping text is computed but never shown in the QML ping column.
     emit uiStateChanged();
@@ -1017,13 +709,8 @@ void MainWindow::setConfigPingText(int row, const QString &text, const QColor &c
 
 void MainWindow::markConfigPingResult(int row, const QString &result, bool timedOut, bool ok, qint64 ms)
 {
+    Q_UNUSED(timedOut);
     setConfigPingText(row, result, ok ? pingColorForMs(ms) : QColor(220, 38, 38));
-    if (row >= 0 && row < m_links.size() && row < m_flatItems.size()) {
-        auto *item = m_flatItems.at(row);
-        QFont f = item->font(1);
-        f.setBold(timedOut);
-        item->setFont(1, f);
-    }
     appendLog(trText("Ping %1: %2").arg(row + 1).arg(result));
 }
 
@@ -1079,79 +766,6 @@ void MainWindow::onPingRowFinished(int row, bool ok, bool timedOut, qint64 ms)
     markConfigPingResult(row, result, !ok && timedOut, ok, ms);
 }
 
-void MainWindow::showAddSubscriptionDialog()
-{
-    QDialog dlg(this);
-    dlg.setWindowTitle(trText("Add subscription"));
-    auto *lay = new QVBoxLayout(&dlg);
-    lay->addWidget(new QLabel(trText("Subscription URL:"), &dlg));
-    auto *edit = new QLineEdit(&dlg);
-    edit->setPlaceholderText(QStringLiteral("https://example.com/sub/..."));
-    lay->addWidget(edit);
-    auto *btns = new QHBoxLayout();
-    auto *addBtn = new QPushButton(trText("Fetch & add"), &dlg);
-    addBtn->setFixedHeight(32);
-    auto *cancelBtn = new QPushButton(trText("Cancel"), &dlg);
-    cancelBtn->setFixedHeight(32);
-    btns->addWidget(addBtn);
-    btns->addWidget(cancelBtn);
-    lay->addLayout(btns);
-    connect(addBtn, &QPushButton::clicked, &dlg, [this, &dlg, edit]() {
-        if (edit->text().trimmed().isEmpty()) {
-            QMessageBox::warning(&dlg, trText("Invalid link"),
-                                 trText("Please enter a valid subscription URL."));
-            return;
-        }
-        dlg.accept();
-    });
-    connect(cancelBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
-    if (dlg.exec() != QDialog::Accepted)
-        return;
-    startSubscriptionFetch(edit->text().trimmed());
-}
-
-void MainWindow::onConfigContextMenu(const QPoint &pos)
-{
-    auto *item = ui.configTree->itemAt(pos);
-    if (!item)
-        return;
-    auto *topItem = item->parent() ? item->parent() : item;
-    const int topIdx = ui.configTree->indexOfTopLevelItem(topItem);
-    if (topIdx < 0 || topIdx >= m_entries.size())
-        return;
-
-    const bool isGroup = item->parent() == nullptr && m_entries.at(topIdx).isSubscription;
-    QMenu menu(this);
-    if (isGroup) {
-        auto *updateAct = menu.addAction(trText("Update subscription"));
-        auto *pingAct = menu.addAction(trText("Ping all in this subscription"));
-        auto *delAct = menu.addAction(trText("Delete subscription"));
-        auto *chosen = menu.exec(ui.configTree->viewport()->mapToGlobal(pos));
-        if (chosen == updateAct) {
-            m_pendingUpdateEntry = topIdx;
-            startSubscriptionFetch(m_entries.at(topIdx).url);
-        } else if (chosen == pingAct) {
-            int first = 0;
-            for (int i = 0; i < topIdx; ++i)
-                first += m_entries.at(i).isSubscription ? m_entries.at(i).links.size() : 1;
-            m_pinger->pingRange(first, m_entries.at(topIdx).links.size());
-        } else if (chosen == delAct) {
-            deleteSubscriptionGroup(topIdx);
-        }
-        return;
-    }
-
-    auto *pingAct = menu.addAction(trText("Ping this config"));
-    auto *delAct = menu.addAction(trText("Delete"));
-    auto *chosen = menu.exec(ui.configTree->viewport()->mapToGlobal(pos));
-    const int flat = item->data(0, Qt::UserRole).toInt();
-    if (chosen == pingAct) {
-        m_pinger->pingRow(flat);
-    } else if (chosen == delAct) {
-        deleteConfigAtFlat(flat);
-    }
-}
-
 void MainWindow::deleteConfigAtFlat(int flat)
 {
     if (flat < 0 || flat >= m_links.size())
@@ -1192,8 +806,8 @@ void MainWindow::deleteConfigAtFlat(int flat)
         return;
     }
     const int target = qMax(0, qMin(prevFlat, newCount - 1));
-    if (target < m_flatItems.size())
-        ui.configTree->setCurrentItem(m_flatItems.at(target));
+    m_selectedFlat = target;
+    onConfigChanged();
     saveAllSettings();
     appendLog(trText("Config deleted."));
     updateStatus();
@@ -1237,8 +851,8 @@ void MainWindow::deleteSubscriptionGroup(int entryIndex)
         updateStatus();
         return;
     }
-    if (targetFlat < m_flatItems.size())
-        ui.configTree->setCurrentItem(m_flatItems.at(targetFlat));
+    m_selectedFlat = targetFlat;
+    onConfigChanged();
     saveAllSettings();
     appendLog(trText("Subscription deleted."));
     updateStatus();
@@ -1255,78 +869,12 @@ void MainWindow::startSubscriptionFetch(const QString &urlText)
     m_pendingSubUrl = urlText;
     m_lastSubscriptionUrl = urlText;
     m_settings.setSubscriptionUrl(urlText);
-    m_addBtn->setEnabled(false);
     appendLog(trText("Fetching subscription from server..."));
     m_subMgr->fetch(url);
 }
 
-void MainWindow::showSingleConfigDialog()
-{
-    QDialog dlg(this);
-    dlg.setWindowTitle(trText("Single config"));
-    auto *lay = new QVBoxLayout(&dlg);
-    lay->addWidget(new QLabel(trText("URI link or Xray/sing-box JSON config:"), &dlg));
-    auto *edit = new QPlainTextEdit(&dlg);
-    edit->setMinimumHeight(110);
-    lay->addWidget(edit);
-    auto *btns = new QHBoxLayout();
-    auto *addBtn = new QPushButton(trText("Add"), &dlg);
-    addBtn->setFixedHeight(32);
-    auto *cancelBtn = new QPushButton(trText("Cancel"), &dlg);
-    cancelBtn->setFixedHeight(32);
-    btns->addWidget(addBtn);
-    btns->addWidget(cancelBtn);
-    lay->addLayout(btns);
-    connect(addBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
-    connect(cancelBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
-    if (dlg.exec() != QDialog::Accepted)
-        return;
-
-    const QString text = edit->toPlainText().trimmed();
-    if (text.isEmpty()) {
-        QMessageBox::warning(this, trText("Single config"),
-                             trText("Paste a URI link or a config JSON here."));
-        return;
-    }
-
-    QString payload;
-    {
-        QJsonObject probe;
-        CoreEngine engine = CoreEngine::Xray;
-        QString err;
-        bool ok = false;
-        if (text.startsWith(QLatin1Char('{'))) {
-            payload = text;
-            ok = LinkConverter::outboundFromJsonText(payload, engine, probe, err);
-        } else {
-            payload = text.split(QLatin1Char('\n'), Qt::SkipEmptyParts).first().trimmed();
-            ok = LinkConverter::buildOutbound(payload, engine, probe, err);
-        }
-        if (!ok) {
-            QMessageBox::critical(this, trText("Error"), err);
-            return;
-        }
-    }
-
-    const int newFlat = m_links.size();
-    LibraryEntry e;
-    e.isSubscription = false;
-    e.payload = payload;
-    m_entries.append(e);
-
-    m_suppressConfigRestart = true;
-    rebuildTree(newFlat);
-    m_suppressConfigRestart = false;
-    if (newFlat < m_flatItems.size())
-        ui.configTree->setCurrentItem(m_flatItems.at(newFlat));
-    saveAllSettings();
-    appendLog(trText("Single config added."));
-    updateStatus();
-}
-
 void MainWindow::onLinksReady(const QStringList &links)
 {
-    m_addBtn->setEnabled(true);
     const int prevFlat = selectedFlatIndex();
     const QString prevPayload = (prevFlat >= 0 && prevFlat < m_links.size()) ? m_links.at(prevFlat) : QString();
     const bool isUpdate = m_pendingUpdateEntry >= 0 && m_pendingUpdateEntry < m_entries.size();
@@ -1348,8 +896,8 @@ void MainWindow::onLinksReady(const QStringList &links)
     const bool contentChanged = !prevPayload.isEmpty() && target < 0;
     if (target < 0 && !m_links.isEmpty())
         target = qMin(qMax(prevFlat, 0), m_links.size() - 1);
-    if (target >= 0 && target < m_flatItems.size())
-        ui.configTree->setCurrentItem(m_flatItems.at(target));
+    if (target >= 0 && target < m_links.size())
+        m_selectedFlat = target;
     m_suppressConfigRestart = false;
     saveAllSettings();
 
@@ -1364,7 +912,6 @@ void MainWindow::onLinksReady(const QStringList &links)
 
 void MainWindow::onFetchFailed(const QString &message)
 {
-    m_addBtn->setEnabled(true);
     m_pendingSubUrl.clear();
     m_pendingUpdateEntry = -1;
     emit errorOccurred(message); // QML error dialog (widget window is hidden)
@@ -1390,7 +937,6 @@ void MainWindow::onConfigChanged()
 {
     const int index = selectedFlatIndex();
     m_settings.setSelectedConfigIndex(index);
-    refreshConfigLabels();
     // Notify QML immediately: returning before updateStatus() left the
     // selection highlight stale until the 1s poll (the key includes the
     // selected index, so this emits exactly when the selection changed).
@@ -1960,8 +1506,7 @@ void MainWindow::toggleConnection()
         m_activePsiphonRegion = -1;
         if (m_proxyApplied)
             applyProxy(false);
-        updatePortLabel();
-        updateStatus();
+            updateStatus();
         m_tunTransition = false;
         return;
     }
@@ -2133,8 +1678,8 @@ bool MainWindow::addSingleConfigText(const QString &textIn)
     m_suppressConfigRestart = true;
     rebuildTree(newFlat);
     m_suppressConfigRestart = false;
-    if (newFlat < m_flatItems.size())
-        ui.configTree->setCurrentItem(m_flatItems.at(newFlat));
+    m_selectedFlat = newFlat;
+    onConfigChanged();
     saveAllSettings();
     appendLog(trText("Single config added."));
     updateStatus();
@@ -2143,8 +1688,10 @@ bool MainWindow::addSingleConfigText(const QString &textIn)
 
 void MainWindow::selectConfig(int flatIndex)
 {
-    if (flatIndex >= 0 && flatIndex < m_flatItems.size())
-        ui.configTree->setCurrentItem(m_flatItems.at(flatIndex));
+    if (flatIndex >= 0 && flatIndex < m_links.size()) {
+        m_selectedFlat = flatIndex;
+        onConfigChanged();
+    }
 }
 
 void MainWindow::pingConfig(int flatIndex)
@@ -2196,16 +1743,15 @@ void MainWindow::toggleConnect()
 
 void MainWindow::setUsePsiphon(bool on)
 {
-    if (ui.psiphonSwitch)
-        ui.psiphonSwitch->setChecked(on);
-    else
-        onPsiphonSwitchChanged(on);
+    onPsiphonSwitchChanged(on);
 }
 
 void MainWindow::selectRegion(int index)
 {
-    if (index >= 0 && index < ui.regionList->topLevelItemCount())
-        ui.regionList->setCurrentItem(ui.regionList->topLevelItem(index));
+    if (index >= 0 && index < RegionCatalog::count()) {
+        m_regionRow = index;
+        onRegionChanged(index);
+    }
 }
 
 void MainWindow::pingRegion(int index)
