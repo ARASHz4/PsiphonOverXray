@@ -31,6 +31,16 @@ void onReadyRead(ProcessManager *self, QProcess *p)
         if (line.isEmpty())
             continue;
         emit self->output(line);
+        // The sudo TUN core's output also goes to its log file (the UI log
+        // alone is not enough to debug a dead tunnel afterwards).
+        const QString tunLog = p->property("tunLogPath").toString();
+        if (!tunLog.isEmpty()) {
+            QFile lf(tunLog);
+            if (lf.open(QIODevice::WriteOnly | QIODevice::Append)) {
+                lf.write(line.toUtf8());
+                lf.write("\n");
+            }
+        }
         // Psiphon emits a ConnectedServerRegion notice once its tunnel is up.
         if (p->property("isPsiphon").toBool()) {
             const auto match = re.match(line);
@@ -380,6 +390,7 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
     // never prompt again. Falls through to the osascript daemonizer when
     // the helper is not installed.
     if (tunSudoReadyFor(binaryPath)) {
+        m_tunProc->setProperty("tunLogPath", logPath);
         m_tunProc->start(QStringLiteral("/usr/bin/sudo"),
                          {QStringLiteral("-n"), QString::fromLatin1(kTunInstalledBin),
                           QStringLiteral("run"), QStringLiteral("-c"), configPath});

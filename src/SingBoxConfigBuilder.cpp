@@ -44,13 +44,14 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     tun.insert(QStringLiteral("mtu"), 9000);
     tun.insert(QStringLiteral("auto_route"), true);
     tun.insert(QStringLiteral("strict_route"), false);
-    tun.insert(QStringLiteral("stack"), QStringLiteral("system"));
-    // DNS address derived by sing-box would be 172.28.0.2 (next after .1);
-    // used for direct queries to the tunnel address. (System-resolver
-    // queries are scoped to en0 and never reach it — the app points the
-    // Wi-Fi DNS at a public resolver while TUN is on instead.)
-    tun.insert(QStringLiteral("dns_mode"), QStringLiteral("hijack"));
-    tun.insert(QStringLiteral("dns_address"), QJsonArray{QStringLiteral("172.28.0.2")});
+    tun.insert(QStringLiteral("stack"), QStringLiteral("mixed"));
+    // dns_mode must stay disabled: sing-box 1.14's native/hijack modes try
+    // to set Apple interface DNS to the tunnel address (172.28.0.2), but
+    // with the system stack that endpoint never answers and name
+    // resolution dies. The app handles system DNS itself (public
+    // resolver on Wi-Fi while TUN runs); the explicit hijack-dns route
+    // rule below still catches unscoped queries entering the tunnel.
+    tun.insert(QStringLiteral("dns_mode"), QStringLiteral("disabled"));
 
     auto socksOutbound = [](const QString &tag, int port) {
         QJsonObject ob;
@@ -93,6 +94,7 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     doh.insert(QStringLiteral("tag"), QStringLiteral("doh"));
     doh.insert(QStringLiteral("server"), QStringLiteral("1.1.1.1"));
     doh.insert(QStringLiteral("path"), QStringLiteral("/dns-query"));
+    doh.insert(QStringLiteral("detour"), QStringLiteral("proxy"));
     QJsonObject localDns;
     localDns.insert(QStringLiteral("type"), QStringLiteral("local"));
     localDns.insert(QStringLiteral("tag"), QStringLiteral("local"));
