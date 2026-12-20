@@ -950,6 +950,13 @@ void MainWindow::pingAll()
 
 void MainWindow::stopPingTestProcess()
 {
+    if (m_pingProbe) {
+        auto *probe = m_pingProbe;
+        m_pingProbe = nullptr;
+        probe->disconnect();
+        probe->abort();
+        probe->deleteLater();
+    }
     if (m_pingProc && m_pingProc->state() != QProcess::NotRunning) {
         m_pingProc->terminate();
         if (!m_pingProc->waitForFinished(2000)) {
@@ -1043,6 +1050,10 @@ void MainWindow::startPingForRow(int row)
     }
 
     m_pingCurrentRow = row;
+    m_pingAttempts = 0;
+    m_pingSuccesses = 0;
+    m_pingBestMs = -1;
+    m_pingTimedOut = false;
     m_pingProc->start(bin, sing ? QStringList{QStringLiteral("run"), QStringLiteral("-c"), cfgPath}
                                 : QStringList{QStringLiteral("run"), QStringLiteral("-config"), cfgPath});
     if (!m_pingProc->waitForStarted(3000)) {
@@ -1051,6 +1062,67 @@ void MainWindow::startPingForRow(int row)
     }
 
     appendLog(trText("در حال تست کانفیگ %1 ...", "Testing config %1 ...").arg(row + 1));
+    // v2rayN-style: do not fire the request right after spawn — poll the
+    // SOCKS5 greeting until the test engine actually listens (Xray needs
+    // ~100ms+; firing immediately gets ConnectionRefused and fails the ping).
+    startPingProbe();
+}
+
+void MainWindow::startPingProbe()
+{
+    if (m_pingProbe) {
+        auto *old = m_pingProbe;
+        m_pingProbe = nullptr;
+        old->disconnect();
+        old->abort();
+        old->deleteLater();
+    }
+    m_pingProbeTimer.start();
+    auto *socket = new QTcpSocket(this);
+    m_pingProbe = socket;
+    connect(socket, &QTcpSocket::connected, this, [this, socket]() {
+        socket->write(QByteArray("\x05\x01\x00", 3)); // VER, NMETHODS=1, NO-AUTH
+    });
+    connect(socket, &QTcpSocket::readyRead, this, [this, socket]() {
+        const QByteArray data = socket->readAll();
+        if (data.size() >= 2 && data.at(0) == '\x05') { // server selected NO-AUTH: ready
+            socket->disconnect();
+            socket->abort();
+            socket->deleteLater();
+            if (m_pingProbe == socket)
+                m_pingProbe = nullptr;
+            issuePingRequest();
+        }
+    });
+    connect(socket, &QTcpSocket::errorOccurred, this, [this, socket](QAbstractSocket::SocketError) {
+        if (m_pingProbe == socket) {
+            m_pingProbe = nullptr;
+            socket->deleteLater();
+        }
+        if (!m_pingProc || m_pingProc->state() != QProcess::Running ||
+            m_pingProbeTimer.elapsed() >= kConfigPingTimeoutMs) {
+            // Engine died or never came up: fail this row (chain continues).
+            const int row = m_pingCurrentRow;
+            if (row >= 0) {
+                const QString result = trText("ناموفق", "Failed");
+                markConfigPingResult(row, result, false, false, 0);
+                if (m_pingAllActive)
+                    startPingForRow(++m_pingNextRow);
+            }
+            return;
+        }
+        const int rowAtError = m_pingCurrentRow;
+        QTimer::singleShot(50, this, [this, rowAtError]() {
+            if (m_pingCurrentRow == rowAtError)
+                startPingProbe();
+        });
+    });
+    socket->connectToHost(QStringLiteral("127.0.0.1"), kPingTestSocksPort);
+}
+
+void MainWindow::issuePingRequest()
+{
+    ++m_pingAttempts;
     m_pingTimer.start();
     QNetworkRequest req(QUrl(QStringLiteral("https://www.gstatic.com/generate_204")));
     req.setTransferTimeout(kConfigPingTimeoutMs);
@@ -1074,12 +1146,39 @@ void MainWindow::onConfigPingDone(QNetworkReply *reply)
     const qint64 ms = m_pingTimer.elapsed();
     const bool ok = reply->error() == QNetworkReply::NoError;
     const bool timedOut = !ok && (reply->error() == QNetworkReply::TimeoutError || ms >= kConfigPingTimeoutMs);
+    if (timedOut)
+        m_pingTimedOut = true;
     const int row = m_pingCurrentRow;
     reply->deleteLater();
+
+    // v2rayN GetRealPingTime: two GETs through the proxy, keep the minimum
+    // (the first one also warms DNS/TLS). One retry after a failure.
+    if (ok) {
+        if (m_pingBestMs < 0 || ms < m_pingBestMs)
+            m_pingBestMs = ms;
+        ++m_pingSuccesses;
+        if (m_pingSuccesses < 2) {
+            issuePingRequest();
+            return;
+        }
+    } else if (m_pingSuccesses > 0) {
+        // First GET succeeded, the warm-up second one blipped: keep the result.
+    } else if (m_pingAttempts < 2) {
+        const int rowAtFailure = m_pingCurrentRow;
+        QTimer::singleShot(500, this, [this, rowAtFailure]() {
+            if (m_pingCurrentRow == rowAtFailure && m_pingProc &&
+                m_pingProc->state() == QProcess::Running)
+                issuePingRequest();
+        });
+        return;
+    }
+
     stopPingTestProcess();
-    const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
-                              : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
-    markConfigPingResult(row, result, timedOut, ok, ms);
+    const bool success = m_pingSuccesses > 0;
+    const qint64 best = success ? m_pingBestMs : 0;
+    const QString result = success ? trText("%1ms", "%1 ms").arg(best)
+                                   : (m_pingTimedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
+    markConfigPingResult(row, result, !success && m_pingTimedOut, success, best);
     if (m_pingAllActive)
         startPingForRow(++m_pingNextRow);
 }

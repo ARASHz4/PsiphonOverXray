@@ -144,6 +144,8 @@ private:
     void pingAll();
     void startPingForRow(int row);
     void stopPingTestProcess();
+    void startPingProbe();
+    void issuePingRequest();
     void markConfigPingResult(int row, const QString &result, bool timedOut, bool ok, qint64 ms);
     bool startPsiphonForRegion(int index);
     void pingRegionRow(int row);
@@ -231,6 +233,12 @@ private:
     QNetworkAccessManager *m_pingNet = nullptr;
     QNetworkReply *m_pingReply = nullptr;
     int m_pingCurrentRow = -1;
+    QTcpSocket *m_pingProbe = nullptr;
+    QElapsedTimer m_pingProbeTimer;
+    int m_pingAttempts = 0;     // GETs issued for the current row
+    int m_pingSuccesses = 0;    // successful GETs (v2rayN measures twice, takes min)
+    qint64 m_pingBestMs = -1;
+    bool m_pingTimedOut = false;
 
     int m_activePsiphonRegion = -1;
     bool m_suppressRegionRestart = false;

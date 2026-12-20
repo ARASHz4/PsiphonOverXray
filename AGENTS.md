@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.5** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.6** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -189,6 +189,11 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   `https://www.gstatic.com/generate_204` request goes through it (like
   v2rayN's Real Delay). Region ping sends a real request through the Psiphon
   tunnel on `1081`.
+- After spawning the test engine, wait for its SOCKS5 greeting (poll every
+  50ms, like v2rayN's `WaitForProxyPort`) before sending the request —
+  firing immediately races Xray startup (~100ms) and fails every Xray ping
+  with ConnectionRefused. Then do two GETs and keep the minimum (v2rayN's
+  `GetRealPingTime`), with one retry on failure.
 - Standard timeouts: config `5000ms`, region `10000ms`.
 - Results go into the separate **Ping** column of the same list (not glued to
   the name). Colors: green `<300ms`, orange `<1000ms`, red `>=1000ms`;
