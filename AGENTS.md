@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.36** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.37** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -233,6 +233,9 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   with ConnectionRefused. Then do two GETs and keep the minimum, with one
   retry on failure.
 - Standard timeouts: config `5000ms`, region `10000ms`.
+- While a ping runs, its row shows a blue "Pinging…" text (set at ping
+  start via `setConfigPingText`, replaced by the result at the end);
+  same for region rows.
 - Results go into the separate **Ping** column of the same list (not glued to
   the name). Colors: green `<300ms`, orange `<1000ms`, red `>=1000ms`;
   timeout is shown red + bold as "Timeout" (localized), other failures as

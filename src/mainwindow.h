@@ -156,6 +156,7 @@ private:
     void startPingProbe();
     void issuePingRequest();
     void markConfigPingResult(int row, const QString &result, bool timedOut, bool ok, qint64 ms);
+    void setConfigPingText(int row, const QString &text, const QColor &color);
     bool startPsiphonForRegion(int index);
     void pingRegionRow(int row);
     void refreshConfigLabels();

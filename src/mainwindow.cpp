@@ -681,6 +681,13 @@ void MainWindow::pingRegionRow(int row)
     }
     m_regionPingInProgress = true;
     m_regionPingTarget = row;
+    if (row >= m_regionPingTexts.size()) {
+        m_regionPingTexts.resize(RegionCatalog::count());
+        m_regionPingColors.resize(RegionCatalog::count());
+    }
+    m_regionPingTexts[row] = trText("Pinging…");
+    m_regionPingColors[row] = QStringLiteral("#2563eb");
+    emit uiStateChanged();
     m_regionPingRestore = m_proc->psiphonRunning() ? m_activePsiphonRegion : -1;
     appendLog(trText("Testing region %1 ...").arg(RegionCatalog::codeAt(row)));
 
@@ -1010,27 +1017,38 @@ void MainWindow::stopPingTestProcess()
     }
 }
 
+void MainWindow::setConfigPingText(int row, const QString &text, const QColor &color)
+{
+    if (row < 0 || row >= m_links.size())
+        return;
+    if (row >= m_configPingSuffixes.size())
+        m_configPingSuffixes.resize(m_links.size());
+    m_configPingSuffixes[row] = text;
+    if (row < m_flatItems.size()) {
+        auto *item = m_flatItems.at(row);
+        item->setText(0, QStringLiteral("%1%2").arg(row == selectedFlatIndex() ? QStringLiteral("✓ ") : QString(),
+                                                    displayNameForEntry(m_links.at(row))));
+        item->setText(1, text);
+        item->setForeground(1, color);
+        QFont f = item->font(1);
+        f.setBold(false);
+        item->setFont(1, f);
+    }
+    // The QML model is configRows (NOTIFY uiStateChanged): without this the
+    // per-row ping text is computed but never shown in the QML ping column.
+    emit uiStateChanged();
+}
+
 void MainWindow::markConfigPingResult(int row, const QString &result, bool timedOut, bool ok, qint64 ms)
 {
-    if (row >= 0 && row < m_links.size()) {
-        if (row >= m_configPingSuffixes.size())
-            m_configPingSuffixes.resize(m_links.size());
-        m_configPingSuffixes[row] = result;
-        if (row < m_flatItems.size()) {
-            auto *item = m_flatItems.at(row);
-            item->setText(0, QStringLiteral("%1%2").arg(row == selectedFlatIndex() ? QStringLiteral("✓ ") : QString(),
-                                                        displayNameForEntry(m_links.at(row))));
-            item->setText(1, result);
-            item->setForeground(1, ok ? pingColorForMs(ms) : QColor(220, 38, 38));
-            QFont f = item->font(1);
-            f.setBold(timedOut);
-            item->setFont(1, f);
-        }
+    setConfigPingText(row, result, ok ? pingColorForMs(ms) : QColor(220, 38, 38));
+    if (row >= 0 && row < m_links.size() && row < m_flatItems.size()) {
+        auto *item = m_flatItems.at(row);
+        QFont f = item->font(1);
+        f.setBold(timedOut);
+        item->setFont(1, f);
     }
     appendLog(trText("Ping %1: %2").arg(row + 1).arg(result));
-    // The QML model is configRows (NOTIFY uiStateChanged): without this the
-    // result is computed but never shown in the QML ping column.
-    emit uiStateChanged();
 }
 
 void MainWindow::startPingForRow(int row)
@@ -1051,6 +1069,9 @@ void MainWindow::startPingForRow(int row)
         old->deleteLater();
     }
     stopPingTestProcess();
+    // Show the in-progress state in this row immediately (blue), replaced
+    // by the result when the ping finishes.
+    setConfigPingText(row, trText("Pinging…"), QColor(QStringLiteral("#2563eb")));
 
     auto fail = [this, row](bool timedOut) {
         const QString result = timedOut ? trText("Timeout") : trText("Failed");
@@ -2168,7 +2189,9 @@ QVariantList MainWindow::configRows() const
                 m.insert(QStringLiteral("pingText"), suffix);
                 m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("Timeout")));
                 QString col = QStringLiteral("#9ca3af");
-                if (suffix.contains(trText("Timeout"))) {
+                if (suffix == trText("Pinging…")) {
+                    col = QStringLiteral("#2563eb");
+                } else if (suffix.contains(trText("Timeout"))) {
                     col = QStringLiteral("#dc2626");
                 } else {
                     bool okNum = false;
@@ -2193,7 +2216,9 @@ QVariantList MainWindow::configRows() const
             m.insert(QStringLiteral("pingText"), suffix);
             m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("Timeout")));
             QString col = QStringLiteral("#9ca3af");
-            if (suffix.contains(trText("Timeout"))) {
+            if (suffix == trText("Pinging…")) {
+                col = QStringLiteral("#2563eb");
+            } else if (suffix.contains(trText("Timeout"))) {
                 col = QStringLiteral("#dc2626");
             } else {
                 bool okNum = false;

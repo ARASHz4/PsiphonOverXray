@@ -621,6 +621,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <translation>DNS اینترفیس تونل تنظیم شد (172.28.0.2).</translation>
         </message>
         <message>
+            <source>Pinging…</source>
+            <translation>در حال پینگ…</translation>
+        </message>
+        <message>
             <source>Could not set tunnel interface DNS; DNS may leak.</source>
             <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
         </message>
