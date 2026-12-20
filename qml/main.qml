@@ -36,17 +36,57 @@ Window {
         }
     }
 
-    // Plain Button on purpose: the OS-default (native) style ignores
-    // background/contentItem customization, so styling lives in the style
-    // itself — pressed/hover/disabled states come from the native theme.
-    // primary/danger/radius are kept for call-site compatibility only.
-    component PButton: Button {
+    // Custom button built from plain items (not a styled Button): the
+    // OS-default native style ignores Button background/contentItem
+    // customization and its button face camouflages against our light
+    // cards. Colors/states are therefore drawn here explicitly so the
+    // button stays visible and readable in both light and dark mode.
+    component PButton: Rectangle {
         id: btn
         property bool primary: false
         property bool danger: false
-        property int radius: 10
+        property string text: ""
+        property font font: btnLabel.font
+        signal clicked()
         implicitHeight: 34
-        font.pointSize: 13
+        implicitWidth: btnLabel.implicitWidth + 28
+        radius: 10 // Rectangle's own radius; instances may override (e.g. 14)
+        color: btn.danger ? (btnMouse.pressed ? "#991b1b" : "#dc2626")
+             : btn.primary ? (btnMouse.pressed ? "#1d4ed8" : "#2563eb")
+             : (btnMouse.pressed ? pressedColor : (btnMouse.containsMouse ? hoverColor : normalColor))
+        gradient: (btn.primary && !btn.danger && !btnMouse.pressed) ? btnGrad : null
+        border.color: (btn.primary || btn.danger) ? "transparent" : borderColor
+        border.width: (btn.primary || btn.danger) ? 0 : 1
+        opacity: btn.enabled ? 1.0 : 0.45
+        property color hoverColor: window.darkMode ? "#374151" : "#f3f4f6"
+        property color normalColor: window.darkMode ? "#1f2937" : "#ffffff"
+        property color pressedColor: window.darkMode ? "#4b5563" : "#e5e7eb"
+        property color borderColor: window.darkMode ? "#6b7280" : "#9ca3af"
+        Gradient {
+            id: btnGrad
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "#2563eb" }
+            GradientStop { position: 1.0; color: "#06b6d4" }
+        }
+        Text {
+            id: btnLabel
+            anchors.centerIn: parent
+            width: Math.max(0, btn.width - 16)
+            text: btn.text
+            color: (btn.primary || btn.danger) ? "white" : window.textColor
+            font.pointSize: 13
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        MouseArea {
+            id: btnMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: btn.enabled
+            cursorShape: Qt.PointingHandCursor
+            onClicked: btn.clicked()
+        }
     }
 
     component Card: Rectangle {

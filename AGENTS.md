@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.16** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.17** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -120,9 +120,12 @@ codesign --force --deep -s - build/PsiphonOverXray.app
   (`clearLog()`).
 - `main.cpp` sets **no** `QT_QUICK_CONTROLS_STYLE`: Qt's OS-default style
   is used (macOS Style / Windows Style / Fusion / Material...). Trade-off:
-  native styles silently ignore some `background`/`contentItem`
-  customization (e.g. `PButton` primary/danger colors on macOS) in
-  exchange for native control behaviour and states.
+  native styles silently ignore `background`/`contentItem` customization
+  in exchange for native control behaviour and states. `PButton` is
+  therefore *not* a styled `Button` but a custom Rectangle+MouseArea
+  (like the switches): its colors/borders are drawn explicitly so it
+  stays visible on the light cards in light mode, where the native
+  button face camouflages into the background.
 - `main.cpp` adds QML import paths (bundle `../Resources/qml` for deployed
   builds, `QLibraryInfo::Qml2ImportsPath` as dev fallback). Without
   `macdeployqt -qmldir=qml` the bundle has no QML modules and the app exits
