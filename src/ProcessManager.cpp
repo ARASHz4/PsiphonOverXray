@@ -114,37 +114,60 @@ bool runElevatedCapture(const QString &shellCmd, QString &out, QString &error)
     return true;
 }
 
-const char *kTunInstalledBin = "/usr/local/lib/psiphonoverxray/sing-box";
 const char *kTunInstalledDir = "/usr/local/lib/psiphonoverxray";
 
-QString bundledSingBoxVersion(const QString &binaryPath)
+QString installedPathFor(const QString &bundledBinary)
+{
+    return QString::fromLatin1(kTunInstalledDir) + QLatin1Char('/') + QFileInfo(bundledBinary).fileName();
+}
+
+QString versionFileFor(const QString &bundledBinary)
+{
+    return QString::fromLatin1(kTunInstalledDir) + QStringLiteral("/VERSION-") + QFileInfo(bundledBinary).fileName();
+}
+
+QStringList versionArgsFor(const QString &binaryPath)
+{
+    return binaryPath.contains(QStringLiteral("tun2proxy"))
+               ? QStringList{QStringLiteral("--version")}
+               : QStringList{QStringLiteral("version")};
+}
+
+QString bundledVersionOf(const QString &binaryPath)
 {
     QProcess proc;
-    proc.start(binaryPath, {QStringLiteral("version")});
+    proc.start(binaryPath, versionArgsFor(binaryPath));
     if (!proc.waitForStarted(3000) || !proc.waitForFinished(5000))
         return QString();
     const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
     return lines.isEmpty() ? QString() : lines.first().trimmed();
 }
 
+bool sudoProbeOk(const QStringList &args)
+{
+    QProcess probe;
+    QStringList full{QStringLiteral("-n")};
+    full += args;
+    probe.start(QStringLiteral("/usr/bin/sudo"), full);
+    return probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
+}
+
 bool tunSudoReadyFor(const QString &bundledBinary)
 {
-    QFileInfo installed(QString::fromLatin1(kTunInstalledBin));
-    if (!installed.isExecutable())
+    const QString installed = installedPathFor(bundledBinary);
+    QFileInfo info(installed);
+    if (!info.isExecutable())
         return false;
-    QFile versionFile(QString::fromLatin1(kTunInstalledDir) + QStringLiteral("/VERSION"));
+    QFile versionFile(versionFileFor(bundledBinary));
     if (!versionFile.open(QIODevice::ReadOnly))
         return false;
     const QString installedVersion = QString::fromUtf8(versionFile.readAll()).trimmed();
-    if (installedVersion.isEmpty() || installedVersion != bundledSingBoxVersion(bundledBinary))
+    if (installedVersion.isEmpty() || installedVersion != bundledVersionOf(bundledBinary))
         return false;
-    // Also requires the networksetup entries (TUN system-DNS switching);
-    // older installs lack them and must be refreshed once.
-    QProcess probe;
-    probe.start(QStringLiteral("/usr/bin/sudo"),
-                {QStringLiteral("-n"), QStringLiteral("/usr/sbin/networksetup"),
-                 QStringLiteral("-getdnsservers"), QStringLiteral("Wi-Fi")});
-    return probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
+    // Probe the exact sudo entry this binary will use.
+    if (bundledBinary.contains(QStringLiteral("tun2proxy")))
+        return sudoProbeOk({installed, QStringLiteral("--version")});
+    return sudoProbeOk({installed, QStringLiteral("run"), QStringLiteral("--help")});
 }
 
 qint64 childPidOf(qint64 parentPid)
@@ -326,29 +349,36 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
     if (tunSudoReadyFor(bundledBinary))
         return true;
     const QString user = QString::fromLocal8Bit(qgetenv("USER")).trimmed();
-    const QString version = bundledSingBoxVersion(bundledBinary);
+    const QString version = bundledVersionOf(bundledBinary);
     if (user.isEmpty() || version.isEmpty()) {
-        error = QStringLiteral("Cannot determine user or sing-box version for TUN helper setup.");
+        error = QStringLiteral("Cannot determine user or TUN binary version for helper setup.");
         return false;
     }
-    const QString installed = QString::fromLatin1(kTunInstalledBin);
+    const QString installed = installedPathFor(bundledBinary);
     const QString dir = QString::fromLatin1(kTunInstalledDir);
     // Single line (no embedded newline: AppleScript strings cannot span lines).
+    // Both tunnel binaries are always allowed so either engine can be
+    // installed first; networksetup stays for legacy DNS restore.
     const QString sudoers =
-        QStringLiteral("%1 ALL=(root) NOPASSWD: %2 run *, /bin/kill *, "
+        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, /bin/kill *, "
                        "/usr/sbin/networksetup -setdnsservers *, "
                        "/usr/sbin/networksetup -getdnsservers *")
-            .arg(user, installed);
+            .arg(user, dir);
     const QString tmp = QStringLiteral("/tmp/psiphonoverxray.sudoers.tmp");
     // NOTE: %s must stay a bare %s (no %%): QString::arg only replaces
     // %1..%99, so %%s reaches printf literally and writes "%s" into the
     // files (which broke the version check and the sudoers content).
+    // The pam_tid step enables Touch ID for sudo/admin prompts system-wide
+    // (the osascript sheet is already the native macOS dialog; this makes
+    // it offer biometry instead of only a typed password).
     const QString shell =
-        QStringLiteral("install -d -m 0755 %1 && cp %2 %3 && chown root:wheel %3 && chmod 0755 %3 && "
+        QStringLiteral("touch /etc/pam.d/sudo_local && "
+                       "(grep -q pam_tid /etc/pam.d/sudo_local || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local) && "
+                       "install -d -m 0755 %1 && cp %2 %3 && chown root:wheel %3 && chmod 0755 %3 && "
                        "printf '%s' %4 > %5 && printf '%s\\n' %6 > %7 && visudo -c -f %7 >/dev/null && "
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
-                 shellQuote(version), shellQuote(dir + QStringLiteral("/VERSION")),
+                 shellQuote(version), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
     if (!runElevatedCapture(shell, out, error))
@@ -394,7 +424,7 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
     if (tunSudoReadyFor(binaryPath)) {
         m_tunProc->setProperty("tunLogPath", logPath);
         m_tunProc->start(QStringLiteral("/usr/bin/sudo"),
-                         {QStringLiteral("-n"), QString::fromLatin1(kTunInstalledBin),
+                         {QStringLiteral("-n"), installedPathFor(binaryPath),
                           QStringLiteral("run"), QStringLiteral("-c"), configPath});
         if (!m_tunProc->waitForStarted(3000)) {
             error = QStringLiteral("Failed to launch TUN core via sudo.");
@@ -435,7 +465,8 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
         }
         script.write(
             "import os, sys\n"
-            "binary, config, log, pidfile = sys.argv[1:5]\n"
+            "binary, log, pidfile = sys.argv[1:4]\n"
+            "args = sys.argv[4:]\n"
             "if os.fork() > 0:\n"
             "    sys.exit(0)\n"
             "os.setsid()\n"
@@ -448,11 +479,11 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
             "os.dup2(devnull, 0)\n"
             "with open(pidfile, 'w') as f:\n"
             "    f.write(str(os.getpid()))\n"
-            "os.execv(binary, [binary, 'run', '-c', config])\n");
+            "os.execv(binary, [binary] + args)\n");
     }
-    const QString shell = QStringLiteral("/usr/bin/python3 %1 %2 %3 %4 %5")
-                              .arg(shellQuote(scriptPath), shellQuote(binaryPath), shellQuote(configPath),
-                                   shellQuote(logPath), shellQuote(pidFilePath));
+    const QString shell = QStringLiteral("/usr/bin/python3 %1 %2 %3 %4 'run' '-c' %5")
+                              .arg(shellQuote(scriptPath), shellQuote(binaryPath), shellQuote(logPath),
+                                   shellQuote(pidFilePath), shellQuote(configPath));
     QString out;
     if (!runElevatedCapture(shell, out, error))
         return false;
@@ -486,6 +517,115 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
 #else
     Q_UNUSED(binaryPath); Q_UNUSED(configPath); Q_UNUSED(logPath);
     error = QStringLiteral("TUN mode is only supported on macOS in this build.");
+    return false;
+#endif
+}
+
+bool ProcessManager::startTun2Proxy(const QString &binaryPath, int socksPort, const QString &logPath, QString &error)
+{
+#if defined(Q_OS_MACOS)
+    if (tunRunning())
+        return true;
+    clearTun();
+    const QStringList tunArgs{QStringLiteral("--tun"), QStringLiteral("utun100"),
+                              QStringLiteral("--proxy"), QStringLiteral("socks5://127.0.0.1:%1").arg(socksPort),
+                              QStringLiteral("--dns"), QStringLiteral("virtual"),
+                              QStringLiteral("--dns-addr"), QStringLiteral("1.1.1.1")};
+    if (tunSudoReadyFor(binaryPath)) {
+        m_tunProc->setProperty("tunLogPath", logPath);
+        QStringList args{QStringLiteral("-n"), installedPathFor(binaryPath)};
+        args += tunArgs;
+        m_tunProc->start(QStringLiteral("/usr/bin/sudo"), args);
+        if (!m_tunProc->waitForStarted(3000)) {
+            error = QStringLiteral("Failed to launch tun2proxy via sudo.");
+            return false;
+        }
+        m_tunPid = m_tunProc->processId();
+        for (int i = 0; i < 20 && m_tunChildPid <= 0; ++i) {
+            m_tunChildPid = childPidOf(m_tunPid);
+            if (m_tunChildPid <= 0 && m_tunProc->state() != QProcess::Running)
+                break;
+            if (m_tunChildPid <= 0)
+                sleepWithEvents(100);
+        }
+        if (m_tunProc->state() != QProcess::Running) {
+            clearTun();
+            error = QStringLiteral("tun2proxy (sudo) exited immediately — see the Log page.");
+            return false;
+        }
+        m_tunTimer->start(1000);
+        emit stateChanged();
+        return true;
+    }
+    // Fallback: double-fork daemonize via osascript (prompts each time).
+    const QString dir = QFileInfo(logPath).absolutePath();
+    const QString scriptPath = dir + QStringLiteral("/tun-daemonize.py");
+    const QString pidFilePath = dir + QStringLiteral("/tun-core.pid");
+    m_tunCorePidPath = pidFilePath;
+    QFile::remove(pidFilePath);
+    {
+        QFile script(scriptPath);
+        if (!script.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            error = QStringLiteral("Cannot write TUN daemonizer script.");
+            return false;
+        }
+        script.write(
+            "import os, sys\n"
+            "binary, log, pidfile = sys.argv[1:4]\n"
+            "args = sys.argv[4:]\n"
+            "if os.fork() > 0:\n"
+            "    sys.exit(0)\n"
+            "os.setsid()\n"
+            "if os.fork() > 0:\n"
+            "    sys.exit(0)\n"
+            "logf = open(log, 'ab')\n"
+            "os.dup2(logf.fileno(), 1)\n"
+            "os.dup2(logf.fileno(), 2)\n"
+            "devnull = os.open(os.devnull, os.O_RDONLY)\n"
+            "os.dup2(devnull, 0)\n"
+            "with open(pidfile, 'w') as f:\n"
+            "    f.write(str(os.getpid()))\n"
+            "os.execv(binary, [binary] + args)\n");
+    }
+    QStringList quotedArgs;
+    for (const QString &a : tunArgs)
+        quotedArgs.append(shellQuote(a));
+    const QString shell = QStringLiteral("/usr/bin/python3 %1 %2 %3 %4 %5")
+                              .arg(shellQuote(scriptPath), shellQuote(binaryPath), shellQuote(logPath),
+                                   shellQuote(pidFilePath), quotedArgs.join(QLatin1Char(' ')));
+    QString out;
+    if (!runElevatedCapture(shell, out, error))
+        return false;
+    qint64 pid = -1;
+    for (int i = 0; i < 60 && pid <= 0; ++i) {
+        QFile pidFile(pidFilePath);
+        if (pidFile.open(QIODevice::ReadOnly)) {
+            bool okNum = false;
+            pid = QString::fromUtf8(pidFile.readAll()).trimmed().toLongLong(&okNum);
+            if (!okNum)
+                pid = -1;
+        }
+        if (pid <= 0)
+            sleepWithEvents(50);
+    }
+    if (pid <= 0) {
+        error = QStringLiteral("tun2proxy daemon did not report a pid — see tun-core.log.");
+        return false;
+    }
+    m_tunPid = pid;
+    for (int i = 0; i < 8 && !pidAlive(pid); ++i)
+        sleepWithEvents(250);
+    if (!pidAlive(pid)) {
+        clearTun();
+        error = QStringLiteral("tun2proxy exited immediately — see tun-core.log.");
+        return false;
+    }
+    m_tunTimer->start(1000);
+    emit stateChanged();
+    return true;
+#else
+    Q_UNUSED(binaryPath); Q_UNUSED(socksPort); Q_UNUSED(logPath);
+    error = QStringLiteral("tun2proxy TUN is only supported on macOS in this build.");
     return false;
 #endif
 }

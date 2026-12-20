@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.30** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.31** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -150,6 +150,7 @@ Everything is stored with `QSettings` (organization/name set in `main.cpp`):
 | `language` | UI language (`fa` / `en`) |
 | `themeMode` | UI theme (`system` / `light` / `dark`, default system) |
 | `tunMode` | TUN mode on/off |
+| `tunEngine` | TUN engine (`singbox` / `tun2proxy`) |
 
 On every successful fetch the new links replace the previous ones and are
 saved. On startup the saved URL/configs are reloaded into the UI.
@@ -316,20 +317,26 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   DoH (1.1.1.1, `detour: proxy`) inside the tunnel (`.local` via the
   system resolver), with stack `system` and `dns_mode: disabled` — the
   1.14 native/hijack DNS modes point Apple interface DNS at the tunnel
-  address, which never answers and kills all resolution; the app sets
-  system DNS itself (below). Hijacking alone is NOT
-  enough on macOS: the CLI core does not set Apple interface DNS, and
-  scoped system-resolver queries go straight to the LAN/ISP resolver on
-  en0 without ever entering the utun. While the pre-core runs, the app
-  therefore points the Wi-Fi service DNS at the tunnel address
-  (172.28.0.2; saved to `tun-dns-backup.txt`,
-  restored on stop/disconnect/quit and on next launch after a crash) via
-  password-less sudo `networksetup` (the sudoers rule includes
-  `-setdnsservers *`/`-getdnsservers *`; readiness probes it, so older
-  installs refresh once). Restoring a DHCP (empty) backup needs the
-  literal token `empty` — bare `-setdnsservers <service>` errors with
-  "amount of parameters was not correct" on current macOS and must never
-  fall through to the elevated prompt path.
+  address, which never answers and kills all resolution. The app does
+  **not** rewrite system DNS anymore (removed in 0.3.31 after repeated
+  breakage: scoped system-resolver queries exit via en0 and never reach
+  the tunnel, and pointing Wi-Fi DNS at the tunnel address or a public
+  resolver each broke resolution on the reference machine). Only the
+  restore path remains, to clean up `tun-dns-backup.txt` leftovers from
+  older builds (restore uses the literal `empty` token; bare
+  `-setdnsservers <service>` errors on current macOS).
+- **Tunnel engine choice** (Settings, persisted `tunEngine`):
+  `singbox` (default, selector-based pre-core above) or `tun2proxy`
+  (needs a `tun2proxy` binary in `resources/`, launched as
+  `--tun utun100 --proxy socks5://127.0.0.1:<engine|psiphon port>
+  --dns virtual --dns-addr 1.1.1.1`; Psiphon toggles restart it since it
+  has no runtime selector). Same macOS scoped-resolver limitation
+  applies to tun2proxy's virtual DNS — it only sees queries actually
+  sent to it, so the leak class is OS-level, not engine-level (Xray's
+  own TUN likewise does not configure system DNS on macOS).
+- The one-time helper setup also enables Touch ID for sudo
+  (`auth sufficient pam_tid.so` in `/etc/pam.d/sudo_local`), so the
+  native admin sheet offers biometry where enrolled.
 
 ## Psiphon configuration
 

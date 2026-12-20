@@ -926,6 +926,27 @@ Window {
             Layout.fillWidth: true
             spacing: 10
             Text {
+                text: qsTr("Tunnel engine")
+                color: window.textColor
+                font.pointSize: 13
+                font.bold: true
+                Layout.fillWidth: true
+            }
+            PButton {
+                text: "sing-box"
+                primary: appController.tunEngine === "singbox"
+                onClicked: appController.setTunEngine("singbox")
+            }
+            PButton {
+                text: "tun2proxy"
+                primary: appController.tunEngine === "tun2proxy"
+                onClicked: appController.setTunEngine("tun2proxy")
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Text {
                 text: qsTr("Language")
                 color: window.textColor
                 font.pointSize: 13

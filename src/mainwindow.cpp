@@ -83,6 +83,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_lang = languageFromString(saved.language);
     m_usePsiphon = saved.usePsiphon;
     m_tunMode = saved.tunMode;
+    m_tunEngine = (saved.tunEngine == QStringLiteral("tun2proxy")) ? saved.tunEngine : QStringLiteral("singbox");
     m_themeMode = (saved.themeMode == QStringLiteral("light") || saved.themeMode == QStringLiteral("dark"))
                       ? saved.themeMode
                       : QStringLiteral("system");
@@ -509,6 +510,7 @@ void MainWindow::saveAllSettings()
     d.regionCode = RegionCatalog::codeAt(currentRegionRow());
     d.modeIndex = 0;
     d.tunMode = m_tunMode;
+    d.tunEngine = m_tunEngine;
     d.themeMode = m_themeMode;
     d.language = languageToString(m_lang);
     m_settings.save(d);
@@ -645,7 +647,7 @@ bool MainWindow::startPsiphonForRegion(int index)
     m_proc->restartPsiphon(bin, cfg, base);
     if (m_proc->psiphonRunning()) {
         m_activePsiphonRegion = index;
-        applyTunSelector(); // TUN traffic now exits via Psiphon (same SOCKS port, no restart)
+        applyTunSelector(true); // TUN traffic now exits via Psiphon
         QTimer::singleShot(20000, this, [this, index]() {
             if (m_usePsiphon && m_proc->psiphonRunning() && m_activePsiphonRegion == index &&
                 !m_regionPingInProgress && m_autoPingedRegion != index) {
@@ -808,7 +810,7 @@ void MainWindow::onPsiphonSwitchChanged(bool on)
         m_proc->stopPsiphon();
         m_activePsiphonRegion = -1;
         m_autoPingedRegion = -1;
-        applyTunSelector(); // TUN traffic back to the engine directly
+        applyTunSelector(true); // TUN traffic back to the engine directly
         if (m_proxyApplied)
             applyProxy(true);
         appendLog(trText("سایفون خاموش شد — خروجی مستقیم موتور.", "Psiphon off — direct engine output."));
@@ -896,7 +898,7 @@ void MainWindow::updateStatus()
                             QString::number(m_activePsiphonRegion), QString::number(currentRegionRow()),
                             QString::number(selectedFlatIndex()), m_engineName,
                             languageToString(m_lang), QString::number(m_usePsiphon ? 1 : 0),
-                            QString::number(m_tunMode ? 1 : 0)}
+                            QString::number(m_tunMode ? 1 : 0), m_tunEngine}
                             .join(QLatin1Char('|'));
     if (key != m_lastUiStateKey) {
         m_lastUiStateKey = key;
@@ -1723,41 +1725,6 @@ static bool runSudoNetworksetupDns(const QStringList &args)
     return proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
 }
 
-void MainWindow::applyTunDnsServers()
-{
-    const QString service = tunDnsServiceName();
-    QStringList saved;
-    {
-        QProcess proc;
-        proc.start(QStringLiteral("/usr/sbin/networksetup"),
-                   {QStringLiteral("-getdnsservers"), service});
-        if (proc.waitForFinished(3000)) {
-            const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
-            for (const QString &line : lines) {
-                const QString s = line.trimmed();
-                if (!s.isEmpty() && !s.startsWith(QStringLiteral("There aren't")))
-                    saved.append(s);
-            }
-        }
-    }
-    {
-        QFile bf(tunDnsBackupPath());
-        if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate))
-            bf.write(saved.join(QLatin1Char('\n')).toUtf8());
-    }
-    // Point the system resolver at the tunnel DNS address (172.28.0.2)
-    // while TUN is on: scoped queries to it follow the utun's connected
-    // route into the tunnel and are answered by hijack-dns via DoH
-    // (empirically verified). A public resolver instead would exit via
-    // en0 scoped — blocked/unreachable on some networks (e.g. phone
-    // hotspots drop external port 53), which kills all resolution.
-    if (runSudoNetworksetupDns({QStringLiteral("-setdnsservers"), service, QStringLiteral("172.28.0.2")})) {
-        appendLog(trText("DNS سیستم به آدرس تونل (172.28.0.2) اشاره می‌کند.", "System DNS pointed at the tunnel address (172.28.0.2)."));
-    } else {
-        appendLog(trText("تنظیم DNS تونل ناموفق بود؛ ممکن است DNS نشت کند.", "Could not set tunnel DNS; DNS may leak."));
-    }
-}
-
 void MainWindow::restoreTunDnsServers(bool allowElevatedFallback)
 {
     QFile bf(tunDnsBackupPath());
@@ -1834,6 +1801,31 @@ bool MainWindow::startTunPreCore()
             }
         }
     }
+    if (m_tunEngine == QStringLiteral("tun2proxy")) {
+        const QString bin2 = m_proc->findBinary(QStringLiteral("tun2proxy"));
+        if (bin2.isEmpty()) {
+            appendLog(trText("باینری tun2proxy برای TUN پیدا نشد.", "tun2proxy binary not found for TUN."));
+            emit errorOccurred(trText("باینری tun2proxy در پوشه Resources برنامه نیست؛ آن را آنجا بگذار و دوباره بیلد بگیر.",
+                                      "The tun2proxy binary is missing from the app Resources folder; place it there and rebuild."));
+            return false;
+        }
+        appendLog(trText("شروع tun2proxy — تأیید مدیر سیستم لازم است...", "Starting tun2proxy — administrator approval required..."));
+        QString sudoErr2;
+        if (m_proc->ensureTunSudoers(bin2, sudoErr2))
+            appendLog(trText("دستیار TUN بدون پسورد آماده است.", "Password-less TUN helper is ready."));
+        const int port = (m_usePsiphon && m_proc->psiphonRunning()) ? RegionCatalog::kPsiphonSocksPort
+                                                                    : RegionCatalog::kXraySocksPort;
+        QString err2;
+        if (!m_proc->startTun2Proxy(bin2, port, supportDir() + QStringLiteral("/tun-core.log"), err2)) {
+            appendLog(trText("شروع tun2proxy ناموفق بود: %1", "tun2proxy failed to start: %1").arg(err2));
+            return false;
+        }
+        QFile pidFile2(supportDir() + QStringLiteral("/tun.pid"));
+        if (pidFile2.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            pidFile2.write(QByteArray::number(m_proc->tunPid()));
+        appendLog(trText("حالت TUN (tun2proxy) روشن شد.", "TUN mode on (tun2proxy)."));
+        return true;
+    }
     const QString cfgPath = supportDir() + QStringLiteral("/tun-pre-config.json");
     const QJsonObject cfg = SingBoxConfigBuilder::buildTun(RegionCatalog::kXraySocksPort,
                                                            RegionCatalog::kPsiphonSocksPort,
@@ -1863,15 +1855,26 @@ bool MainWindow::startTunPreCore()
     if (pidFile.open(QIODevice::WriteOnly | QIODevice::Truncate))
         pidFile.write(QByteArray::number(m_proc->tunPid()));
     appendLog(trText("حالت TUN روشن شد — کل ترافیک سیستم تونل می‌شود.", "TUN mode on — all system traffic is tunnelled."));
-    applyTunDnsServers();
     applyTunSelector();
     return true;
 }
 
-void MainWindow::applyTunSelector()
+void MainWindow::applyTunSelector(bool restartTun2Proxy)
 {
     if (!m_proc->tunRunning())
         return;
+    if (m_tunEngine == QStringLiteral("tun2proxy")) {
+        // No runtime selector in tun2proxy: restart it aimed at the current
+        // upstream (engine SOCKS vs Psiphon SOCKS).
+        if (restartTun2Proxy && !m_tunTransition) {
+            m_tunTransition = true;
+            m_proc->stopTun();
+            QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
+            startTunPreCore();
+            m_tunTransition = false;
+        }
+        return;
+    }
     const QByteArray name = (m_usePsiphon && m_proc->psiphonRunning())
                                 ? QByteArrayLiteral("psiphon")
                                 : QByteArrayLiteral("engine");
@@ -1890,6 +1893,30 @@ void MainWindow::applyTunSelector()
     };
     send();
     QTimer::singleShot(1500, this, send);
+}
+
+void MainWindow::setTunEngine(const QString &engine)
+{
+    const QString normalized = (engine == QStringLiteral("tun2proxy")) ? engine : QStringLiteral("singbox");
+    if (m_tunEngine == normalized || m_tunTransition)
+        return;
+    const QString old = m_tunEngine;
+    m_tunEngine = normalized;
+    m_settings.setTunEngine(normalized);
+    appendLog(trText("موتور تونل: %1", "Tunnel engine: %1").arg(normalized));
+    if (m_proc->tunRunning()) {
+        m_tunTransition = true;
+        m_proc->stopTun();
+        QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
+        if (!startTunPreCore()) {
+            m_tunEngine = old;
+            m_settings.setTunEngine(old);
+            startTunPreCore();
+        }
+        m_tunTransition = false;
+    }
+    updateStatus();
+    emit uiStateChanged();
 }
 
 void MainWindow::setTunMode(bool on)

@@ -612,5 +612,9 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <source>Connect first, then enable TUN</source>
             <translation>اول وصل شو، بعد TUN را فعال کن</translation>
         </message>
+        <message>
+            <source>Tunnel engine</source>
+            <translation>موتور تونل</translation>
+        </message>
 </context>
 </TS>

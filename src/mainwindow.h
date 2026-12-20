@@ -51,6 +51,7 @@ public:
     Q_PROPERTY(bool usePsiphon READ usePsiphon WRITE setUsePsiphon NOTIFY uiStateChanged)
     Q_PROPERTY(bool tunMode READ tunMode WRITE setTunMode NOTIFY uiStateChanged)
     Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY uiStateChanged)
+    Q_PROPERTY(QString tunEngine READ tunEngine WRITE setTunEngine NOTIFY uiStateChanged)
     Q_PROPERTY(int activeRegionIndex READ activePsiphonRegion NOTIFY uiStateChanged)
     Q_PROPERTY(QString activeRegionCode READ activeRegionCode NOTIFY uiStateChanged)
     Q_PROPERTY(int selectedRegionIndex READ currentRegionRow NOTIFY uiStateChanged)
@@ -73,6 +74,8 @@ public:
     Q_INVOKABLE void setTunMode(bool on);
     QString themeMode() const { return m_themeMode; }
     Q_INVOKABLE void setThemeMode(const QString &mode);
+    QString tunEngine() const { return m_tunEngine; }
+    Q_INVOKABLE void setTunEngine(const QString &engine);
     int activePsiphonRegion() const { return m_activePsiphonRegion; }
     QString activeRegionCode() const
     {
@@ -161,10 +164,9 @@ private:
     void deleteSubscriptionGroup(int entryIndex);
     bool writeCoreConfig(QString &binaryName, QStringList &args);
     bool startTunPreCore();
-    void applyTunSelector();
+    void applyTunSelector(bool restartTun2Proxy = false);
     QString tunDnsServiceName() const;
     QString tunDnsBackupPath() const;
-    void applyTunDnsServers();
     void restoreTunDnsServers(bool allowElevatedFallback);
     QString defaultInterfaceName() const;
     void injectTunBind(QJsonObject &outbound, CoreEngine engine) const;
@@ -224,6 +226,7 @@ private:
     bool m_proxyApplied = false;
     bool m_usePsiphon = true;
     bool m_tunMode = false;
+    QString m_tunEngine = QStringLiteral("singbox"); // singbox | tun2proxy
     bool m_tunTransition = false; // reentrancy guard while elevated TUN start/stop waits pump events
     QString m_themeMode = QStringLiteral("system");
     QQmlEngine *m_qmlEngine = nullptr;
