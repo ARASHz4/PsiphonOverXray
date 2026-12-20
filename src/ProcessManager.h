@@ -32,6 +32,7 @@ public:
     // One-time setup of a root-owned sing-box copy + narrow NOPASSWD sudoers
     // rule, after which TUN start/stop never prompt for a password again.
     bool ensureTunSudoers(const QString &bundledBinary, QString &error);
+    bool ensurePamTid(QString &error);
     bool startTun2Proxy(const QString &binaryPath, int socksPort, const QString &logPath, QString &error);
     void stopTun();
     bool tunRunning() const;

@@ -14,6 +14,7 @@
 #if defined(Q_OS_MACOS)
 #include <cerrno>
 #include <csignal>
+#include <pwd.h>
 #include <unistd.h>
 #endif
 
@@ -158,7 +159,11 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     QFileInfo info(installed);
     if (!info.isExecutable())
         return false;
-    QFile versionFile(versionFileFor(bundledBinary));
+    // Backward compat: pre-0.3.31 installs used a single VERSION file.
+    QString versionPath = versionFileFor(bundledBinary);
+    if (!QFile::exists(versionPath) && info.fileName() == QStringLiteral("sing-box"))
+        versionPath = QString::fromLatin1(kTunInstalledDir) + QStringLiteral("/VERSION");
+    QFile versionFile(versionPath);
     if (!versionFile.open(QIODevice::ReadOnly))
         return false;
     const QString installedVersion = QString::fromUtf8(versionFile.readAll()).trimmed();
@@ -348,7 +353,11 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
 #if defined(Q_OS_MACOS)
     if (tunSudoReadyFor(bundledBinary))
         return true;
-    const QString user = QString::fromLocal8Bit(qgetenv("USER")).trimmed();
+    QString user = QString::fromLocal8Bit(qgetenv("USER")).trimmed();
+    if (user.isEmpty()) {
+        if (const struct passwd *pw = getpwuid(getuid()))
+            user = QString::fromLocal8Bit(pw->pw_name).trimmed();
+    }
     const QString version = bundledVersionOf(bundledBinary);
     if (user.isEmpty() || version.isEmpty()) {
         error = QStringLiteral("Cannot determine user or TUN binary version for helper setup.");
@@ -406,6 +415,28 @@ void ProcessManager::adoptTunPid(qint64 pid)
         m_tunTimer->start(1000);
     else
         clearTun();
+#endif
+}
+
+bool ProcessManager::ensurePamTid(QString &error)
+{
+#if defined(Q_OS_MACOS)
+    {
+        QFile pam(QStringLiteral("/etc/pam.d/sudo_local"));
+        if (pam.open(QIODevice::ReadOnly) && pam.readAll().contains("pam_tid"))
+            return true;
+    }
+    const QString shell =
+        QStringLiteral("touch /etc/pam.d/sudo_local && "
+                       "(grep -q pam_tid /etc/pam.d/sudo_local || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local)");
+    QString out;
+    if (!runElevatedCapture(shell, out, error))
+        return false;
+    emit output(QStringLiteral("Touch ID for sudo enabled (pam_tid)."));
+    return true;
+#else
+    Q_UNUSED(error);
+    return false;
 #endif
 }
 

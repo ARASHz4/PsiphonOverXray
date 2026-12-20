@@ -1813,6 +1813,11 @@ bool MainWindow::startTunPreCore()
         QString sudoErr2;
         if (m_proc->ensureTunSudoers(bin2, sudoErr2))
             appendLog(trText("دستیار TUN بدون پسورد آماده است.", "Password-less TUN helper is ready."));
+        else
+            appendLog(trText("نصب دستیار TUN ناموفق بود (%1)؛ با پرامپت موقت ادامه می‌دهیم.", "TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr2));
+        QString pamErr2;
+        if (!m_proc->ensurePamTid(pamErr2))
+            appendLog(trText("فعال‌سازی Touch ID برای sudo ناموفق بود (%1).", "Enabling Touch ID for sudo failed (%1).").arg(pamErr2));
         const int port = (m_usePsiphon && m_proc->psiphonRunning()) ? RegionCatalog::kPsiphonSocksPort
                                                                     : RegionCatalog::kXraySocksPort;
         QString err2;
@@ -1846,6 +1851,11 @@ bool MainWindow::startTunPreCore()
     QString sudoErr;
     if (m_proc->ensureTunSudoers(bin, sudoErr))
         appendLog(trText("دستیار TUN بدون پسورد آماده است.", "Password-less TUN helper is ready."));
+    else
+        appendLog(trText("نصب دستیار TUN ناموفق بود (%1)؛ با پرامپت موقت ادامه می‌دهیم.", "TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr));
+    QString pamErr;
+    if (!m_proc->ensurePamTid(pamErr))
+        appendLog(trText("فعال‌سازی Touch ID برای sudo ناموفق بود (%1).", "Enabling Touch ID for sudo failed (%1).").arg(pamErr));
     QString err;
     if (!m_proc->startTun(bin, cfgPath, supportDir() + QStringLiteral("/tun-core.log"), err)) {
         appendLog(trText("شروع TUN ناموفق بود: %1", "TUN failed to start: %1").arg(err));
