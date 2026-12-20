@@ -16,7 +16,10 @@ Window {
     SystemPalette {
         id: sysPal
     }
-    readonly property bool darkMode: sysPal.window.hslLightness < 0.5
+    // Theme: system (follow OS) / light / dark, chosen in Settings.
+    readonly property bool darkMode: appController.themeMode === "dark" ? true
+                                   : appController.themeMode === "light" ? false
+                                   : sysPal.window.hslLightness < 0.5
     readonly property color bgColor: darkMode ? "#0b1220" : "#f3f5f9"
     readonly property color cardColor: darkMode ? "#111827" : "#ffffff"
     readonly property color cardBorder: darkMode ? "#1f2937" : "#e5e7eb"
@@ -149,18 +152,9 @@ Window {
                 }
             }
             Item { Layout.fillWidth: true }
-            RowLayout {
-                spacing: 0
-                PButton {
-                    text: qsTr("فارسی")
-                    primary: appController.language === "fa"
-                    onClicked: appController.setLanguageByCode("fa")
-                }
-                PButton {
-                    text: qsTr("English")
-                    primary: appController.language === "en"
-                    onClicked: appController.setLanguageByCode("en")
-                }
+            PButton {
+                text: qsTr("⚙ Settings")
+                onClicked: settingsDialog.open()
             }
         }
 
@@ -665,6 +659,78 @@ Window {
                     text: qsTr("OK")
                     primary: true
                     onClicked: errorDialog.close()
+                }
+            }
+        }
+    }
+
+    // Settings: the common single-window QML pattern — a modal dialog
+    // opened from the header, sections with label-left / control-right rows.
+    Dialog {
+        id: settingsDialog
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(520, window.width * 0.85)
+        title: qsTr("Settings")
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 16
+            // Appearance
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Text {
+                    text: qsTr("Appearance")
+                    color: window.textColor
+                    font.pointSize: 13
+                    font.bold: true
+                    Layout.fillWidth: true
+                }
+                PButton {
+                    text: qsTr("System")
+                    primary: appController.themeMode === "system"
+                    onClicked: appController.setThemeMode("system")
+                }
+                PButton {
+                    text: qsTr("Light")
+                    primary: appController.themeMode === "light"
+                    onClicked: appController.setThemeMode("light")
+                }
+                PButton {
+                    text: qsTr("Dark")
+                    primary: appController.themeMode === "dark"
+                    onClicked: appController.setThemeMode("dark")
+                }
+            }
+            // Language
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Text {
+                    text: qsTr("Language")
+                    color: window.textColor
+                    font.pointSize: 13
+                    font.bold: true
+                    Layout.fillWidth: true
+                }
+                PButton {
+                    text: qsTr("فارسی")
+                    primary: appController.language === "fa"
+                    onClicked: appController.setLanguageByCode("fa")
+                }
+                PButton {
+                    text: qsTr("English")
+                    primary: appController.language === "en"
+                    onClicked: appController.setLanguageByCode("en")
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                PButton {
+                    text: qsTr("Close")
+                    primary: true
+                    onClicked: settingsDialog.close()
                 }
             }
         }

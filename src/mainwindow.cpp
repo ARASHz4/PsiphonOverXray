@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QQmlEngine>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -82,6 +83,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_lang = languageFromString(saved.language);
     m_usePsiphon = saved.usePsiphon;
     m_tunMode = saved.tunMode;
+    m_themeMode = (saved.themeMode == QStringLiteral("light") || saved.themeMode == QStringLiteral("dark"))
+                      ? saved.themeMode
+                      : QStringLiteral("system");
     m_lastSubscriptionUrl = saved.subscriptionUrl;
     applyLanguage();
 
@@ -495,6 +499,7 @@ void MainWindow::saveAllSettings()
     d.regionCode = RegionCatalog::codeAt(currentRegionRow());
     d.modeIndex = 0;
     d.tunMode = m_tunMode;
+    d.themeMode = m_themeMode;
     d.language = languageToString(m_lang);
     m_settings.save(d);
     persistLibrary();
@@ -521,6 +526,22 @@ void MainWindow::applyLanguage()
                 appendLog(QStringLiteral("Warning: psiphonoverxray_fa.qm not loaded; using English source strings."));
         }
     }
+    // QML qsTr() bindings only re-evaluate when the engine retranslates;
+    // without this, most of the QML page keeps the old language after a switch.
+    if (m_qmlEngine)
+        m_qmlEngine->retranslate();
+}
+
+void MainWindow::setThemeMode(const QString &mode)
+{
+    const QString normalized = (mode == QStringLiteral("light") || mode == QStringLiteral("dark"))
+                                   ? mode
+                                   : QStringLiteral("system");
+    if (m_themeMode == normalized)
+        return;
+    m_themeMode = normalized;
+    m_settings.setThemeMode(normalized);
+    emit uiStateChanged();
 }
 
 void MainWindow::setLanguage(AppLanguage lang)

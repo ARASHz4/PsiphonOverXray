@@ -13,6 +13,7 @@ struct AppSettingsData {
     int modeIndex = 0; // legacy (unused since mode selector removal)
     bool usePsiphon = true;
     bool tunMode = false;
+    QString themeMode = QStringLiteral("system"); // system | light | dark
     QString language = QStringLiteral("fa");
 };
 
@@ -27,5 +28,6 @@ public:
     void setModeIndex(int index) const;
     void setUsePsiphon(bool on) const;
     void setTunMode(bool on) const;
+    void setThemeMode(const QString &mode) const;
     void setLanguage(const QString &language) const;
 };

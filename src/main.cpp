@@ -22,6 +22,7 @@ int main(int argc, char *argv[])
     qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
 
     QQmlApplicationEngine engine;
+    controller.setQmlEngine(&engine); // lets applyLanguage() retranslate QML strings
     // Deployed bundle: QML modules live in Contents/Resources/qml (macdeployqt).
     // Dev builds: fall back to the Qt installation's qml import path.
     engine.addImportPath(QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/qml"));

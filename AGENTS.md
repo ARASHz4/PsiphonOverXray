@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.12** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.13** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -106,7 +106,11 @@ codesign --force --deep -s - build/PsiphonOverXray.app
   "is not a function" and the control looks dead. Likewise, errors on
   QML-initiated paths must go through `errorOccurred` (the QML dialog),
   never `QMessageBox` — its parent widget window is hidden, so the dialog
-  never appears and the button looks frozen.
+  never appears and the button looks frozen. Language switching must call
+  `QQmlEngine::retranslate()` (engine handed over via `setQmlEngine` from
+  `main.cpp`) or QML `qsTr` bindings keep the old language. Settings
+  (appearance + language) live in a modal `Dialog` opened from the header
+  ⚙ button; theme is a `themeMode` property (`system` follows the palette).
 - `main.cpp` forces the **Basic** controls style via
   `QT_QUICK_CONTROLS_STYLE=Basic` because the native macOS style silently
   ignores `background`/`contentItem` customization.
@@ -130,6 +134,8 @@ Everything is stored with `QSettings` (organization/name set in `main.cpp`):
 | `regionCode` | selected Psiphon region code (authoritative; not just an index) |
 | `usePsiphon` | whether the Psiphon switch is on |
 | `language` | UI language (`fa` / `en`) |
+| `themeMode` | UI theme (`system` / `light` / `dark`, default system) |
+| `tunMode` | TUN mode on/off |
 
 On every successful fetch the new links replace the previous ones and are
 saved. On startup the saved URL/configs are reloaded into the UI.

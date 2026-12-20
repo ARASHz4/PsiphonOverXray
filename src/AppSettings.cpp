@@ -24,6 +24,7 @@ AppSettingsData AppSettings::load() const
     d.modeIndex = settings.value(QString::fromLatin1(kKeyModeIdx), 0).toInt();
     d.usePsiphon = settings.value(QStringLiteral("usePsiphon"), true).toBool();
     d.tunMode = settings.value(QStringLiteral("tunMode"), false).toBool();
+    d.themeMode = settings.value(QStringLiteral("themeMode"), QStringLiteral("system")).toString();
     d.language = settings.value(QString::fromLatin1(kKeyLanguage), QStringLiteral("fa")).toString();
     return d;
 }
@@ -39,6 +40,7 @@ void AppSettings::save(const AppSettingsData &data) const
     settings.setValue(QString::fromLatin1(kKeyModeIdx), data.modeIndex);
     settings.setValue(QStringLiteral("usePsiphon"), data.usePsiphon);
     settings.setValue(QStringLiteral("tunMode"), data.tunMode);
+    settings.setValue(QStringLiteral("themeMode"), data.themeMode);
     settings.setValue(QString::fromLatin1(kKeyLanguage), data.language);
     settings.sync();
 }
@@ -90,5 +92,12 @@ void AppSettings::setTunMode(bool on) const
 {
     QSettings settings;
     settings.setValue(QStringLiteral("tunMode"), on);
+    settings.sync();
+}
+
+void AppSettings::setThemeMode(const QString &mode) const
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("themeMode"), mode);
     settings.sync();
 }

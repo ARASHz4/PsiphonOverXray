@@ -560,5 +560,37 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
             <source>Connect first, then pick a region</source>
             <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
         </message>
+        <message>
+            <source>⚙ Settings</source>
+            <translation>⚙ تنظیمات</translation>
+        </message>
+        <message>
+            <source>Settings</source>
+            <translation>تنظیمات</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>ظاهر</translation>
+        </message>
+        <message>
+            <source>System</source>
+            <translation>سیستم</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>روشن</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>تیره</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>زبان</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>بستن</translation>
+        </message>
 </context>
 </TS>

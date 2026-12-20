@@ -23,6 +23,7 @@ class QPoint;
 class QProcess;
 class QTcpSocket;
 class QNetworkAccessManager;
+class QQmlEngine;
 class QQuickWindow;
 class QTreeWidgetItem;
 
@@ -49,6 +50,7 @@ public:
     Q_PROPERTY(int appliedProxyPort READ appliedProxyPort NOTIFY uiStateChanged)
     Q_PROPERTY(bool usePsiphon READ usePsiphon WRITE setUsePsiphon NOTIFY uiStateChanged)
     Q_PROPERTY(bool tunMode READ tunMode WRITE setTunMode NOTIFY uiStateChanged)
+    Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY uiStateChanged)
     Q_PROPERTY(int activeRegionIndex READ activePsiphonRegion NOTIFY uiStateChanged)
     Q_PROPERTY(QString activeRegionCode READ activeRegionCode NOTIFY uiStateChanged)
     Q_PROPERTY(int selectedRegionIndex READ currentRegionRow NOTIFY uiStateChanged)
@@ -69,6 +71,8 @@ public:
     Q_INVOKABLE void setUsePsiphon(bool on);
     bool tunMode() const { return m_tunMode; }
     Q_INVOKABLE void setTunMode(bool on);
+    QString themeMode() const { return m_themeMode; }
+    Q_INVOKABLE void setThemeMode(const QString &mode);
     int activePsiphonRegion() const { return m_activePsiphonRegion; }
     QString activeRegionCode() const
     {
@@ -83,6 +87,7 @@ public:
     QVariantList regionRows() const;
     bool isQuitting() const { return m_quitting; }
     void setQmlWindow(QQuickWindow *window) { m_qmlWindow = window; }
+    void setQmlEngine(QQmlEngine *engine) { m_qmlEngine = engine; }
 
     Q_INVOKABLE void fetchSubscriptionUrl(const QString &url);
     Q_INVOKABLE bool addSingleConfigText(const QString &text);
@@ -214,6 +219,8 @@ private:
     bool m_proxyApplied = false;
     bool m_usePsiphon = true;
     bool m_tunMode = false;
+    QString m_themeMode = QStringLiteral("system");
+    QQmlEngine *m_qmlEngine = nullptr;
     int m_autoPingedRegion = -1;
     QString m_engineName;
     QLabel *m_statusConnLabel = nullptr;
