@@ -23,6 +23,7 @@ class QTcpSocket;
 class QNetworkAccessManager;
 class LibraryManager;
 class PingManager;
+class TunManager;
 class QQmlEngine;
 class QQuickWindow;
 
@@ -69,11 +70,11 @@ public:
     int appliedProxyPort() const { return m_appliedProxyPort; }
     bool usePsiphon() const { return m_usePsiphon; }
     Q_INVOKABLE void setUsePsiphon(bool on);
-    bool tunMode() const { return m_tunMode; }
+    bool tunMode() const;
     Q_INVOKABLE void setTunMode(bool on);
     QString themeMode() const { return m_themeMode; }
     Q_INVOKABLE void setThemeMode(const QString &mode);
-    QString tunEngine() const { return m_tunEngine; }
+    QString tunEngine() const;
     Q_INVOKABLE void setTunEngine(const QString &engine);
     int activePsiphonRegion() const { return m_activePsiphonRegion; }
     QString activeRegionCode() const
@@ -151,15 +152,7 @@ private:
     void deleteConfigAtFlat(int flat);
     void deleteSubscriptionGroup(int entryIndex);
     bool writeCoreConfig(QString &binaryName, QStringList &args);
-    bool startTunPreCore();
     void applyTunSelector(bool restartTun2Proxy = false);
-    QString tunDnsServiceName() const;
-    QString tunDnsBackupPath() const;
-    void restoreTunDnsServers(bool allowElevatedFallback);
-    void applyTunInterfaceDns();
-    void removeTunInterfaceDns();
-    QString defaultInterfaceName() const;
-    void injectTunBind(QJsonObject &outbound, CoreEngine engine) const;
     bool writePsiphonConfigFile(int regionIndex, const QString &path);
     void appendLog(const QString &text);
     void updateStatus();
@@ -196,8 +189,7 @@ private:
     bool m_quitting = false;
     bool m_proxyApplied = false;
     bool m_usePsiphon = true;
-    bool m_tunMode = false;
-    QString m_tunEngine = QStringLiteral("singbox"); // singbox | tun2proxy
+    TunManager *m_tun = nullptr;
     bool m_tunTransition = false; // reentrancy guard while elevated TUN start/stop waits pump events
     QString m_themeMode = QStringLiteral("system");
     QQmlEngine *m_qmlEngine = nullptr;

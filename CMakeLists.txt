@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.49 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.50 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -37,6 +37,8 @@ set(SOURCES
     src/ProcessManager.h
     src/SystemProxy.cpp
     src/SystemProxy.h
+    src/TunManager.cpp
+    src/TunManager.h
 )
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/PsiphonOverXray.icns)

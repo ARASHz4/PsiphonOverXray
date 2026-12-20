@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.49** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.50** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -51,6 +51,9 @@ src/
                            removed in 0.3.44–0.3.47)
   LibraryManager.*         config library state (entries/links/selection/ping
                            texts/collapsed groups) + JSON persistence
+  TunManager.*             TUN mode/engine state, pre-core lifecycle
+                           (sing-box selector / tun2proxy), per-interface DNS,
+                           outbound bind injection
   RegionCatalog.*          supported Psiphon regions and fixed ports
   AppSettings.*            QSettings persistence
   SubscriptionManager.*    subscription fetch + Base64/link parsing
