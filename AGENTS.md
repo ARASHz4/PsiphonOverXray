@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.44** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.45** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -46,9 +46,11 @@ translations/
   psiphonoverxray_fa.ts    Persian translation (standard Qt Linguist)
 src/
   main.cpp                 entry point; loads the QML UI, version from Version.h
-  mainwindow.*             business logic + orchestration (QML controller;
-                           legacy widget UI and its .ui form removed in 0.3.44 —
+  mainwindow.*             business logic + orchestration (backend; legacy
+                           widget UI and its .ui form removed in 0.3.44 —
                            selection state lives in plain members now)
+  AppController.*          QML-facing facade (all Q_PROPERTY/Q_INVOKABLE for
+                           QML, forwards to MainWindow; re-emits its signals)
   RegionCatalog.*          supported Psiphon regions and fixed ports
   AppSettings.*            QSettings persistence
   SubscriptionManager.*    subscription fetch + Base64/link parsing
@@ -127,9 +129,11 @@ codesign --force --deep -s - build/PsiphonOverXray.app
   `UnqualifiedAccess` category project-wide (the file intentionally uses
   unqualified outer-id/context-property access from nested components;
   `pragma ComponentBehavior: Bound` would require restructuring them).
-- `MainWindow` is the controller; its widget window stays hidden (never
-  shown). QML talks to it through `Q_PROPERTY` / `Q_INVOKABLE`
-  (`appController` context property): config/region models, ping results,
+- `AppController` is the QML-facing controller (`appController` context
+  property): it owns every `Q_PROPERTY` / `Q_INVOKABLE` and forwards to
+  the `MainWindow` backend (which carries no QML surface anymore),
+  re-emitting its `uiStateChanged`/`logChanged`/`errorOccurred` signals.
+  QML talks only to the facade: config/region models, ping results,
   connection state, log text. **Every method QML calls must be
   `Q_INVOKABLE`** (including property setters used as functions and
   `pingSelected`) — a plain method silently fails from QML with

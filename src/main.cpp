@@ -4,6 +4,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 
+#include "AppController.h"
 #include "Version.h"
 #include "mainwindow.h"
 
@@ -14,8 +15,9 @@ int main(int argc, char *argv[])
     app.setOrganizationName(QStringLiteral("Local"));
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
 
-    // Logic controller (the former widget window stays hidden; QML is the UI).
-    MainWindow controller;
+    // Backend (logic) + presentation facade exposed to QML as appController.
+    MainWindow backend;
+    AppController controller(&backend);
 
     // No QT_QUICK_CONTROLS_STYLE override: Qt picks the OS default style
     // (macOS Style on macOS, Windows Style on Windows, Fusion on Linux...).
@@ -24,18 +26,18 @@ int main(int argc, char *argv[])
     // control behaviour (pressed/disabled states, scroll bars, menus).
 
     QQmlApplicationEngine engine;
-    controller.setQmlEngine(&engine); // lets applyLanguage() retranslate QML strings
+    backend.setQmlEngine(&engine); // lets applyLanguage() retranslate QML strings
     // Deployed bundle: QML modules live in Contents/Resources/qml (macdeployqt).
     // Dev builds: fall back to the Qt installation's qml import path.
     engine.addImportPath(QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/qml"));
     engine.addImportPath(QLibraryInfo::path(QLibraryInfo::Qml2ImportsPath));
-    engine.rootContext()->setContextProperty(QStringLiteral("appController"), &controller);
+    engine.rootContext()->setContextProperty(QStringLiteral("appController"), &controller); // AppController facade
     engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    controller.setQmlWindow(window);
+    backend.setQmlWindow(window);
     if (window)
         window->show();
 

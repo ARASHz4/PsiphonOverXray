@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.44 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.45 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,6 +10,8 @@ set(CMAKE_AUTORCC ON)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools Quick)
 
 set(SOURCES
+    src/AppController.cpp
+    src/AppController.h
     src/main.cpp
     resources.qrc
     src/mainwindow.cpp

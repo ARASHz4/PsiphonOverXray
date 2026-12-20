@@ -41,40 +41,19 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
-    // --- QML-facing API (used by qml/main.qml as `appController`) ---
-    Q_PROPERTY(bool xrayRunning READ isXrayRunning NOTIFY uiStateChanged)
-    Q_PROPERTY(bool psiphonRunning READ isPsiphonRunning NOTIFY uiStateChanged)
-    Q_PROPERTY(bool running READ isRunning NOTIFY uiStateChanged)
-    Q_PROPERTY(bool proxyApplied READ isProxyApplied NOTIFY uiStateChanged)
-    Q_PROPERTY(int appliedProxyPort READ appliedProxyPort NOTIFY uiStateChanged)
-    Q_PROPERTY(bool usePsiphon READ usePsiphon WRITE setUsePsiphon NOTIFY uiStateChanged)
-    Q_PROPERTY(bool tunMode READ tunMode WRITE setTunMode NOTIFY uiStateChanged)
-    Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY uiStateChanged)
-    Q_PROPERTY(QString tunEngine READ tunEngine WRITE setTunEngine NOTIFY uiStateChanged)
-    Q_PROPERTY(int activeRegionIndex READ activePsiphonRegion NOTIFY uiStateChanged)
-    Q_PROPERTY(QString activeRegionCode READ activeRegionCode NOTIFY uiStateChanged)
-    Q_PROPERTY(int selectedRegionIndex READ currentRegionRow NOTIFY uiStateChanged)
-    Q_PROPERTY(QString engineName READ engineNameText NOTIFY uiStateChanged)
-    Q_PROPERTY(QString language READ languageCode NOTIFY uiStateChanged)
-    Q_PROPERTY(QString version READ appVersion CONSTANT)
-    Q_PROPERTY(QString logText READ logText NOTIFY logChanged)
-    Q_PROPERTY(QVariantList configRows READ configRows NOTIFY uiStateChanged)
-    Q_PROPERTY(QVariantList regions READ regionRows NOTIFY uiStateChanged)
-    Q_PROPERTY(bool quitting READ isQuitting NOTIFY uiStateChanged)
-
     bool isXrayRunning() const;
     bool isPsiphonRunning() const;
     bool isRunning() const { return isXrayRunning() || isPsiphonRunning(); }
     bool isProxyApplied() const { return m_proxyApplied; }
     int appliedProxyPort() const { return m_appliedProxyPort; }
     bool usePsiphon() const { return m_usePsiphon; }
-    Q_INVOKABLE void setUsePsiphon(bool on);
+    void setUsePsiphon(bool on);
     bool tunMode() const { return m_tunMode; }
-    Q_INVOKABLE void setTunMode(bool on);
+    void setTunMode(bool on);
     QString themeMode() const { return m_themeMode; }
-    Q_INVOKABLE void setThemeMode(const QString &mode);
+    void setThemeMode(const QString &mode);
     QString tunEngine() const { return m_tunEngine; }
-    Q_INVOKABLE void setTunEngine(const QString &engine);
+    void setTunEngine(const QString &engine);
     int activePsiphonRegion() const { return m_activePsiphonRegion; }
     QString activeRegionCode() const
     {
@@ -91,21 +70,22 @@ public:
     void setQmlWindow(QQuickWindow *window) { m_qmlWindow = window; }
     void setQmlEngine(QQmlEngine *engine) { m_qmlEngine = engine; }
 
-    Q_INVOKABLE void fetchSubscriptionUrl(const QString &url);
-    Q_INVOKABLE bool addSingleConfigText(const QString &text);
-    Q_INVOKABLE void selectConfig(int flatIndex);
-    Q_INVOKABLE void pingConfig(int flatIndex);
-    Q_INVOKABLE void pingAllConfigs();
-    Q_INVOKABLE void deleteConfig(int flatIndex);
-    Q_INVOKABLE void deleteSubscriptionEntry(int entryIndex);
-    Q_INVOKABLE void toggleGroup(int entryIndex);
-    Q_INVOKABLE void updateSubscriptionEntry(int entryIndex);
-    Q_INVOKABLE void toggleConnect();
-    Q_INVOKABLE void selectRegion(int index);
-    Q_INVOKABLE void pingRegion(int index);
-    Q_INVOKABLE void setLanguageByCode(const QString &code);
-    Q_INVOKABLE void quitCompletely();
-    Q_INVOKABLE void clearLog();
+    void fetchSubscriptionUrl(const QString &url);
+    bool addSingleConfigText(const QString &text);
+    void selectConfig(int flatIndex);
+    void pingConfig(int flatIndex);
+    void pingSelected();
+    void pingAllConfigs();
+    void deleteConfig(int flatIndex);
+    void deleteSubscriptionEntry(int entryIndex);
+    void toggleGroup(int entryIndex);
+    void updateSubscriptionEntry(int entryIndex);
+    void toggleConnect();
+    void selectRegion(int index);
+    void pingRegion(int index);
+    void setLanguageByCode(const QString &code);
+    void quitCompletely();
+    void clearLog();
 
 signals:
     void uiStateChanged();
@@ -142,7 +122,6 @@ private:
     void persistLibrary();
     void loadLibrary(const AppSettingsData &saved);
     void startSubscriptionFetch(const QString &url);
-    Q_INVOKABLE void pingSelected();
     void pingAll();
     bool buildPingEngineConfig(int row, QString &binaryPath, QStringList &args);
     void onPingRowStarted(int row);
