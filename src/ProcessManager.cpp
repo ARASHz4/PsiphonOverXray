@@ -316,9 +316,12 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
     // Single line (no embedded newline: AppleScript strings cannot span lines).
     const QString sudoers = QStringLiteral("%1 ALL=(root) NOPASSWD: %2 run *, /bin/kill *").arg(user, installed);
     const QString tmp = QStringLiteral("/tmp/psiphonoverxray.sudoers.tmp");
+    // NOTE: %s must stay a bare %s (no %%): QString::arg only replaces
+    // %1..%99, so %%s reaches printf literally and writes "%s" into the
+    // files (which broke the version check and the sudoers content).
     const QString shell =
         QStringLiteral("install -d -m 0755 %1 && cp %2 %3 && chown root:wheel %3 && chmod 0755 %3 && "
-                       "printf %%s %4 > %5 && printf %%s\\n %6 > %7 && visudo -c -f %7 >/dev/null && "
+                       "printf '%s' %4 > %5 && printf '%s\\n' %6 > %7 && visudo -c -f %7 >/dev/null && "
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
                  shellQuote(version), shellQuote(dir + QStringLiteral("/VERSION")),
