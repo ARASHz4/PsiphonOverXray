@@ -1745,15 +1745,14 @@ void MainWindow::applyTunDnsServers()
         if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate))
             bf.write(saved.join(QLatin1Char('\n')).toUtf8());
     }
-    // Point the system resolver at a public resolver while TUN is on:
-    // macOS scoped queries exit via en0 and never reach the utun, so the
-    // tunnel address (172.28.0.2) is unreachable that way (sites dead) —
-    // empirically confirmed. A public IP exits en0 directly: leak tests
-    // then show the public resolver instead of the ISP's. (Direct-to-
-    // resolver queries from apps are unscoped, enter the utun and are
-    // hijacked to DoH inside the tunnel as before.)
-    if (runSudoNetworksetupDns({QStringLiteral("-setdnsservers"), service, QStringLiteral("1.1.1.1")})) {
-        appendLog(trText("DNS سیستم هنگام TUN روی 1.1.1.1 تنظیم شد.", "System DNS set to 1.1.1.1 while TUN is on."));
+    // Point the system resolver at the tunnel DNS address (172.28.0.2)
+    // while TUN is on: scoped queries to it follow the utun's connected
+    // route into the tunnel and are answered by hijack-dns via DoH
+    // (empirically verified). A public resolver instead would exit via
+    // en0 scoped — blocked/unreachable on some networks (e.g. phone
+    // hotspots drop external port 53), which kills all resolution.
+    if (runSudoNetworksetupDns({QStringLiteral("-setdnsservers"), service, QStringLiteral("172.28.0.2")})) {
+        appendLog(trText("DNS سیستم به آدرس تونل (172.28.0.2) اشاره می‌کند.", "System DNS pointed at the tunnel address (172.28.0.2)."));
     } else {
         appendLog(trText("تنظیم DNS تونل ناموفق بود؛ ممکن است DNS نشت کند.", "Could not set tunnel DNS; DNS may leak."));
     }
