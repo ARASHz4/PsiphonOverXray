@@ -954,7 +954,7 @@ Window {
                 Layout.fillWidth: true
             }
             PButton {
-                text: qsTr("فارسی")
+                text: qsTr("Persian")
                 primary: appController.language === "fa"
                 onClicked: appController.setLanguageByCode("fa")
             }

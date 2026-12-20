@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.32** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.33** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -57,8 +57,10 @@ resources/                 helper binaries (git-ignored, copied into the bundle 
 
 ## Internationalization (standard Qt)
 
-- UI strings use `tr()` / the `trText(fa, en)` helper with English source
-  strings; Persian translations live in `translations/psiphonoverxray_fa.ts`.
+- UI strings use `tr()` / the single-arg `trText(en)` helper with English
+  source strings only — **no Persian text anywhere in code or comments**;
+  Persian lives solely in `translations/psiphonoverxray_fa.ts` (this
+  includes log messages, which go through the same `trText` path).
   QML strings use `qsTr(...)` (context `main` in the `.ts` file).
 - The build runs `qt_add_translations` + `lrelease`; the `.qm` is embedded in
   the bundle (`:/i18n/`).
@@ -224,7 +226,7 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - Standard timeouts: config `5000ms`, region `10000ms`.
 - Results go into the separate **Ping** column of the same list (not glued to
   the name). Colors: green `<300ms`, orange `<1000ms`, red `>=1000ms`;
-  timeout is shown red + bold as "Timeout" / «تایم‌اوت», other failures as
+  timeout is shown red + bold as "Timeout" (localized), other failures as
   "Failed". The selected config is marked with ✓ next to its name.
 - Region ping (button or right-click) temporarily connects that region,
   measures it, and restores the active region afterwards. The selected

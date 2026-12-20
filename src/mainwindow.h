@@ -134,9 +134,9 @@ private slots:
     void quitApp();
 
 private:
-    QString trText(const char *fa, const char *en) const
+    // English source strings only in code; Persian lives in the .ts file.
+    QString trText(const char *en) const
     {
-        (void)fa;
         return tr(en);
     }
     QString supportDir() const;

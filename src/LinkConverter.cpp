@@ -205,7 +205,7 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
         const QByteArray decoded = QByteArray::fromBase64(b64.toUtf8());
         const QJsonDocument doc = QJsonDocument::fromJson(decoded);
         if (!doc.isObject()) {
-            error = QStringLiteral("بدنهٔ VMess قابل خواندن نیست");
+            error = QStringLiteral("VMess body cannot be parsed");
             return false;
         }
         const QJsonObject v = doc.object();
@@ -257,7 +257,7 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
             }
             const int idx = ui.indexOf(QLatin1Char(':'));
             if (idx < 0) {
-                error = QStringLiteral("یوزرنیم Shadowsocks قابل خواندن نیست");
+                error = QStringLiteral("Shadowsocks username cannot be parsed");
                 return false;
             }
             method = ui.left(idx);
@@ -378,7 +378,7 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
         return true;
     }
 
-    error = QStringLiteral("پروتکل پشتیبانی نمی‌شود: %1").arg(scheme);
+    error = QStringLiteral("Unsupported protocol: %1").arg(scheme);
     return false;
 }
 
@@ -387,7 +387,7 @@ bool LinkConverter::outboundFromJsonText(const QString &text, CoreEngine &engine
     QJsonParseError perr;
     const QJsonDocument doc = QJsonDocument::fromJson(text.toUtf8(), &perr);
     if (perr.error != QJsonParseError::NoError || !doc.isObject()) {
-        error = QStringLiteral("JSON معتبر نیست: %1").arg(perr.errorString());
+        error = QStringLiteral("Invalid JSON: %1").arg(perr.errorString());
         return false;
     }
     const QJsonObject root = doc.object();
@@ -428,6 +428,6 @@ bool LinkConverter::outboundFromJsonText(const QString &text, CoreEngine &engine
         out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
         return true;
     }
-    error = QStringLiteral("کانفیگ JSON باید outbound از نوع Xray (protocol) یا sing-box (type) داشته باشد");
+    error = QStringLiteral("JSON config must contain an Xray (protocol) or sing-box (type) outbound");
     return false;
 }

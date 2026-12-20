@@ -238,7 +238,7 @@ MainWindow::MainWindow(QWidget *parent)
     onRegionChanged(currentRegionRow());
     applyPsiphonVisibility();
     if (!m_links.isEmpty())
-        appendLog(trText("کانفیگ‌های ذخیره‌شده بارگذاری شدند.", "Saved configs loaded."));
+        appendLog(trText("Saved configs loaded."));
     updateStatus();
 }
 
@@ -258,8 +258,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     if (m_tray && m_tray->isVisible() && !m_trayHintShown) {
         m_trayHintShown = true;
         m_tray->showMessage(QStringLiteral("PsiphonOverXray"),
-                            trText("برنامه در ترِی در حال اجرا باقی ماند. برای خروج کامل، از منوی ترِی گزینهٔ «خروج کامل» را بزنید.",
-                                   "App minimized to tray. Use the tray menu's \"Quit Completely\" to exit fully."),
+                            trText("App minimized to tray. Use the tray menu's \"Quit Completely\" to exit fully."),
                             QSystemTrayIcon::Information, 3000);
     }
 }
@@ -357,7 +356,7 @@ QString MainWindow::displayNameForEntry(const QString &payload) const
         return displayNameForLink(t);
     const QJsonDocument doc = QJsonDocument::fromJson(t.toUtf8());
     if (!doc.isObject())
-        return trText("کانفیگ JSON تکی", "Single JSON config");
+        return trText("Single JSON config");
     const QJsonObject root = doc.object();
     const QString remarks = root.value(QStringLiteral("remarks")).toString();
     if (!remarks.isEmpty())
@@ -383,14 +382,14 @@ QString MainWindow::displayNameForEntry(const QString &payload) const
             port = ob.value(QStringLiteral("server_port")).toVariant().toInt();
         }
         if (addr.isEmpty())
-            return trText("کانفیگ JSON تکی", "Single JSON config");
+            return trText("Single JSON config");
         return QStringLiteral("%1://%2:%3").arg(name, addr, QString::number(port));
     };
     if (!obs.isEmpty())
         return summarize(obs.first().toObject());
     if (root.contains(QStringLiteral("protocol")) || root.contains(QStringLiteral("type")))
         return summarize(root);
-    return trText("کانفیگ JSON تکی", "Single JSON config");
+    return trText("Single JSON config");
 }
 
 void MainWindow::rebuildTree(int restoreFlatIndex)
@@ -403,7 +402,7 @@ void MainWindow::rebuildTree(int restoreFlatIndex)
         if (e.isSubscription) {
             const QString host = QUrl(e.url).host();
             const QString title = host.isEmpty()
-                ? trText("اشتراک", "Subscription")
+                ? trText("Subscription")
                 : QStringLiteral("🌐 %1 (%2)").arg(host, QString::number(e.links.size()));
             auto *top = new QTreeWidgetItem(ui.configTree);
             top->setText(0, title);
@@ -570,32 +569,31 @@ void MainWindow::retranslateUi()
 {
     setWindowTitle(QStringLiteral("PsiphonOverXray"));
     ui.versionLabel->setText(QStringLiteral("v") + QStringLiteral(APP_VERSION));
-    ui.titleLabel->setText(trText("PsiphonOverXray — اتصال از طریق سایفون روی Xray",
-                                 "PsiphonOverXray — Psiphon over Xray"));
-    ui.addBtn->setText(trText("افزودن ＋", "Add ＋"));
+    ui.titleLabel->setText(trText("PsiphonOverXray — Psiphon over Xray"));
+    ui.addBtn->setText(trText("Add ＋"));
     if (m_addSubAction)
-        m_addSubAction->setText(trText("اشتراک (Subscription)", "Subscription"));
+        m_addSubAction->setText(trText("Subscription"));
     if (m_addSingleAction)
-        m_addSingleAction->setText(trText("کانفیگ تکی (Single config)", "Single config"));
-    ui.configLabel->setText(trText("کانفیگ‌ها:", "Configs:"));
-    ui.pingBtn->setText(trText("پینگ انتخاب‌شده", "Ping selected"));
-    ui.pingAllBtn->setText(trText("پینگ همه", "Ping all"));
-    ui.pingRegionBtn->setText(trText("پینگ ریجن انتخاب‌شده", "Ping selected region"));
-    ui.configTree->setHeaderLabels({trText("کانفیگ", "Config"), trText("پینگ", "Ping")});
-    ui.regionList->setHeaderLabels({trText("ریجن", "Region"), trText("پینگ", "Ping")});
-    ui.regionLabel->setText(trText("ریجن سایفون:", "Psiphon region:"));
-    ui.psiphonSwitch->setText(trText("سایفون", "Psiphon"));
-    ui.connectBtn->setText(trText("اتصال", "Connect"));
+        m_addSingleAction->setText(trText("Single config"));
+    ui.configLabel->setText(trText("Configs:"));
+    ui.pingBtn->setText(trText("Ping selected"));
+    ui.pingAllBtn->setText(trText("Ping all"));
+    ui.pingRegionBtn->setText(trText("Ping selected region"));
+    ui.configTree->setHeaderLabels({trText("Config"), trText("Ping")});
+    ui.regionList->setHeaderLabels({trText("Region"), trText("Ping")});
+    ui.regionLabel->setText(trText("Psiphon region:"));
+    ui.psiphonSwitch->setText(trText("Psiphon"));
+    ui.connectBtn->setText(trText("Connect"));
     if (m_showAction)
-        m_showAction->setText(trText("نمایش برنامه", "Show window"));
+        m_showAction->setText(trText("Show window"));
     if (m_quitAction)
-        m_quitAction->setText(trText("خروج کامل", "Quit completely"));
+        m_quitAction->setText(trText("Quit completely"));
     if (ui.settingsMenu)
-        ui.settingsMenu->setTitle(trText("تنظیمات", "Settings"));
+        ui.settingsMenu->setTitle(trText("Settings"));
     if (ui.langMenu)
-        ui.langMenu->setTitle(trText("زبان", "Language"));
+        ui.langMenu->setTitle(trText("Language"));
     if (ui.aboutAction)
-        ui.aboutAction->setText(trText("درباره اپلیکیشن", "About"));
+        ui.aboutAction->setText(trText("About"));
     if (ui.langFaAction)
         ui.langFaAction->setChecked(m_lang == AppLanguage::Fa);
     if (ui.langEnAction)
@@ -606,10 +604,10 @@ void MainWindow::retranslateUi()
 void MainWindow::updatePortLabel()
 {
     if (m_proc->psiphonRunning()) {
-        ui.portLabel->setText(trText("SOCKS سایفون: 127.0.0.1:%1", "Psiphon SOCKS: 127.0.0.1:%1")
+        ui.portLabel->setText(trText("Psiphon SOCKS: 127.0.0.1:%1")
                                   .arg(RegionCatalog::kPsiphonSocksPort));
     } else {
-        ui.portLabel->setText(trText("SOCKS مستقیم Xray: 127.0.0.1:%1", "Direct Xray SOCKS: 127.0.0.1:%1")
+        ui.portLabel->setText(trText("Direct Xray SOCKS: 127.0.0.1:%1")
                                   .arg(RegionCatalog::kXraySocksPort));
     }
 }
@@ -632,17 +630,17 @@ bool MainWindow::startPsiphonForRegion(int index)
         return false;
     const QString bin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
     if (bin.isEmpty()) {
-        appendLog(trText("باینری سایفون پیدا نشد.", "Psiphon binary not found."));
+        appendLog(trText("Psiphon binary not found."));
         return false;
     }
     const QString base = regionDir(index);
     QDir().mkpath(base);
     const QString cfg = base + QStringLiteral("/psiphon.config");
     if (!writePsiphonConfigFile(index, cfg)) {
-        appendLog(trText("نوشتن کانفیگ سایفون ناموفق بود.", "Failed to write Psiphon config."));
+        appendLog(trText("Failed to write Psiphon config."));
         return false;
     }
-    appendLog(trText("شروع سایفون %1 روی پورت SOCKS %2 ...", "Starting Psiphon %1 on SOCKS port %2...")
+    appendLog(trText("Starting Psiphon %1 on SOCKS port %2...")
                   .arg(RegionCatalog::codeAt(index), QString::number(RegionCatalog::kPsiphonSocksPort)));
     m_proc->restartPsiphon(bin, cfg, base);
     if (m_proc->psiphonRunning()) {
@@ -667,17 +665,17 @@ void MainWindow::pingRegionRow(int row)
     if (row < 0 || row >= RegionCatalog::count())
         return;
     if (!m_proc->xrayRunning()) {
-        appendLog(trText("اول اتصال Xray را وصل کن.", "Connect Xray first."));
+        appendLog(trText("Connect Xray first."));
         return;
     }
     if (m_regionPingInProgress) {
-        appendLog(trText("تست پینگ در حال انجام است.", "Ping test already in progress."));
+        appendLog(trText("Ping test already in progress."));
         return;
     }
     m_regionPingInProgress = true;
     m_regionPingTarget = row;
     m_regionPingRestore = m_proc->psiphonRunning() ? m_activePsiphonRegion : -1;
-    appendLog(trText("در حال تست ریجن %1 ...", "Testing region %1 ...").arg(RegionCatalog::codeAt(row)));
+    appendLog(trText("Testing region %1 ...").arg(RegionCatalog::codeAt(row)));
 
     m_suppressRegionRestart = true;
     ui.regionList->setCurrentItem(ui.regionList->topLevelItem(row));
@@ -716,8 +714,8 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
     reply->deleteLater();
     const int row = m_regionPingTarget;
     if (row >= 0 && row < RegionCatalog::count()) {
-        const QString result = ok ? trText("%1ms", "%1 ms").arg(ms)
-                                  : (timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
+        const QString result = ok ? trText("%1 ms").arg(ms)
+                                  : (timedOut ? trText("Timeout") : trText("Failed"));
         if (row >= m_regionPingTexts.size()) {
             m_regionPingTexts.resize(RegionCatalog::count());
             m_regionPingColors.resize(RegionCatalog::count());
@@ -732,7 +730,7 @@ void MainWindow::onRegionPingFinished(QNetworkReply *reply)
             f.setBold(timedOut);
             item->setFont(1, f);
         }
-        appendLog(trText("پینگ ریجن %1: %2", "Ping region %1: %2")
+        appendLog(trText("Ping region %1: %2")
                       .arg(RegionCatalog::codeAt(row), result));
     }
     m_regionPingInProgress = false;
@@ -757,7 +755,7 @@ void MainWindow::onRegionContextMenu(const QPoint &pos)
         return;
     const int row = ui.regionList->indexOfTopLevelItem(item);
     QMenu menu(this);
-    auto *pingAct = menu.addAction(trText("پینگ این ریجن", "Ping this region"));
+    auto *pingAct = menu.addAction(trText("Ping this region"));
     auto *chosen = menu.exec(ui.regionList->viewport()->mapToGlobal(pos));
     if (chosen == pingAct)
         pingRegionRow(row);
@@ -773,7 +771,7 @@ void MainWindow::refreshConfigLabels()
         const QString suffix = i < m_configPingSuffixes.size() ? m_configPingSuffixes.at(i) : QString();
         m_flatItems.at(i)->setText(1, suffix);
         if (!suffix.isEmpty()) {
-            const bool isTimeout = suffix.contains(trText("تایم‌اوت", "Timeout"));
+            const bool isTimeout = suffix.contains(trText("Timeout"));
             QColor color = isTimeout ? QColor(220, 38, 38) : QColor(217, 119, 6);
             if (!isTimeout) {
                 bool okNum = false;
@@ -803,7 +801,7 @@ void MainWindow::onPsiphonSwitchChanged(bool on)
     m_usePsiphon = on;
     m_settings.setUsePsiphon(on);
     if (on) {
-        appendLog(trText("سایفون روشن شد — ریجن را انتخاب کن.", "Psiphon on — pick a region."));
+        appendLog(trText("Psiphon on — pick a region."));
         if (m_proc->xrayRunning())
             startPsiphonForRegion(currentRegionRow());
     } else {
@@ -813,7 +811,7 @@ void MainWindow::onPsiphonSwitchChanged(bool on)
         applyTunSelector(true); // TUN traffic back to the engine directly
         if (m_proxyApplied)
             applyProxy(true);
-        appendLog(trText("سایفون خاموش شد — خروجی مستقیم موتور.", "Psiphon off — direct engine output."));
+        appendLog(trText("Psiphon off — direct engine output."));
     }
     applyPsiphonVisibility();
     updateStatus();
@@ -831,9 +829,8 @@ void MainWindow::updateStatusStyle()
 void MainWindow::showAbout()
 {
     QMessageBox::about(
-        this, trText("درباره PsiphonOverXray", "About PsiphonOverXray"),
-        trText("PsiphonOverXray\nنسخه %1\n\nسایفون روی Xray (VLESS) — ساخته‌شده با Qt، هستهٔ Xray و هستهٔ تونل Psiphon.",
-               "PsiphonOverXray\nVersion %1\n\nPsiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.")
+        this, trText("About PsiphonOverXray"),
+        trText("PsiphonOverXray\nVersion %1\n\nPsiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.")
             .arg(QStringLiteral(APP_VERSION)));
 }
 
@@ -846,23 +843,21 @@ void MainWindow::updateStatus()
     ui.regionList->setEnabled(xrayRunning);
     ui.pingRegionBtn->setEnabled(xrayRunning);
     const QString code = RegionCatalog::codeAt(currentRegionRow());
-    const QString proxyState = m_proxyApplied ? trText("فعال", "active") : trText("غیرفعال", "off");
-    const QString on = trText("روشن", "on");
-    const QString off = trText("خاموش", "off");
+    const QString proxyState = m_proxyApplied ? trText("active") : trText("off");
+    const QString on = trText("on");
+    const QString off = trText("off");
     ui.connectBtn->setText((xrayRunning || psiphonRunning)
-                               ? trText("قطع اتصال", "Disconnect")
-                               : trText("اتصال", "Connect"));
+                               ? trText("Disconnect")
+                               : trText("Connect"));
     if (!psiphonRunning) {
         ui.statusLabel->setText(
-            trText("حالت اتصال: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3",
-                   "Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3")
+            trText("Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3")
                 .arg(xrayRunning ? on : off)
                 .arg(RegionCatalog::kXraySocksPort)
                 .arg(proxyState));
     } else {
         ui.statusLabel->setText(
-            trText("حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5",
-                   "Connection mode: Via Psiphon (%1) | Xray: %2 | Psiphon: %3 (SOCKS %4) | System proxy: %5")
+            trText("Connection mode: Via Psiphon (%1) | Xray: %2 | Psiphon: %3 (SOCKS %4) | System proxy: %5")
                 .arg(code)
                 .arg(xrayRunning ? on : off)
                 .arg(psiphonRunning ? on : off)
@@ -872,23 +867,23 @@ void MainWindow::updateStatus()
 
     const QString engineName = m_engineName.isEmpty() ? QStringLiteral("Xray") : m_engineName;
     m_statusConnLabel->setText(xrayRunning
-        ? trText("موتور: روشن (%1)", "Engine: on (%1)").arg(engineName)
-        : trText("موتور: خاموش", "Engine: off"));
+        ? trText("Engine: on (%1)").arg(engineName)
+        : trText("Engine: off"));
     m_statusConnLabel->setStyleSheet(xrayRunning ? QStringLiteral("color: #16a34a; font-weight: bold;")
                                                  : QStringLiteral("color: #9ca3af;"));
     m_statusProxyLabel->setText(m_proxyApplied
-        ? trText("پروکسی سیستم: فعال (%1)", "System proxy: on (%1)").arg(m_appliedProxyPort)
-        : trText("پروکسی سیستم: خاموش", "System proxy: off"));
+        ? trText("System proxy: on (%1)").arg(m_appliedProxyPort)
+        : trText("System proxy: off"));
     m_statusProxyLabel->setStyleSheet(m_proxyApplied ? QStringLiteral("color: #16a34a; font-weight: bold;")
                                                      : QStringLiteral("color: #9ca3af;"));
     if (!m_usePsiphon) {
-        m_statusPsiphonLabel->setText(trText("سایفون: خاموش", "Psiphon: off"));
+        m_statusPsiphonLabel->setText(trText("Psiphon: off"));
         m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #9ca3af;"));
     } else if (psiphonRunning) {
-        m_statusPsiphonLabel->setText(trText("سایفون: روشن (%1)", "Psiphon: on (%1)").arg(code));
+        m_statusPsiphonLabel->setText(trText("Psiphon: on (%1)").arg(code));
         m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #16a34a; font-weight: bold;"));
     } else {
-        m_statusPsiphonLabel->setText(trText("سایفون: آماده — ریجن انتخاب کن", "Psiphon: ready — pick a region"));
+        m_statusPsiphonLabel->setText(trText("Psiphon: ready — pick a region"));
         m_statusPsiphonLabel->setStyleSheet(QStringLiteral("color: #d97706; font-weight: bold;"));
     }
 
@@ -970,7 +965,7 @@ void MainWindow::pingSelected()
 {
     const int row = selectedFlatIndex();
     if (row < 0 || row >= m_links.size()) {
-        appendLog(trText("اول یک کانفیگ از لیست انتخاب کن.", "Select a config from the list first."));
+        appendLog(trText("Select a config from the list first."));
         return;
     }
     m_pingAllActive = false;
@@ -981,7 +976,7 @@ void MainWindow::pingSelected()
 void MainWindow::pingAll()
 {
     if (m_links.isEmpty()) {
-        appendLog(trText("لیست کانفیگ خالی است.", "The config list is empty."));
+        appendLog(trText("The config list is empty."));
         return;
     }
     m_pingAllActive = true;
@@ -1025,7 +1020,7 @@ void MainWindow::markConfigPingResult(int row, const QString &result, bool timed
             item->setFont(1, f);
         }
     }
-    appendLog(trText("پینگ %1: %2", "Ping %1: %2").arg(row + 1).arg(result));
+    appendLog(trText("Ping %1: %2").arg(row + 1).arg(result));
     // The QML model is configRows (NOTIFY uiStateChanged): without this the
     // result is computed but never shown in the QML ping column.
     emit uiStateChanged();
@@ -1037,7 +1032,7 @@ void MainWindow::startPingForRow(int row)
         (m_pingAllActive && m_pingEndRow >= 0 && row > m_pingEndRow)) {
         m_pingAllActive = false;
         m_pingEndRow = -1;
-        appendLog(trText("پینگ همه تمام شد.", "Ping all finished."));
+        appendLog(trText("Ping all finished."));
         return;
     }
 
@@ -1051,7 +1046,7 @@ void MainWindow::startPingForRow(int row)
     stopPingTestProcess();
 
     auto fail = [this, row](bool timedOut) {
-        const QString result = timedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed");
+        const QString result = timedOut ? trText("Timeout") : trText("Failed");
         markConfigPingResult(row, result, timedOut, false, 0);
         if (m_pingAllActive)
             startPingForRow(++m_pingNextRow);
@@ -1065,7 +1060,7 @@ void MainWindow::startPingForRow(int row)
         ? LinkConverter::outboundFromJsonText(payload, engine, outbound, err)
         : LinkConverter::buildOutbound(payload, engine, outbound, err);
     if (!ok) {
-        appendLog(trText("پینگ %1: %2", "Ping %1: %2").arg(row + 1).arg(err));
+        appendLog(trText("Ping %1: %2").arg(row + 1).arg(err));
         fail(false);
         return;
     }
@@ -1089,7 +1084,7 @@ void MainWindow::startPingForRow(int row)
     const QString binName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
     const QString bin = m_proc->findBinary(binName);
     if (bin.isEmpty()) {
-        appendLog(trText("باینری موتور تست پینگ (%1) پیدا نشد.", "Ping test engine binary (%1) not found.").arg(binName));
+        appendLog(trText("Ping test engine binary (%1) not found.").arg(binName));
         fail(false);
         return;
     }
@@ -1106,7 +1101,7 @@ void MainWindow::startPingForRow(int row)
         return;
     }
 
-    appendLog(trText("در حال تست کانفیگ %1 ...", "Testing config %1 ...").arg(row + 1));
+    appendLog(trText("Testing config %1 ...").arg(row + 1));
     // Do not fire the request right after spawn — poll the
     // SOCKS5 greeting until the test engine actually listens (Xray needs
     // ~100ms+; firing immediately gets ConnectionRefused and fails the ping).
@@ -1149,7 +1144,7 @@ void MainWindow::startPingProbe()
             // Engine died or never came up: fail this row (chain continues).
             const int row = m_pingCurrentRow;
             if (row >= 0) {
-                const QString result = trText("ناموفق", "Failed");
+                const QString result = trText("Failed");
                 markConfigPingResult(row, result, false, false, 0);
                 if (m_pingAllActive)
                     startPingForRow(++m_pingNextRow);
@@ -1221,8 +1216,8 @@ void MainWindow::onConfigPingDone(QNetworkReply *reply)
     stopPingTestProcess();
     const bool success = m_pingSuccesses > 0;
     const qint64 best = success ? m_pingBestMs : 0;
-    const QString result = success ? trText("%1ms", "%1 ms").arg(best)
-                                   : (m_pingTimedOut ? trText("تایم‌اوت", "Timeout") : trText("ناموفق", "Failed"));
+    const QString result = success ? trText("%1 ms").arg(best)
+                                   : (m_pingTimedOut ? trText("Timeout") : trText("Failed"));
     markConfigPingResult(row, result, !success && m_pingTimedOut, success, best);
     if (m_pingAllActive)
         startPingForRow(++m_pingNextRow);
@@ -1231,24 +1226,24 @@ void MainWindow::onConfigPingDone(QNetworkReply *reply)
 void MainWindow::showAddSubscriptionDialog()
 {
     QDialog dlg(this);
-    dlg.setWindowTitle(trText("افزودن اشتراک", "Add subscription"));
+    dlg.setWindowTitle(trText("Add subscription"));
     auto *lay = new QVBoxLayout(&dlg);
-    lay->addWidget(new QLabel(trText("لینک اشتراک:", "Subscription URL:"), &dlg));
+    lay->addWidget(new QLabel(trText("Subscription URL:"), &dlg));
     auto *edit = new QLineEdit(&dlg);
     edit->setPlaceholderText(QStringLiteral("https://example.com/sub/..."));
     lay->addWidget(edit);
     auto *btns = new QHBoxLayout();
-    auto *addBtn = new QPushButton(trText("دریافت و افزودن", "Fetch & add"), &dlg);
+    auto *addBtn = new QPushButton(trText("Fetch & add"), &dlg);
     addBtn->setFixedHeight(32);
-    auto *cancelBtn = new QPushButton(trText("لغو", "Cancel"), &dlg);
+    auto *cancelBtn = new QPushButton(trText("Cancel"), &dlg);
     cancelBtn->setFixedHeight(32);
     btns->addWidget(addBtn);
     btns->addWidget(cancelBtn);
     lay->addLayout(btns);
     connect(addBtn, &QPushButton::clicked, &dlg, [this, &dlg, edit]() {
         if (edit->text().trimmed().isEmpty()) {
-            QMessageBox::warning(&dlg, trText("لینک نامعتبر", "Invalid link"),
-                                 trText("لطفاً یک لینک اشتراک معتبر وارد کنید.", "Please enter a valid subscription URL."));
+            QMessageBox::warning(&dlg, trText("Invalid link"),
+                                 trText("Please enter a valid subscription URL."));
             return;
         }
         dlg.accept();
@@ -1272,9 +1267,9 @@ void MainWindow::onConfigContextMenu(const QPoint &pos)
     const bool isGroup = item->parent() == nullptr && m_entries.at(topIdx).isSubscription;
     QMenu menu(this);
     if (isGroup) {
-        auto *updateAct = menu.addAction(trText("به‌روزرسانی اشتراک", "Update subscription"));
-        auto *pingAct = menu.addAction(trText("پینگ همهٔ این اشتراک", "Ping all in this subscription"));
-        auto *delAct = menu.addAction(trText("حذف اشتراک", "Delete subscription"));
+        auto *updateAct = menu.addAction(trText("Update subscription"));
+        auto *pingAct = menu.addAction(trText("Ping all in this subscription"));
+        auto *delAct = menu.addAction(trText("Delete subscription"));
         auto *chosen = menu.exec(ui.configTree->viewport()->mapToGlobal(pos));
         if (chosen == updateAct) {
             m_pendingUpdateEntry = topIdx;
@@ -1293,8 +1288,8 @@ void MainWindow::onConfigContextMenu(const QPoint &pos)
         return;
     }
 
-    auto *pingAct = menu.addAction(trText("پینگ این کانفیگ", "Ping this config"));
-    auto *delAct = menu.addAction(trText("حذف", "Delete"));
+    auto *pingAct = menu.addAction(trText("Ping this config"));
+    auto *delAct = menu.addAction(trText("Delete"));
     auto *chosen = menu.exec(ui.configTree->viewport()->mapToGlobal(pos));
     const int flat = item->data(0, Qt::UserRole).toInt();
     if (chosen == pingAct) {
@@ -1341,7 +1336,7 @@ void MainWindow::deleteConfigAtFlat(int flat)
     if (newCount == 0) {
         saveAllSettings();
         m_proc->stopAll();
-        appendLog(trText("کانفیگ حذف شد.", "Config deleted."));
+        appendLog(trText("Config deleted."));
         updateStatus();
         return;
     }
@@ -1349,7 +1344,7 @@ void MainWindow::deleteConfigAtFlat(int flat)
     if (target < m_flatItems.size())
         ui.configTree->setCurrentItem(m_flatItems.at(target));
     saveAllSettings();
-    appendLog(trText("کانفیگ حذف شد.", "Config deleted."));
+    appendLog(trText("Config deleted."));
     updateStatus();
 }
 
@@ -1387,14 +1382,14 @@ void MainWindow::deleteSubscriptionGroup(int entryIndex)
     if (newCount == 0) {
         saveAllSettings();
         m_proc->stopAll();
-        appendLog(trText("اشتراک حذف شد.", "Subscription deleted."));
+        appendLog(trText("Subscription deleted."));
         updateStatus();
         return;
     }
     if (targetFlat < m_flatItems.size())
         ui.configTree->setCurrentItem(m_flatItems.at(targetFlat));
     saveAllSettings();
-    appendLog(trText("اشتراک حذف شد.", "Subscription deleted."));
+    appendLog(trText("Subscription deleted."));
     updateStatus();
 }
 
@@ -1402,31 +1397,31 @@ void MainWindow::startSubscriptionFetch(const QString &urlText)
 {
     const QUrl url(urlText);
     if (!url.isValid() || url.scheme().isEmpty()) {
-        QMessageBox::warning(this, trText("لینک نامعتبر", "Invalid link"),
-                             trText("لطفاً یک لینک اشتراک معتبر وارد کنید.", "Please enter a valid subscription URL."));
+        QMessageBox::warning(this, trText("Invalid link"),
+                             trText("Please enter a valid subscription URL."));
         return;
     }
     m_pendingSubUrl = urlText;
     m_lastSubscriptionUrl = urlText;
     m_settings.setSubscriptionUrl(urlText);
     m_addBtn->setEnabled(false);
-    appendLog(trText("در حال دریافت اشتراک از سرور...", "Fetching subscription from server..."));
+    appendLog(trText("Fetching subscription from server..."));
     m_subMgr->fetch(url);
 }
 
 void MainWindow::showSingleConfigDialog()
 {
     QDialog dlg(this);
-    dlg.setWindowTitle(trText("کانفیگ تکی", "Single config"));
+    dlg.setWindowTitle(trText("Single config"));
     auto *lay = new QVBoxLayout(&dlg);
-    lay->addWidget(new QLabel(trText("لینک URI یا JSON کانفیگ Xray/sing-box:", "URI link or Xray/sing-box JSON config:"), &dlg));
+    lay->addWidget(new QLabel(trText("URI link or Xray/sing-box JSON config:"), &dlg));
     auto *edit = new QPlainTextEdit(&dlg);
     edit->setMinimumHeight(110);
     lay->addWidget(edit);
     auto *btns = new QHBoxLayout();
-    auto *addBtn = new QPushButton(trText("افزودن", "Add"), &dlg);
+    auto *addBtn = new QPushButton(trText("Add"), &dlg);
     addBtn->setFixedHeight(32);
-    auto *cancelBtn = new QPushButton(trText("لغو", "Cancel"), &dlg);
+    auto *cancelBtn = new QPushButton(trText("Cancel"), &dlg);
     cancelBtn->setFixedHeight(32);
     btns->addWidget(addBtn);
     btns->addWidget(cancelBtn);
@@ -1438,8 +1433,8 @@ void MainWindow::showSingleConfigDialog()
 
     const QString text = edit->toPlainText().trimmed();
     if (text.isEmpty()) {
-        QMessageBox::warning(this, trText("کانفیگ تکی", "Single config"),
-                             trText("یه لینک URI یا JSON کانفیگ اینجا پیست کن.", "Paste a URI link or a config JSON here."));
+        QMessageBox::warning(this, trText("Single config"),
+                             trText("Paste a URI link or a config JSON here."));
         return;
     }
 
@@ -1457,7 +1452,7 @@ void MainWindow::showSingleConfigDialog()
             ok = LinkConverter::buildOutbound(payload, engine, probe, err);
         }
         if (!ok) {
-            QMessageBox::critical(this, trText("خطا", "Error"), err);
+            QMessageBox::critical(this, trText("Error"), err);
             return;
         }
     }
@@ -1474,7 +1469,7 @@ void MainWindow::showSingleConfigDialog()
     if (newFlat < m_flatItems.size())
         ui.configTree->setCurrentItem(m_flatItems.at(newFlat));
     saveAllSettings();
-    appendLog(trText("کانفیگ تکی اضافه شد.", "Single config added."));
+    appendLog(trText("Single config added."));
     updateStatus();
 }
 
@@ -1508,9 +1503,9 @@ void MainWindow::onLinksReady(const QStringList &links)
     saveAllSettings();
 
     if (isUpdate)
-        appendLog(trText("اشتراک به‌روزرسانی شد: %1 کانفیگ.", "Subscription updated: %1 configs.").arg(links.size()));
+        appendLog(trText("Subscription updated: %1 configs.").arg(links.size()));
     else
-        appendLog(trText("%1 کانفیگ از اشتراک دریافت و ذخیره شد.", "%1 configs received from subscription and saved.").arg(links.size()));
+        appendLog(trText("%1 configs received from subscription and saved.").arg(links.size()));
 
     if (contentChanged && (m_proc->xrayRunning() || m_proc->psiphonRunning()))
         onConfigChanged();
@@ -1522,12 +1517,12 @@ void MainWindow::onFetchFailed(const QString &message)
     m_pendingSubUrl.clear();
     m_pendingUpdateEntry = -1;
     emit errorOccurred(message); // QML error dialog (widget window is hidden)
-    appendLog(trText("خطا در دریافت اشتراک: %1", "Subscription fetch failed: %1").arg(message));
+    appendLog(trText("Subscription fetch failed: %1").arg(message));
 }
 
 void MainWindow::onConnectedRegion(const QString &code)
 {
-    appendLog(trText("✅ اتصال سایفون برقرار شد — ریجن خروجی: %1", "✅ Psiphon connected — egress region: %1")
+    appendLog(trText("✅ Psiphon connected — egress region: %1")
                   .arg(code));
     if (!m_usePsiphon || m_regionPingInProgress)
         return;
@@ -1550,20 +1545,20 @@ void MainWindow::onConfigChanged()
     if (!m_proc->xrayRunning() && !m_proc->psiphonRunning())
         return;
 
-    appendLog(trText("تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...", "Engine config changed — applying new config..."));
+    appendLog(trText("Engine config changed — applying new config..."));
     QString binName;
     QStringList args;
     if (!writeCoreConfig(binName, args)) {
-        appendLog(trText("اعمال کانفیگ جدید ناموفق بود.", "Failed to apply the new config."));
+        appendLog(trText("Failed to apply the new config."));
         return;
     }
     const QString bin = m_proc->findBinary(binName);
     if (bin.isEmpty()) {
-        appendLog(trText("باینری موتور (%1) پیدا نشد.", "Engine binary (%1) not found.").arg(binName));
+        appendLog(trText("Engine binary (%1) not found.").arg(binName));
         return;
     }
     m_proc->restartEngine(bin, args);
-    appendLog(trText("موتور با کانفیگ جدید راه‌اندازی مجدد شد.", "Engine restarted with the new config."));
+    appendLog(trText("Engine restarted with the new config."));
 
     // Re-establish Psiphon tunnels through the new outbound as well.
     if (m_proc->psiphonRunning()) {
@@ -1637,8 +1632,7 @@ bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
         // NOTE: no QMessageBox here — the widget window is hidden, so a
         // dialog parented to it is invisible/frozen-feeling in the QML UI.
         // errorOccurred opens the QML error dialog instead.
-        emit errorOccurred(trText("اول از دکمهٔ افزودن یک اشتراک یا کانفیگ تکی اضافه کن.",
-                                  "Use the Add button first to add a subscription or a single config."));
+        emit errorOccurred(trText("Use the Add button first to add a subscription or a single config."));
         return false;
     }
 
@@ -1663,7 +1657,7 @@ bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
                                  : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort);
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        emit errorOccurred(trText("نوشتن کانفیگ موتور ممکن نیست", "Cannot write engine config"));
+        emit errorOccurred(trText("Cannot write engine config"));
         return false;
     }
     f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
@@ -1746,7 +1740,7 @@ void MainWindow::restoreTunDnsServers(bool allowElevatedFallback)
     if (args.size() == 2)
         args.append(QStringLiteral("empty"));
     if (runSudoNetworksetupDns(args)) {
-        appendLog(trText("DNS سیستم بازگردانده شد.", "System DNS restored."));
+        appendLog(trText("System DNS restored."));
         return;
     }
     if (!allowElevatedFallback)
@@ -1765,9 +1759,9 @@ void MainWindow::restoreTunDnsServers(bool allowElevatedFallback)
     QProcess proc;
     proc.start(QStringLiteral("/usr/bin/osascript"), {QStringLiteral("-e"), script});
     if (proc.waitForStarted(3000) && proc.waitForFinished(120000) && proc.exitCode() == 0)
-        appendLog(trText("DNS سیستم بازگردانده شد.", "System DNS restored."));
+        appendLog(trText("System DNS restored."));
     else
-        appendLog(trText("بازگردانی DNS سیستم ناموفق بود.", "Failed to restore system DNS."));
+        appendLog(trText("Failed to restore system DNS."));
 }
 
 bool MainWindow::startTunPreCore()
@@ -1778,7 +1772,7 @@ bool MainWindow::startTunPreCore()
         return true;
     const QString bin = m_proc->findBinary(QStringLiteral("sing-box"));
     if (bin.isEmpty()) {
-        appendLog(trText("باینری sing-box برای TUN پیدا نشد.", "sing-box binary not found for TUN."));
+        appendLog(trText("sing-box binary not found for TUN."));
         return false;
     }
     // Another tunnel/VPN owning the default route (e.g. a second utun from
@@ -1793,9 +1787,8 @@ bool MainWindow::startTunPreCore()
             if (m.hasMatch()) {
                 const QString iface = m.captured(1);
                 if (iface.startsWith(QStringLiteral("utun")) && iface != QStringLiteral("utun100")) {
-                    appendLog(trText("TUN دیگری فعال است (%1)؛ اول آن را خاموش کن.", "Another TUN/VPN is active (%1); turn it off first.").arg(iface));
-                    emit errorOccurred(trText("یک TUN/VPN دیگر (%1) فعال است و با این تونل تداخل دارد؛ اول آن را خاموش کن.",
-                                               "Another TUN/VPN (%1) is active and conflicts with this tunnel; turn it off first.").arg(iface));
+                    appendLog(trText("Another TUN/VPN is active (%1); turn it off first.").arg(iface));
+                    emit errorOccurred(trText("Another TUN/VPN (%1) is active and conflicts with this tunnel; turn it off first.").arg(iface));
                     return false;
                 }
             }
@@ -1804,31 +1797,30 @@ bool MainWindow::startTunPreCore()
     if (m_tunEngine == QStringLiteral("tun2proxy")) {
         const QString bin2 = m_proc->findBinary(QStringLiteral("tun2proxy"));
         if (bin2.isEmpty()) {
-            appendLog(trText("باینری tun2proxy برای TUN پیدا نشد.", "tun2proxy binary not found for TUN."));
-            emit errorOccurred(trText("باینری tun2proxy در پوشه Resources برنامه نیست؛ آن را آنجا بگذار و دوباره بیلد بگیر.",
-                                      "The tun2proxy binary is missing from the app Resources folder; place it there and rebuild."));
+            appendLog(trText("tun2proxy binary not found for TUN."));
+            emit errorOccurred(trText("The tun2proxy binary is missing from the app Resources folder; place it there and rebuild."));
             return false;
         }
-        appendLog(trText("شروع tun2proxy — تأیید مدیر سیستم لازم است...", "Starting tun2proxy — administrator approval required..."));
+        appendLog(trText("Starting tun2proxy — administrator approval required..."));
         QString sudoErr2;
         if (m_proc->ensureTunSudoers(bin2, sudoErr2))
-            appendLog(trText("دستیار TUN بدون پسورد آماده است.", "Password-less TUN helper is ready."));
+            appendLog(trText("Password-less TUN helper is ready."));
         else
-            appendLog(trText("نصب دستیار TUN ناموفق بود (%1)؛ با پرامپت موقت ادامه می‌دهیم.", "TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr2));
+            appendLog(trText("TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr2));
         QString pamErr2;
         if (!m_proc->ensurePamTid(pamErr2))
-            appendLog(trText("فعال‌سازی Touch ID برای sudo ناموفق بود (%1).", "Enabling Touch ID for sudo failed (%1).").arg(pamErr2));
+            appendLog(trText("Enabling Touch ID for sudo failed (%1).").arg(pamErr2));
         const int port = (m_usePsiphon && m_proc->psiphonRunning()) ? RegionCatalog::kPsiphonSocksPort
                                                                     : RegionCatalog::kXraySocksPort;
         QString err2;
         if (!m_proc->startTun2Proxy(bin2, port, supportDir() + QStringLiteral("/tun-core.log"), err2)) {
-            appendLog(trText("شروع tun2proxy ناموفق بود: %1", "tun2proxy failed to start: %1").arg(err2));
+            appendLog(trText("tun2proxy failed to start: %1").arg(err2));
             return false;
         }
         QFile pidFile2(supportDir() + QStringLiteral("/tun.pid"));
         if (pidFile2.open(QIODevice::WriteOnly | QIODevice::Truncate))
             pidFile2.write(QByteArray::number(m_proc->tunPid()));
-        appendLog(trText("حالت TUN (tun2proxy) روشن شد.", "TUN mode on (tun2proxy)."));
+        appendLog(trText("TUN mode on (tun2proxy)."));
         return true;
     }
     const QString cfgPath = supportDir() + QStringLiteral("/tun-pre-config.json");
@@ -1838,33 +1830,33 @@ bool MainWindow::startTunPreCore()
                                                            defaultInterfaceName());
     QFile f(cfgPath);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        appendLog(trText("نوشتن کانفیگ TUN ممکن نیست.", "Cannot write TUN config."));
+        appendLog(trText("Cannot write TUN config."));
         return false;
     }
     f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
     f.close();
 
-    appendLog(trText("شروع هستهٔ TUN — تأیید مدیر سیستم لازم است...", "Starting TUN core — administrator approval required..."));
+    appendLog(trText("Starting TUN core — administrator approval required..."));
     // One-time setup (first TUN use only): installs the root-owned sing-box
     // copy + NOPASSWD sudoers rule so later TUN start/stop never prompt.
     // On failure we simply fall back to the per-launch elevated path.
     QString sudoErr;
     if (m_proc->ensureTunSudoers(bin, sudoErr))
-        appendLog(trText("دستیار TUN بدون پسورد آماده است.", "Password-less TUN helper is ready."));
+        appendLog(trText("Password-less TUN helper is ready."));
     else
-        appendLog(trText("نصب دستیار TUN ناموفق بود (%1)؛ با پرامپت موقت ادامه می‌دهیم.", "TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr));
+        appendLog(trText("TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr));
     QString pamErr;
     if (!m_proc->ensurePamTid(pamErr))
-        appendLog(trText("فعال‌سازی Touch ID برای sudo ناموفق بود (%1).", "Enabling Touch ID for sudo failed (%1).").arg(pamErr));
+        appendLog(trText("Enabling Touch ID for sudo failed (%1).").arg(pamErr));
     QString err;
     if (!m_proc->startTun(bin, cfgPath, supportDir() + QStringLiteral("/tun-core.log"), err)) {
-        appendLog(trText("شروع TUN ناموفق بود: %1", "TUN failed to start: %1").arg(err));
+        appendLog(trText("TUN failed to start: %1").arg(err));
         return false;
     }
     QFile pidFile(supportDir() + QStringLiteral("/tun.pid"));
     if (pidFile.open(QIODevice::WriteOnly | QIODevice::Truncate))
         pidFile.write(QByteArray::number(m_proc->tunPid()));
-    appendLog(trText("حالت TUN روشن شد — کل ترافیک سیستم تونل می‌شود.", "TUN mode on — all system traffic is tunnelled."));
+    appendLog(trText("TUN mode on — all system traffic is tunnelled."));
     applyTunSelector();
     return true;
 }
@@ -1913,7 +1905,7 @@ void MainWindow::setTunEngine(const QString &engine)
     const QString old = m_tunEngine;
     m_tunEngine = normalized;
     m_settings.setTunEngine(normalized);
-    appendLog(trText("موتور تونل: %1", "Tunnel engine: %1").arg(normalized));
+    appendLog(trText("Tunnel engine: %1").arg(normalized));
     if (m_proc->tunRunning()) {
         m_tunTransition = true;
         m_proc->stopTun();
@@ -1937,7 +1929,7 @@ void MainWindow::setTunMode(bool on)
     m_tunMode = on;
     m_settings.setTunMode(on);
     if (on) {
-        appendLog(trText("حالت TUN روشن شد.", "TUN mode on."));
+        appendLog(trText("TUN mode on."));
         if (m_proxyApplied)
             applyProxy(false);
         if (m_proc->xrayRunning() && !m_proc->tunRunning()) {
@@ -1951,7 +1943,7 @@ void MainWindow::setTunMode(bool on)
             if (writeCoreConfig(binName, args)) {
                 const QString bin = m_proc->findBinary(binName);
                 if (bin.isEmpty()) {
-                    emit errorOccurred(trText("باینری موتور (%1) پیدا نشد.", "Engine binary (%1) not found.").arg(binName));
+                    emit errorOccurred(trText("Engine binary (%1) not found.").arg(binName));
                 } else {
                     m_proc->restartEngine(bin, args);
                     restarted = m_proc->xrayRunning();
@@ -1979,12 +1971,11 @@ void MainWindow::setTunMode(bool on)
                 }
                 if (m_proc->xrayRunning() && !m_proxyApplied)
                     applyProxy(true);
-                emit errorOccurred(trText("فعال‌سازی TUN ناموفق بود؛ به پروکسی سیستم برگشتیم.",
-                                          "Failed to enable TUN; reverted to system proxy."));
+                emit errorOccurred(trText("Failed to enable TUN; reverted to system proxy."));
             }
         }
     } else {
-        appendLog(trText("حالت TUN خاموش شد — بازگشت به پروکسی سیستم.", "TUN mode off — back to system proxy."));
+        appendLog(trText("TUN mode off — back to system proxy."));
         if (m_proc->tunRunning()) {
             m_proc->stopTun();
             QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
@@ -2001,7 +1992,7 @@ void MainWindow::setTunMode(bool on)
 void MainWindow::startAll()
 {
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
-        appendLog(trText("قبلاً شروع شده است.", "Already running."));
+        appendLog(trText("Already running."));
         return;
     }
     QString coreBinName;
@@ -2011,26 +2002,25 @@ void MainWindow::startAll()
 
     const QString coreBin = m_proc->findBinary(coreBinName);
     if (coreBin.isEmpty()) {
-        emit errorOccurred(trText("باینری موتور (%1) در پوشهٔ Resources برنامه نیست.",
-                                  "The engine (%1) binary is missing from the app Resources folder.").arg(coreBinName));
+        emit errorOccurred(trText("The engine (%1) binary is missing from the app Resources folder.").arg(coreBinName));
         return;
     }
 
-    appendLog(trText("شروع موتور (%1) روی پورت %2 ...", "Starting engine (%1) on port %2...")
+    appendLog(trText("Starting engine (%1) on port %2...")
                   .arg(coreBinName, QString::number(RegionCatalog::kXraySocksPort)));
     if (!m_proc->startEngine(coreBin, coreArgs)) {
-        emit errorOccurred(trText("موتور شروع نشد", "Engine failed to start"));
+        emit errorOccurred(trText("Engine failed to start"));
         return;
     }
 
     if (m_tunMode && !startTunPreCore()) {
-        appendLog(trText("بدون TUN اتصال کامل نمی‌شود؛ موتور متوقف شد.", "Connection aborted without TUN; engine stopped."));
+        appendLog(trText("Connection aborted without TUN; engine stopped."));
         m_proc->stopAll();
         updateStatus();
         return;
     }
 
-    appendLog(trText("موتور وصل شد — حالا ریجن سایفون را از لیست انتخاب کن.", "Engine connected — now pick a Psiphon region from the list."));
+    appendLog(trText("Engine connected — now pick a Psiphon region from the list."));
     updateStatus();
 }
 
@@ -2047,11 +2037,11 @@ void MainWindow::applyProxy(bool enable)
     if (ok) {
         m_proxyApplied = enable;
         m_appliedProxyPort = enable ? currentProxyPort() : -1;
-        appendLog(enable ? trText("پروکسی سیستم فعال شد (Wi-Fi → 127.0.0.1:%1)", "System proxy on (Wi-Fi → 127.0.0.1:%1)")
+        appendLog(enable ? trText("System proxy on (Wi-Fi → 127.0.0.1:%1)")
                                .arg(currentProxyPort())
-                         : trText("پروکسی سیستم حذف شد", "System proxy removed"));
+                         : trText("System proxy removed"));
     } else {
-        appendLog(trText("خطا در اعمال پروکسی سیستم: %1", "System proxy error: %1").arg(err));
+        appendLog(trText("System proxy error: %1").arg(err));
     }
     updateStatus();
 }
@@ -2062,7 +2052,7 @@ void MainWindow::toggleConnection()
         return; // elevated TUN start/stop in progress (waits pump events)
     m_tunTransition = true;
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
-        appendLog(trText("در حال قطع اتصال...", "Disconnecting..."));
+        appendLog(trText("Disconnecting..."));
         // Disconnecting also turns the TUN switch off (persisted), so the
         // next Connect starts in system-proxy mode instead of silently
         // re-enabling the tunnel.
@@ -2103,7 +2093,7 @@ QVariantList MainWindow::configRows() const
         if (entry.isSubscription) {
             const QString host = QUrl(entry.url).host();
             const QString title = host.isEmpty()
-                ? trText("اشتراک", "Subscription")
+                ? trText("Subscription")
                 : QStringLiteral("🌐 %1 (%2)").arg(host, QString::number(entry.links.size()));
             QVariantMap g;
             g.insert(QStringLiteral("name"), title);
@@ -2126,9 +2116,9 @@ QVariantList MainWindow::configRows() const
                 m.insert(QStringLiteral("flatIndex"), flat);
                 m.insert(QStringLiteral("entryIndex"), e);
                 m.insert(QStringLiteral("pingText"), suffix);
-                m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("تایم‌اوت", "Timeout")));
+                m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("Timeout")));
                 QString col = QStringLiteral("#9ca3af");
-                if (suffix.contains(trText("تایم‌اوت", "Timeout"))) {
+                if (suffix.contains(trText("Timeout"))) {
                     col = QStringLiteral("#dc2626");
                 } else {
                     bool okNum = false;
@@ -2151,9 +2141,9 @@ QVariantList MainWindow::configRows() const
             m.insert(QStringLiteral("flatIndex"), flat);
             m.insert(QStringLiteral("entryIndex"), e);
             m.insert(QStringLiteral("pingText"), suffix);
-            m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("تایم‌اوت", "Timeout")));
+            m.insert(QStringLiteral("pingTimeout"), suffix.contains(trText("Timeout")));
             QString col = QStringLiteral("#9ca3af");
-            if (suffix.contains(trText("تایم‌اوت", "Timeout"))) {
+            if (suffix.contains(trText("Timeout"))) {
                 col = QStringLiteral("#dc2626");
             } else {
                 bool okNum = false;
@@ -2186,7 +2176,7 @@ QVariantList MainWindow::regionRows() const
                      : QStringLiteral("#9ca3af"));
         m.insert(QStringLiteral("pingTimeout"),
                  i < m_regionPingTexts.size() &&
-                     m_regionPingTexts.at(i).contains(trText("تایم‌اوت", "Timeout")));
+                     m_regionPingTexts.at(i).contains(trText("Timeout")));
         m.insert(QStringLiteral("active"), i == m_activePsiphonRegion);
         m.insert(QStringLiteral("selected"), i == cur);
         rows.append(m);
@@ -2216,7 +2206,7 @@ bool MainWindow::addSingleConfigText(const QString &textIn)
 {
     const QString text = textIn.trimmed();
     if (text.isEmpty()) {
-        emit errorOccurred(trText("یه لینک URI یا JSON کانفیگ اینجا پیست کن.", "Paste a URI link or a config JSON here."));
+        emit errorOccurred(trText("Paste a URI link or a config JSON here."));
         return false;
     }
     QString payload;
@@ -2248,7 +2238,7 @@ bool MainWindow::addSingleConfigText(const QString &textIn)
     if (newFlat < m_flatItems.size())
         ui.configTree->setCurrentItem(m_flatItems.at(newFlat));
     saveAllSettings();
-    appendLog(trText("کانفیگ تکی اضافه شد.", "Single config added."));
+    appendLog(trText("Single config added."));
     updateStatus();
     return true;
 }

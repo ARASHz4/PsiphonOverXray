@@ -269,7 +269,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>فارسی</string>
+    <string>Farsi</string>
    </property>
   </action>
   <action name="langEnAction">
