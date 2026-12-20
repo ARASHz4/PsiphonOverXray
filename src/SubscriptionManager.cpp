@@ -1,5 +1,7 @@
 #include "SubscriptionManager.h"
 
+#include "Version.h"
+
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -14,7 +16,7 @@ SubscriptionManager::SubscriptionManager(QObject *parent)
 void SubscriptionManager::fetch(const QUrl &url)
 {
     QNetworkRequest request(url);
-    request.setRawHeader("User-Agent", "v2rayNG/1.2.0");
+    request.setRawHeader("User-Agent", ("PsiphonOverXray/" + QStringLiteral(APP_VERSION)).toUtf8());
     request.setRawHeader("Accept", "*/*");
     auto *reply = m_net->get(request);
     connect(reply, &QNetworkReply::sslErrors, this, [reply](const QList<QSslError> &errs) {
