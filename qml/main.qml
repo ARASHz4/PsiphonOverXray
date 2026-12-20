@@ -235,6 +235,7 @@ Window {
                     text: "v" + appController.version
                     color: window.subTextColor
                     font.pointSize: 11
+                    horizontalAlignment: Text.AlignLeft
                 }
             }
             Item { Layout.fillWidth: true }
@@ -315,6 +316,7 @@ Window {
                                 font.bold: true
                                 font.pointSize: 13
                                 Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignLeft
                                 elide: Text.ElideRight
                             }
                             Text {
@@ -323,6 +325,7 @@ Window {
                                 color: window.textColor
                                 font.pointSize: 13
                                 Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignLeft
                                 elide: Text.ElideRight
                             }
                             Text {
@@ -711,6 +714,7 @@ Window {
                                 font.pointSize: 14
                                 font.bold: model.active
                                 Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignLeft
                             }
                             Text {
                                 visible: model.active
