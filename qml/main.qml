@@ -15,11 +15,10 @@ Window {
 
     // Standard Qt RTL recipe: QT_LAYOUT_DIRECTION in the QGuiApplication
     // translation context (RTL in the fa .ts) drives
-    // Qt.application.layoutDirection; mirroring on the root then flips
-    // layouts, anchors and explicit text alignment for all children.
+    // Qt.application.layoutDirection. LayoutMirroring is bound on the
+    // content root items below (Window itself is not an Item, so setting
+    // it here would not reach the content tree).
     readonly property string layoutDirectionMarker: qsTr("QT_LAYOUT_DIRECTION", "QGuiApplication")
-    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
-    LayoutMirroring.childrenInherit: true
 
     SystemPalette {
         id: sysPal
@@ -149,6 +148,8 @@ Window {
         anchors.fill: parent
         visible: false
         z: 30
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
         Rectangle {
             anchors.fill: parent
             color: "#000000"
@@ -187,6 +188,8 @@ Window {
     Flickable {
         id: mainFlick
         anchors.fill: parent
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
         clip: true
         contentWidth: width
         contentHeight: mainColumn.height + 36
@@ -516,6 +519,8 @@ Window {
         anchors.fill: parent
         visible: false
         z: 20
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
         Rectangle {
             anchors.fill: parent
             color: window.bgColor
@@ -603,6 +608,8 @@ Window {
         anchors.fill: parent
         visible: false
         z: 20
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
         Rectangle {
             anchors.fill: parent
             color: window.bgColor
