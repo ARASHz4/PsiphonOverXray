@@ -17,9 +17,11 @@ int main(int argc, char *argv[])
     // Logic controller (the former widget window stays hidden; QML is the UI).
     MainWindow controller;
 
-    // Basic style supports the custom backgrounds/content used by the QML UI;
-    // the native macOS style would silently ignore them.
-    qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+    // No QT_QUICK_CONTROLS_STYLE override: Qt picks the OS default style
+    // (macOS Style on macOS, Windows Style on Windows, Fusion on Linux...).
+    // Trade-off: native styles ignore some QML background/contentItem
+    // customization (e.g. PButton colors on macOS), in exchange for native
+    // control behaviour (pressed/disabled states, scroll bars, menus).
 
     QQmlApplicationEngine engine;
     controller.setQmlEngine(&engine); // lets applyLanguage() retranslate QML strings

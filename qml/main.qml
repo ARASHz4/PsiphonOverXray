@@ -36,45 +36,17 @@ Window {
         }
     }
 
+    // Plain Button on purpose: the OS-default (native) style ignores
+    // background/contentItem customization, so styling lives in the style
+    // itself — pressed/hover/disabled states come from the native theme.
+    // primary/danger/radius are kept for call-site compatibility only.
     component PButton: Button {
         id: btn
         property bool primary: false
-        property bool danger: false // red state (e.g. Disconnect while connected)
+        property bool danger: false
         property int radius: 10
         implicitHeight: 34
         font.pointSize: 13
-        background: Rectangle {
-            radius: btn.radius
-            // Distinct look per state: pressed darkens, primary gradient only
-            // at rest, danger is solid red. Previously every state looked
-            // identical, so presses had no visible feedback at all.
-            color: btn.danger ? (btn.pressed ? "#991b1b" : "#dc2626")
-                 : btn.primary ? (btn.pressed ? "#1d4ed8" : "#2563eb")
-                 : (btn.pressed ? pressedColor : (btn.hovered ? hoverColor : normalColor))
-            gradient: (btn.primary && !btn.danger && !btn.pressed) ? grad : null
-            border.color: (btn.primary || btn.danger) ? "transparent" : borderColor
-            border.width: (btn.primary || btn.danger) ? 0 : 1
-            property color hoverColor: window.darkMode ? "#1f2937" : "#f3f4f6"
-            property color normalColor: window.darkMode ? "#1f2937" : "#ffffff"
-            property color pressedColor: window.darkMode ? "#374151" : "#e5e7eb"
-            property color borderColor: window.darkMode ? "#374151" : "#d1d5db"
-            Gradient {
-                id: grad
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#2563eb" }
-                GradientStop { position: 1.0; color: "#06b6d4" }
-            }
-            opacity: btn.enabled ? 1.0 : 0.45
-        }
-        contentItem: Text {
-            text: btn.text
-            color: (btn.primary || btn.danger) ? "white" : window.textColor
-            font: btn.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-            opacity: btn.enabled ? 1.0 : 0.55
-        }
     }
 
     component Card: Rectangle {
@@ -490,10 +462,6 @@ Window {
                     color: window.textColor
                     font.family: "Menlo"
                     font.pointSize: 12
-                    background: Rectangle {
-                        color: window.darkMode ? "#0b1220" : "#f9fafb"
-                        radius: 10
-                    }
                     onTextChanged: cursorPosition = length
                 }
                 }
