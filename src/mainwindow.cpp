@@ -1740,11 +1740,15 @@ void MainWindow::applyTunDnsServers()
         if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate))
             bf.write(saved.join(QLatin1Char('\n')).toUtf8());
     }
-    // Point the system resolver at the tunnel DNS address: macOS scoped
-    // queries to the LAN/ISP resolver bypass the utun entirely, which is
-    // the leak. Queries to 172.28.0.2 enter the tunnel and hit hijack-dns.
-    if (runSudoNetworksetupDns({QStringLiteral("-setdnsservers"), service, QStringLiteral("172.28.0.2")})) {
-        appendLog(trText("DNS سیستم به تونل اشاره می‌کند (172.28.0.2).", "System DNS pointed at the tunnel (172.28.0.2)."));
+    // Point the system resolver at a public resolver while TUN is on:
+    // macOS scoped queries exit via en0 and never reach the utun, so the
+    // tunnel address (172.28.0.2) is unreachable that way (sites dead) —
+    // empirically confirmed. A public IP exits en0 directly: leak tests
+    // then show the public resolver instead of the ISP's. (Direct-to-
+    // resolver queries from apps are unscoped, enter the utun and are
+    // hijacked to DoH inside the tunnel as before.)
+    if (runSudoNetworksetupDns({QStringLiteral("-setdnsservers"), service, QStringLiteral("1.1.1.1")})) {
+        appendLog(trText("DNS سیستم هنگام TUN روی 1.1.1.1 تنظیم شد.", "System DNS set to 1.1.1.1 while TUN is on."));
     } else {
         appendLog(trText("تنظیم DNS تونل ناموفق بود؛ ممکن است DNS نشت کند.", "Could not set tunnel DNS; DNS may leak."));
     }
@@ -1765,6 +1769,11 @@ void MainWindow::restoreTunDnsServers(bool allowElevatedFallback)
         if (!s.isEmpty())
             args.append(s);
     }
+    // No saved servers (DHCP was in use): `-setdnsservers <service>` with
+    // no addresses is an ERROR on current macOS ("amount of parameters
+    // was not correct") — the reset token is the literal word `empty`.
+    if (args.size() == 2)
+        args.append(QStringLiteral("empty"));
     if (runSudoNetworksetupDns(args)) {
         appendLog(trText("DNS سیستم بازگردانده شد.", "System DNS restored."));
         return;

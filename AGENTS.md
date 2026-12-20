@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.25** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.26** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -316,12 +316,18 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   the tunnel (`.local` via the system resolver). Hijacking alone is NOT
   enough on macOS: the CLI core does not set Apple interface DNS, and
   scoped system-resolver queries go straight to the LAN/ISP resolver on
-  en0 without ever entering the utun. While the pre-core runs, the app
-  therefore points the Wi-Fi service DNS at 172.28.0.2 (saved to
-  `tun-dns-backup.txt`, restored on stop/disconnect/quit and on next
-  launch after a crash) via password-less sudo `networksetup`
-  (the sudoers rule includes `-setdnsservers *`/`-getdnsservers *`;
-  readiness probes it, so older installs refresh once).
+  en0 without ever entering the utun. Pointing the Wi-Fi DNS at the
+  tunnel address (172.28.0.2) does NOT work either — scoped queries exit
+  via en0 and the tunnel address is unreachable there (resolution dies).
+  While the pre-core runs, the app therefore points the Wi-Fi service
+  DNS at a public resolver (1.1.1.1; saved to `tun-dns-backup.txt`,
+  restored on stop/disconnect/quit and on next launch after a crash) via
+  password-less sudo `networksetup` (the sudoers rule includes
+  `-setdnsservers *`/`-getdnsservers *`; readiness probes it, so older
+  installs refresh once). Restoring a DHCP (empty) backup needs the
+  literal token `empty` — bare `-setdnsservers <service>` errors with
+  "amount of parameters was not correct" on current macOS and must never
+  fall through to the elevated prompt path.
 
 ## Psiphon configuration
 
