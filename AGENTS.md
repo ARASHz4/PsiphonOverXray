@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.22** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.23** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -300,6 +300,20 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   is on. Note: another TUN client running at the same time (auto_route
   in both) fights over the default routes — only one TUN can own the
   table at a time.
+- **Password-less TUN start/stop:** on first TUN use, a one-time elevated
+  setup installs a root-owned copy of sing-box at
+  `/usr/local/lib/psiphonoverxray/sing-box` plus a narrow sudoers rule
+  (`<user> ALL=(root) NOPASSWD: .../sing-box run *, /bin/kill *`, visudo-
+  validated, version-stamped). After that the pre-core runs as a
+  QProcess-owned `sudo -n` child and stops via terminate/sudo-kill — no
+  prompt on connect, disconnect or re-enable. If the helper is missing
+  (or the bundled sing-box version changed) the osascript daemonizer
+  fallback above is used. Trade-off: NOPASSWD sudo for a root-owned
+  binary is a standing privilege for the user account.
+- **DNS in TUN mode:** the pre-core hijacks port-53 traffic
+  (`hijack-dns` rule before the private-direct rule) and resolves via
+  DoH (1.1.1.1) inside the tunnel (`.local` via the system resolver), so
+  queries to the LAN/ISP resolver don't leak around the tunnel.
 
 ## Psiphon configuration
 

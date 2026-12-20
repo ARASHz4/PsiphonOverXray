@@ -74,9 +74,34 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     privateRule.insert(QStringLiteral("ip_is_private"), true);
     privateRule.insert(QStringLiteral("outbound"), QStringLiteral("direct"));
 
+    // DNS leak fix: hijack port-53 traffic (incl. queries to the LAN/ISP
+    // resolver, which ip_is_private would otherwise send direct) and
+    // resolve it here via DoH — the query then travels inside the tunnel
+    // instead of leaking to the local provider's resolver.
+    QJsonObject hijackRule;
+    hijackRule.insert(QStringLiteral("port"), 53);
+    hijackRule.insert(QStringLiteral("action"), QStringLiteral("hijack-dns"));
+
+    QJsonObject doh;
+    doh.insert(QStringLiteral("type"), QStringLiteral("https"));
+    doh.insert(QStringLiteral("tag"), QStringLiteral("doh"));
+    doh.insert(QStringLiteral("server"), QStringLiteral("1.1.1.1"));
+    doh.insert(QStringLiteral("path"), QStringLiteral("/dns-query"));
+    QJsonObject localDns;
+    localDns.insert(QStringLiteral("type"), QStringLiteral("local"));
+    localDns.insert(QStringLiteral("tag"), QStringLiteral("local"));
+    QJsonObject localRule;
+    localRule.insert(QStringLiteral("domain_suffix"), QJsonArray{QStringLiteral(".local")});
+    localRule.insert(QStringLiteral("server"), QStringLiteral("local"));
+    QJsonObject dns;
+    dns.insert(QStringLiteral("servers"), QJsonArray{doh, localDns});
+    dns.insert(QStringLiteral("rules"), QJsonArray{localRule});
+    dns.insert(QStringLiteral("final"), QStringLiteral("doh"));
+
     QJsonObject route;
-    route.insert(QStringLiteral("rules"), QJsonArray{privateRule});
+    route.insert(QStringLiteral("rules"), QJsonArray{hijackRule, privateRule});
     route.insert(QStringLiteral("final"), QStringLiteral("proxy"));
+    route.insert(QStringLiteral("default_domain_resolver"), QStringLiteral("local"));
 
     QJsonObject tunApi;
     tunApi.insert(QStringLiteral("external_controller"), QStringLiteral("127.0.0.1:%1").arg(apiPort));
@@ -87,6 +112,7 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     QJsonObject log;
     log.insert(QStringLiteral("level"), QStringLiteral("warn"));
     cfg.insert(QStringLiteral("log"), log);
+    cfg.insert(QStringLiteral("dns"), dns);
     cfg.insert(QStringLiteral("experimental"), experimental);
     cfg.insert(QStringLiteral("inbounds"), QJsonArray{tun});
     cfg.insert(QStringLiteral("outbounds"),

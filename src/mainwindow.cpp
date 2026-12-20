@@ -1702,6 +1702,12 @@ bool MainWindow::startTunPreCore()
     f.close();
 
     appendLog(trText("شروع هستهٔ TUN — تأیید مدیر سیستم لازم است...", "Starting TUN core — administrator approval required..."));
+    // One-time setup (first TUN use only): installs the root-owned sing-box
+    // copy + NOPASSWD sudoers rule so later TUN start/stop never prompt.
+    // On failure we simply fall back to the per-launch elevated path.
+    QString sudoErr;
+    if (m_proc->ensureTunSudoers(bin, sudoErr))
+        appendLog(trText("دستیار TUN بدون پسورد آماده است.", "Password-less TUN helper is ready."));
     QString err;
     if (!m_proc->startTun(bin, cfgPath, supportDir() + QStringLiteral("/tun-core.log"), err)) {
         appendLog(trText("شروع TUN ناموفق بود: %1", "TUN failed to start: %1").arg(err));

@@ -103,16 +103,52 @@ bool runElevatedCapture(const QString &shellCmd, QString &out, QString &error)
     }
     return true;
 }
+
+const char *kTunInstalledBin = "/usr/local/lib/psiphonoverxray/sing-box";
+const char *kTunInstalledDir = "/usr/local/lib/psiphonoverxray";
+
+QString bundledSingBoxVersion(const QString &binaryPath)
+{
+    QProcess proc;
+    proc.start(binaryPath, {QStringLiteral("version")});
+    if (!proc.waitForStarted(3000) || !proc.waitForFinished(5000))
+        return QString();
+    const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
+    return lines.isEmpty() ? QString() : lines.first().trimmed();
+}
+
+bool tunSudoReadyFor(const QString &bundledBinary)
+{
+    QFileInfo installed(QString::fromLatin1(kTunInstalledBin));
+    if (!installed.isExecutable())
+        return false;
+    QFile versionFile(QString::fromLatin1(kTunInstalledDir) + QStringLiteral("/VERSION"));
+    if (!versionFile.open(QIODevice::ReadOnly))
+        return false;
+    const QString installedVersion = QString::fromUtf8(versionFile.readAll()).trimmed();
+    return !installedVersion.isEmpty() && installedVersion == bundledSingBoxVersion(bundledBinary);
+}
+
+qint64 childPidOf(qint64 parentPid)
+{
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/bin/pgrep"), {QStringLiteral("-P"), QString::number(parentPid)});
+    if (!proc.waitForStarted(3000) || !proc.waitForFinished(3000))
+        return -1;
+    bool okNum = false;
+    const qint64 pid = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n')).first().trimmed().toLongLong(&okNum);
+    return okNum ? pid : -1;
+}
 #endif
 } // namespace
 
 ProcessManager::ProcessManager(QObject *parent)
-    : QObject(parent), m_xray(new QProcess(this)), m_psiphon(new QProcess(this))
+    : QObject(parent), m_xray(new QProcess(this)), m_psiphon(new QProcess(this)), m_tunProc(new QProcess(this))
 {
     m_tunTimer = new QTimer(this);
     connect(m_tunTimer, &QTimer::timeout, this, &ProcessManager::checkTunAlive);
     m_psiphon->setProperty("isPsiphon", true);
-    for (QProcess *p : {m_xray, m_psiphon}) {
+    for (QProcess *p : {m_xray, m_psiphon, m_tunProc}) {
         p->setProcessChannelMode(QProcess::MergedChannels);
         connect(p, &QProcess::readyReadStandardOutput, this, [this, p]() { onReadyRead(this, p); });
         connect(p, &QProcess::stateChanged, this, [this](QProcess::ProcessState) { emit stateChanged(); });
@@ -227,6 +263,8 @@ void ProcessManager::stopPsiphon()
 bool ProcessManager::tunRunning() const
 {
 #if defined(Q_OS_MACOS)
+    if (m_tunProc && m_tunProc->state() == QProcess::Running)
+        return true;
     if (m_tunPid <= 0)
         return false;
     if (::kill(static_cast<pid_t>(m_tunPid), 0) == 0)
@@ -240,6 +278,7 @@ bool ProcessManager::tunRunning() const
 void ProcessManager::clearTun()
 {
     m_tunPid = -1;
+    m_tunChildPid = -1;
     if (m_tunTimer)
         m_tunTimer->stop();
 }
@@ -247,10 +286,56 @@ void ProcessManager::clearTun()
 void ProcessManager::checkTunAlive()
 {
 #if defined(Q_OS_MACOS)
+    if (m_tunProc && m_tunProc->state() == QProcess::Running) {
+        if (m_tunChildPid <= 0)
+            m_tunChildPid = childPidOf(m_tunPid);
+        return;
+    }
+    if (m_tunProc && m_tunProc->state() != QProcess::NotRunning)
+        return; // still starting
     if (m_tunPid > 0 && !pidAlive(m_tunPid)) {
         clearTun();
         emit stateChanged();
     }
+#endif
+}
+
+bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &error)
+{
+#if defined(Q_OS_MACOS)
+    if (tunSudoReadyFor(bundledBinary))
+        return true;
+    const QString user = QString::fromLocal8Bit(qgetenv("USER")).trimmed();
+    const QString version = bundledSingBoxVersion(bundledBinary);
+    if (user.isEmpty() || version.isEmpty()) {
+        error = QStringLiteral("Cannot determine user or sing-box version for TUN helper setup.");
+        return false;
+    }
+    const QString installed = QString::fromLatin1(kTunInstalledBin);
+    const QString dir = QString::fromLatin1(kTunInstalledDir);
+    // Single line (no embedded newline: AppleScript strings cannot span lines).
+    const QString sudoers = QStringLiteral("%1 ALL=(root) NOPASSWD: %2 run *, /bin/kill *").arg(user, installed);
+    const QString tmp = QStringLiteral("/tmp/psiphonoverxray.sudoers.tmp");
+    const QString shell =
+        QStringLiteral("install -d -m 0755 %1 && cp %2 %3 && chown root:wheel %3 && chmod 0755 %3 && "
+                       "printf %%s %4 > %5 && printf %%s\\n %6 > %7 && visudo -c -f %7 >/dev/null && "
+                       "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7")
+            .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
+                 shellQuote(version), shellQuote(dir + QStringLiteral("/VERSION")),
+                 shellQuote(sudoers), shellQuote(tmp));
+    QString out;
+    if (!runElevatedCapture(shell, out, error))
+        return false;
+    if (!tunSudoReadyFor(bundledBinary)) {
+        error = QStringLiteral("TUN helper setup finished but verification failed.");
+        return false;
+    }
+    emit output(QStringLiteral("Password-less TUN helper installed (one-time setup)."));
+    return true;
+#else
+    Q_UNUSED(bundledBinary);
+    error = QStringLiteral("TUN sudo helper is only supported on macOS.");
+    return false;
 #endif
 }
 
@@ -274,6 +359,36 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
     if (tunRunning())
         return true;
     clearTun();
+
+    // Password-less path: root-owned sing-box copy + narrow sudoers rule
+    // (see ensureTunSudoers). Owned by QProcess via sudo, so start/stop
+    // never prompt again. Falls through to the osascript daemonizer when
+    // the helper is not installed.
+    if (tunSudoReadyFor(binaryPath)) {
+        m_tunProc->start(QStringLiteral("/usr/bin/sudo"),
+                         {QStringLiteral("-n"), QString::fromLatin1(kTunInstalledBin),
+                          QStringLiteral("run"), QStringLiteral("-c"), configPath});
+        if (!m_tunProc->waitForStarted(3000)) {
+            error = QStringLiteral("Failed to launch TUN core via sudo.");
+            return false;
+        }
+        m_tunPid = m_tunProc->processId();
+        for (int i = 0; i < 20 && m_tunChildPid <= 0; ++i) {
+            m_tunChildPid = childPidOf(m_tunPid);
+            if (m_tunChildPid <= 0 && m_tunProc->state() != QProcess::Running)
+                break;
+            if (m_tunChildPid <= 0)
+                sleepWithEvents(100);
+        }
+        if (m_tunProc->state() != QProcess::Running) {
+            clearTun();
+            error = QStringLiteral("TUN core (sudo) exited immediately — see the Log page.");
+            return false;
+        }
+        m_tunTimer->start(1000);
+        emit stateChanged();
+        return true;
+    }
 
     // Daemonize with a double-fork + setsid via python3. Plain `nohup ... &`
     // does NOT survive here: under osascript's shell macOS nohup fails with
@@ -349,9 +464,37 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
 void ProcessManager::stopTun()
 {
 #if defined(Q_OS_MACOS)
-    if (m_tunPid <= 0)
+    // Owned sudo process: terminating it makes sudo forward the signal to
+    // the sing-box child — no password prompt.
+    if (m_tunProc && m_tunProc->state() != QProcess::NotRunning) {
+        m_tunProc->terminate();
+        if (!waitWithEvents(*m_tunProc, 3000)) {
+            m_tunProc->kill();
+            waitWithEvents(*m_tunProc, 2000);
+        }
+        clearTun();
+        emit stateChanged();
         return;
-    const qint64 pid = m_tunPid;
+    }
+    const qint64 pid = tunPid();
+    if (pid <= 0)
+        return;
+    // Password-less kill when the sudoers helper is installed.
+    {
+        QProcess proc;
+        proc.start(QStringLiteral("/usr/bin/sudo"),
+                   {QStringLiteral("-n"), QStringLiteral("/bin/kill"), QString::number(pid)});
+        const bool started = proc.waitForStarted(3000);
+        const bool ok = started && waitWithEvents(proc, 10000) && proc.exitCode() == 0;
+        if (ok) {
+            for (int i = 0; i < 8 && pidAlive(pid); ++i)
+                sleepWithEvents(250);
+            clearTun();
+            emit stateChanged();
+            return;
+        }
+    }
+    // Fallback: elevated kill via osascript (prompts).
     QString out, error;
     runElevatedCapture(QStringLiteral("kill %1").arg(pid), out, error);
     for (int i = 0; i < 8 && pidAlive(pid); ++i)

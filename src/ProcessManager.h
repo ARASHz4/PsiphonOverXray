@@ -29,9 +29,12 @@ public:
     // TUN pre-core: an elevated (root) sing-box that owns the utun interface.
     // It is not our child process, so it is tracked by pid instead of QProcess.
     bool startTun(const QString &binaryPath, const QString &configPath, const QString &logPath, QString &error);
+    // One-time setup of a root-owned sing-box copy + narrow NOPASSWD sudoers
+    // rule, after which TUN start/stop never prompt for a password again.
+    bool ensureTunSudoers(const QString &bundledBinary, QString &error);
     void stopTun();
     bool tunRunning() const;
-    qint64 tunPid() const { return m_tunPid; }
+    qint64 tunPid() const { return m_tunChildPid > 0 ? m_tunChildPid : m_tunPid; }
     void adoptTunPid(qint64 pid);
 
 signals:
@@ -45,6 +48,8 @@ private:
 
     QProcess *m_xray = nullptr;
     QProcess *m_psiphon = nullptr;
-    qint64 m_tunPid = -1;
+    QProcess *m_tunProc = nullptr; // sudo-owned TUN core (password-less path)
+    qint64 m_tunPid = -1;          // sudo pid (sudo path) or daemon pid
+    qint64 m_tunChildPid = -1;     // sing-box pid under sudo
     QTimer *m_tunTimer = nullptr;
 };
