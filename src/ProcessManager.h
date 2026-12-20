@@ -51,5 +51,6 @@ private:
     QProcess *m_tunProc = nullptr; // sudo-owned TUN core (password-less path)
     qint64 m_tunPid = -1;          // sudo pid (sudo path) or daemon pid
     qint64 m_tunChildPid = -1;     // sing-box pid under sudo
+    QString m_tunCorePidPath;      // daemonizer pidfile (fallback path), cleaned on stop
     QTimer *m_tunTimer = nullptr;
 };

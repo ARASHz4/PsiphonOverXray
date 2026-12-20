@@ -227,6 +227,11 @@ MainWindow::MainWindow(QWidget *parent)
     // (now dead) utun, restore the saved servers before anything else.
     if (QFile::exists(tunDnsBackupPath()) && !m_proc->tunRunning())
         restoreTunDnsServers(false);
+    // Drop stale pidfiles from dead sessions so they don't look alive.
+    if (!m_proc->tunRunning()) {
+        QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
+        QFile::remove(supportDir() + QStringLiteral("/tun-core.pid"));
+    }
 
     retranslateUi();
     onRegionChanged(currentRegionRow());

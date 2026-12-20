@@ -297,6 +297,8 @@ void ProcessManager::clearTun()
 {
     m_tunPid = -1;
     m_tunChildPid = -1;
+    if (!m_tunCorePidPath.isEmpty())
+        QFile::remove(m_tunCorePidPath);
     if (m_tunTimer)
         m_tunTimer->stop();
 }
@@ -423,6 +425,7 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
     const QString dir = QFileInfo(logPath).absolutePath();
     const QString scriptPath = dir + QStringLiteral("/tun-daemonize.py");
     const QString pidFilePath = dir + QStringLiteral("/tun-core.pid");
+    m_tunCorePidPath = pidFilePath;
     QFile::remove(pidFilePath);
     {
         QFile script(scriptPath);
