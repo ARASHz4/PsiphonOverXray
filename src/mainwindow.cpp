@@ -1005,6 +1005,9 @@ void MainWindow::markConfigPingResult(int row, const QString &result, bool timed
         }
     }
     appendLog(trText("پینگ %1: %2", "Ping %1: %2").arg(row + 1).arg(result));
+    // The QML model is configRows (NOTIFY uiStateChanged): without this the
+    // result is computed but never shown in the QML ping column.
+    emit uiStateChanged();
 }
 
 void MainWindow::startPingForRow(int row)
@@ -1086,6 +1089,7 @@ void MainWindow::startPingForRow(int row)
     // Do not fire the request right after spawn — poll the
     // SOCKS5 greeting until the test engine actually listens (Xray needs
     // ~100ms+; firing immediately gets ConnectionRefused and fails the ping).
+    m_pingProbeTimer.start(); // deadline is per-row, not per probe retry
     startPingProbe();
 }
 
@@ -1098,7 +1102,6 @@ void MainWindow::startPingProbe()
         old->abort();
         old->deleteLater();
     }
-    m_pingProbeTimer.start();
     auto *socket = new QTcpSocket(this);
     m_pingProbe = socket;
     connect(socket, &QTcpSocket::connected, this, [this, socket]() {

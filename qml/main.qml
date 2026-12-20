@@ -358,11 +358,120 @@ Window {
             }
         }
 
+        // Psiphon entry point: opens the separate Psiphon page below.
+        // Locked until the engine is connected.
+        PButton {
+            Layout.fillWidth: true
+            implicitHeight: 48
+            primary: true
+            enabled: appController.running
+            text: appController.psiphonRunning
+                  ? qsTr("Psiphon connected (%1)").arg(appController.activeRegionCode)
+                  : qsTr("Connect to Psiphon")
+            onClicked: psiphonPage.visible = true
+        }
+
+        // Status pills
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            StatusPill {
+                Layout.fillWidth: true
+                text: appController.xrayRunning
+                      ? qsTr("Engine: on (%1)").arg(appController.engineName)
+                      : qsTr("Engine: off")
+                dotColor: appController.xrayRunning ? "#16a34a" : "#9ca3af"
+            }
+            StatusPill {
+                Layout.fillWidth: true
+                text: appController.tunMode
+                      ? (appController.running ? qsTr("TUN: on") : qsTr("TUN: off"))
+                      : (appController.proxyApplied
+                      ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
+                      : qsTr("System proxy: off"))
+                dotColor: appController.tunMode
+                      ? (appController.running ? "#16a34a" : "#9ca3af")
+                      : (appController.proxyApplied ? "#16a34a" : "#9ca3af")
+            }
+            StatusPill {
+                Layout.fillWidth: true
+                text: !appController.usePsiphon
+                      ? qsTr("Psiphon: off")
+                      : (appController.psiphonRunning
+                         ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                         : qsTr("Psiphon: ready — pick a region"))
+                dotColor: !appController.usePsiphon ? "#9ca3af"
+                          : (appController.psiphonRunning ? "#16a34a" : "#d97706")
+            }
+        }
+
+        // Log
+        Card {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 8
+                Text {
+                    text: qsTr("Log")
+                    color: window.textColor
+                    font.pointSize: 14
+                    font.bold: true
+                }
+                TextArea {
+                    id: logArea
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    readOnly: true
+                    text: appController.logText
+                    color: window.textColor
+                    font.family: "Menlo"
+                    font.pointSize: 12
+                    background: Rectangle {
+                        color: window.darkMode ? "#0b1220" : "#f9fafb"
+                        radius: 10
+                    }
+                    onTextChanged: cursorPosition = length
+                }
+            }
+        }
+    }
+
+    // Psiphon page: separate full-window page opened from the button above.
+    // Picking a region here activates/restarts the tunnel (selectRegion).
+    Item {
+        id: psiphonPage
+        anchors.fill: parent
+        visible: false
+        z: 20
+        Rectangle {
+            anchors.fill: parent
+            color: window.bgColor
+        }
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 14
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                PButton {
+                    text: qsTr("‹ Back")
+                    onClicked: psiphonPage.visible = false
+                }
+                Text {
+                    text: qsTr("Psiphon")
+                    color: window.textColor
+                    font.pointSize: 18
+                    font.bold: true
+                }
+            }
         // Psiphon section
         Card {
             id: psiphonCard
             Layout.fillWidth: true
-            Layout.preferredHeight: 250
+            Layout.fillHeight: true
             opacity: (appController.usePsiphon && appController.running) ? 1.0 : 0.55
             ColumnLayout {
                 anchors.fill: parent
@@ -492,70 +601,6 @@ Window {
             }
         }
 
-        // Status pills
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            StatusPill {
-                Layout.fillWidth: true
-                text: appController.xrayRunning
-                      ? qsTr("Engine: on (%1)").arg(appController.engineName)
-                      : qsTr("Engine: off")
-                dotColor: appController.xrayRunning ? "#16a34a" : "#9ca3af"
-            }
-            StatusPill {
-                Layout.fillWidth: true
-                text: appController.tunMode
-                      ? (appController.running ? qsTr("TUN: on") : qsTr("TUN: off"))
-                      : (appController.proxyApplied
-                      ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
-                      : qsTr("System proxy: off"))
-                dotColor: appController.tunMode
-                      ? (appController.running ? "#16a34a" : "#9ca3af")
-                      : (appController.proxyApplied ? "#16a34a" : "#9ca3af")
-            }
-            StatusPill {
-                Layout.fillWidth: true
-                text: !appController.usePsiphon
-                      ? qsTr("Psiphon: off")
-                      : (appController.psiphonRunning
-                         ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                         : qsTr("Psiphon: ready — pick a region"))
-                dotColor: !appController.usePsiphon ? "#9ca3af"
-                          : (appController.psiphonRunning ? "#16a34a" : "#d97706")
-            }
-        }
-
-        // Log
-        Card {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 8
-                Text {
-                    text: qsTr("Log")
-                    color: window.textColor
-                    font.pointSize: 14
-                    font.bold: true
-                }
-                TextArea {
-                    id: logArea
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    readOnly: true
-                    text: appController.logText
-                    color: window.textColor
-                    font.family: "Menlo"
-                    font.pointSize: 12
-                    background: Rectangle {
-                        color: window.darkMode ? "#0b1220" : "#f9fafb"
-                        radius: 10
-                    }
-                    onTextChanged: cursorPosition = length
-                }
-            }
         }
     }
 
