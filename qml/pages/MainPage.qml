@@ -5,6 +5,7 @@ import "../components"
 
 Item {
     id: mainPage
+    anchors.fill: parent
     required property var theme
     signal openPsiphonRequested()
     signal openLogRequested()
