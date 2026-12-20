@@ -66,9 +66,9 @@ public:
     bool isProxyApplied() const { return m_proxyApplied; }
     int appliedProxyPort() const { return m_appliedProxyPort; }
     bool usePsiphon() const { return m_usePsiphon; }
-    void setUsePsiphon(bool on);
+    Q_INVOKABLE void setUsePsiphon(bool on);
     bool tunMode() const { return m_tunMode; }
-    void setTunMode(bool on);
+    Q_INVOKABLE void setTunMode(bool on);
     int activePsiphonRegion() const { return m_activePsiphonRegion; }
     QString activeRegionCode() const
     {
@@ -140,7 +140,7 @@ private:
     void showAddSubscriptionDialog();
     void showSingleConfigDialog();
     void startSubscriptionFetch(const QString &url);
-    void pingSelected();
+    Q_INVOKABLE void pingSelected();
     void pingAll();
     void startPingForRow(int row);
     void stopPingTestProcess();
