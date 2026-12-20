@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.48** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.49** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -46,9 +46,11 @@ translations/
   psiphonoverxray_fa.ts    Persian translation (standard Qt Linguist)
 src/
   main.cpp                 entry point; loads the QML UI, version from Version.h
-  AppController.*          the single QML controller (QObject): all logic +
-                           orchestration and the QML-facing API
-                           (legacy MainWindow/widget UI removed in 0.3.44–0.3.47)
+  AppController.*          the single QML controller (QObject): orchestration +
+                           the QML-facing API (legacy MainWindow/widget UI
+                           removed in 0.3.44–0.3.47)
+  LibraryManager.*         config library state (entries/links/selection/ping
+                           texts/collapsed groups) + JSON persistence
   RegionCatalog.*          supported Psiphon regions and fixed ports
   AppSettings.*            QSettings persistence
   SubscriptionManager.*    subscription fetch + Base64/link parsing

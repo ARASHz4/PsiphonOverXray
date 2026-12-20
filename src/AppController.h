@@ -21,6 +21,7 @@ class QPoint;
 class QProcess;
 class QTcpSocket;
 class QNetworkAccessManager;
+class LibraryManager;
 class PingManager;
 class QQmlEngine;
 class QQuickWindow;
@@ -138,9 +139,6 @@ private:
     QString regionDir(int regionIndex) const;
     int currentProxyPort() const;
     int selectedFlatIndex() const;
-    void rebuildTree(int restoreFlatIndex = -1);
-    void persistLibrary();
-    void loadLibrary(const AppSettingsData &saved);
     void startSubscriptionFetch(const QString &url);
     void pingAll();
     bool buildPingEngineConfig(int row, QString &binaryPath, QStringList &args);
@@ -150,7 +148,6 @@ private:
     void setConfigPingText(int row, const QString &text, const QColor &color);
     bool startPsiphonForRegion(int index);
     void pingRegionRow(int row);
-    bool entryHostPort(const QString &payload, QString &host, int &port) const;
     void deleteConfigAtFlat(int flat);
     void deleteSubscriptionGroup(int entryIndex);
     bool writeCoreConfig(QString &binaryName, QStringList &args);
@@ -176,12 +173,6 @@ private:
     QString displayNameForEntry(const QString &payload) const;
     static QString displayNameForLink(const QString &link);
 
-    struct LibraryEntry {
-        bool isSubscription = false;
-        QString url;           // subscription entries only
-        QStringList links;     // subscription entries only
-        QString payload;       // single entries only (URI or JSON text)
-    };
 
     AppSettings m_settings;
     AppLanguage m_lang = AppLanguage::Fa;
@@ -189,12 +180,7 @@ private:
     ProcessManager *m_proc = nullptr;
     QTranslator *m_translator = nullptr;
 
-    QList<LibraryEntry> m_entries;
-    int m_selectedFlat = -1;
     int m_regionRow = -1;
-    QSet<QString> m_collapsedSubUrls; // subscription URLs whose group is collapsed in the UI
-    QStringList m_links;
-    QStringList m_configPingSuffixes;
     QString m_pendingSubUrl;
     QString m_lastSubscriptionUrl;
 
@@ -223,6 +209,7 @@ private:
     int m_pendingUpdateEntry = -1;
 
     PingManager *m_pinger = nullptr;
+    LibraryManager *m_library = nullptr;
 
     int m_activePsiphonRegion = -1;
     bool m_suppressRegionRestart = false;

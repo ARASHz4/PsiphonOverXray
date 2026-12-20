@@ -44,6 +44,7 @@
 
 #include "Version.h"
 
+#include "LibraryManager.h"
 #include "LinkConverter.h"
 #include "ProcessManager.h"
 #include "PingManager.h"
@@ -80,6 +81,8 @@ AppController::AppController(QObject *parent)
       m_subMgr(new SubscriptionManager(this)),
       m_proc(new ProcessManager(this))
 {
+    m_library = new LibraryManager(this);
+    connect(m_library, &LibraryManager::changed, this, [this]() { updateStatus(); });
     const AppSettingsData saved = m_settings.load();
     m_lang = languageFromString(saved.language);
     m_usePsiphon = saved.usePsiphon;
@@ -134,7 +137,7 @@ AppController::AppController(QObject *parent)
 
     // Apply persisted library + selections (programmatic changes must not restart processes)
     m_suppressConfigRestart = true;
-    loadLibrary(saved);
+    m_library->load(saved);
     const int codeIdx = saved.regionCode.isEmpty() ? -1 : RegionCatalog::indexOfCode(saved.regionCode);
     const int wantRow = codeIdx >= 0 ? codeIdx : saved.regionIndex;
     if (wantRow >= 0 && wantRow < RegionCatalog::count())
@@ -164,7 +167,7 @@ AppController::AppController(QObject *parent)
     }
 
     onRegionChanged(currentRegionRow());
-    if (!m_links.isEmpty())
+    if (!m_library->links().isEmpty())
         appendLog(trText("Saved configs loaded."));
     updateStatus();
 }
@@ -244,23 +247,14 @@ int AppController::currentProxyPort() const
 
 int AppController::selectedFlatIndex() const
 {
-    return m_selectedFlat;
-}
-
-QString AppController::displayNameForLink(const QString &link)
-{
-    const QUrl u(link);
-    const QString remark = LinkConverter::percentDecode(u.fragment());
-    if (!remark.isEmpty())
-        return remark;
-    return QStringLiteral("%1://%2:%3").arg(u.scheme(), u.host(), QString::number(u.port()));
+    return m_library->selectedFlat();
 }
 
 QString AppController::displayNameForEntry(const QString &payload) const
 {
     const QString t = payload.trimmed();
     if (!t.startsWith(QLatin1Char('{')))
-        return displayNameForLink(t);
+        return LibraryManager::displayNameForLink(t);
     const QJsonDocument doc = QJsonDocument::fromJson(t.toUtf8());
     if (!doc.isObject())
         return trText("Single JSON config");
@@ -299,94 +293,11 @@ QString AppController::displayNameForEntry(const QString &payload) const
     return trText("Single JSON config");
 }
 
-void AppController::rebuildTree(int restoreFlatIndex)
-{
-    m_links.clear();
-    for (const LibraryEntry &e : std::as_const(m_entries)) {
-        if (e.isSubscription) {
-            for (const QString &link : e.links)
-                m_links.append(link);
-        } else {
-            m_links.append(e.payload);
-        }
-    }
-    m_configPingSuffixes.assign(m_links.size(), QString());
-    m_selectedFlat = (restoreFlatIndex >= 0 && restoreFlatIndex < m_links.size()) ? restoreFlatIndex : -1;
-}
-
-void AppController::persistLibrary()
-{
-    QJsonArray arr;
-    for (const LibraryEntry &e : std::as_const(m_entries)) {
-        QJsonObject o;
-        if (e.isSubscription) {
-            o.insert(QStringLiteral("type"), QStringLiteral("subscription"));
-            o.insert(QStringLiteral("url"), e.url);
-            QJsonArray links;
-            for (const QString &l : e.links)
-                links.append(l);
-            o.insert(QStringLiteral("links"), links);
-        } else {
-            o.insert(QStringLiteral("type"), QStringLiteral("single"));
-            o.insert(QStringLiteral("payload"), e.payload);
-        }
-        arr.append(o);
-    }
-    QSettings settings;
-    settings.setValue(QStringLiteral("libraryEntries"),
-                      QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)));
-    settings.setValue(QStringLiteral("configLinks"), m_links);
-    settings.sync();
-}
-
-void AppController::loadLibrary(const AppSettingsData &saved)
-{
-    m_entries.clear();
-    QSettings settings;
-    const QString json = settings.value(QStringLiteral("libraryEntries")).toString();
-    bool loaded = false;
-    if (!json.isEmpty()) {
-        const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
-        if (doc.isArray()) {
-            const QJsonArray arr = doc.array();
-            for (const QJsonValue &v : std::as_const(arr)) {
-                const QJsonObject o = v.toObject();
-                LibraryEntry e;
-                if (o.value(QStringLiteral("type")).toString() == QStringLiteral("subscription")) {
-                    e.isSubscription = true;
-                    e.url = o.value(QStringLiteral("url")).toString();
-                    const QJsonArray links = o.value(QStringLiteral("links")).toArray();
-                    for (const QJsonValue &lv : std::as_const(links))
-                        e.links.append(lv.toString());
-                    m_entries.append(e);
-                    loaded = true;
-                } else if (o.value(QStringLiteral("type")).toString() == QStringLiteral("single")) {
-                    e.isSubscription = false;
-                    e.payload = o.value(QStringLiteral("payload")).toString();
-                    if (!e.payload.isEmpty()) {
-                        m_entries.append(e);
-                        loaded = true;
-                    }
-                }
-            }
-        }
-    }
-    if (!loaded) {
-        for (const QString &link : saved.configLinks) {
-            LibraryEntry e;
-            e.isSubscription = false;
-            e.payload = link;
-            m_entries.append(e);
-        }
-    }
-    rebuildTree(saved.selectedConfigIndex);
-}
-
 void AppController::saveAllSettings()
 {
     AppSettingsData d;
     d.subscriptionUrl = m_lastSubscriptionUrl;
-    d.configLinks = m_links;
+    d.configLinks = m_library->links();
     d.selectedConfigIndex = selectedFlatIndex();
     d.regionIndex = currentRegionRow();
     d.regionCode = RegionCatalog::codeAt(currentRegionRow());
@@ -396,7 +307,7 @@ void AppController::saveAllSettings()
     d.themeMode = m_themeMode;
     d.language = languageToString(m_lang);
     m_settings.save(d);
-    persistLibrary();
+    m_library->persist();
 }
 
 void AppController::applyLanguage()
@@ -633,52 +544,10 @@ void AppController::clearLog()
     emit logChanged();
 }
 
-bool AppController::entryHostPort(const QString &payload, QString &host, int &port) const
-{
-    const QString t = payload.trimmed();
-    if (!t.startsWith(QLatin1Char('{'))) {
-        if (t.startsWith(QStringLiteral("vmess://"))) {
-            const QByteArray dec = QByteArray::fromBase64(t.mid(8).toUtf8());
-            const QJsonDocument doc = QJsonDocument::fromJson(dec);
-            if (!doc.isObject())
-                return false;
-            const QJsonObject v = doc.object();
-            host = v.value(QStringLiteral("add")).toString();
-            port = v.value(QStringLiteral("port")).toVariant().toInt();
-            return !host.isEmpty() && port > 0;
-        }
-        const QUrl u(t);
-        host = u.host();
-        port = u.port(443);
-        return !host.isEmpty() && port > 0;
-    }
-    QJsonObject out;
-    CoreEngine engine = CoreEngine::Xray;
-    QString err;
-    if (!LinkConverter::outboundFromJsonText(t, engine, out, err))
-        return false;
-    if (engine == CoreEngine::SingBox) {
-        host = out.value(QStringLiteral("server")).toString();
-        port = out.value(QStringLiteral("server_port")).toVariant().toInt();
-    } else {
-        const QJsonObject settings = out.value(QStringLiteral("settings")).toObject();
-        const QJsonArray vnext = settings.value(QStringLiteral("vnext")).toArray();
-        const QJsonArray servers = settings.value(QStringLiteral("servers")).toArray();
-        if (!vnext.isEmpty()) {
-            host = vnext.first().toObject().value(QStringLiteral("address")).toString();
-            port = vnext.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
-        } else if (!servers.isEmpty()) {
-            host = servers.first().toObject().value(QStringLiteral("address")).toString();
-            port = servers.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
-        }
-    }
-    return !host.isEmpty() && port > 0;
-}
-
 void AppController::pingSelected()
 {
     const int row = selectedFlatIndex();
-    if (row < 0 || row >= m_links.size()) {
+    if (row < 0 || row >= m_library->links().size()) {
         appendLog(trText("Select a config from the list first."));
         return;
     }
@@ -687,21 +556,17 @@ void AppController::pingSelected()
 
 void AppController::pingAll()
 {
-    if (m_links.isEmpty()) {
+    if (m_library->links().isEmpty()) {
         appendLog(trText("The config list is empty."));
         return;
     }
-    m_pinger->pingAll(m_links.size());
+    m_pinger->pingAll(m_library->links().size());
 }
 
 void AppController::setConfigPingText(int row, const QString &text, const QColor &color)
 {
-    if (row < 0 || row >= m_links.size())
-        return;
-    if (row >= m_configPingSuffixes.size())
-        m_configPingSuffixes.resize(m_links.size());
-    m_configPingSuffixes[row] = text;
-    Q_UNUSED(color); // widget column is gone; color is derived for QML in configRows()
+    Q_UNUSED(color); // color is derived for QML in configRows()
+    m_library->setPingSuffix(row, text);
     // The QML model is configRows (NOTIFY uiStateChanged): without this the
     // per-row ping text is computed but never shown in the QML ping column.
     emit uiStateChanged();
@@ -716,9 +581,9 @@ void AppController::markConfigPingResult(int row, const QString &result, bool ti
 
 bool AppController::buildPingEngineConfig(int row, QString &binaryPath, QStringList &args)
 {
-    if (row < 0 || row >= m_links.size())
+    if (row < 0 || row >= m_library->links().size())
         return false;
-    const QString payload = m_links.at(row);
+    const QString payload = m_library->links().at(row);
     QJsonObject outbound;
     CoreEngine engine = CoreEngine::Xray;
     QString err;
@@ -768,36 +633,18 @@ void AppController::onPingRowFinished(int row, bool ok, bool timedOut, qint64 ms
 
 void AppController::deleteConfigAtFlat(int flat)
 {
-    if (flat < 0 || flat >= m_links.size())
+    if (flat < 0 || flat >= m_library->links().size())
         return;
     const int prevFlat = selectedFlatIndex();
-    int counter = 0;
-    for (int e = 0; e < m_entries.size(); ++e) {
-        LibraryEntry &entry = m_entries[e];
-        const int cnt = entry.isSubscription ? entry.links.size() : 1;
-        if (flat < counter + cnt) {
-            const int within = flat - counter;
-            if (entry.isSubscription) {
-                entry.links.removeAt(within);
-                if (entry.links.isEmpty())
-                    m_entries.removeAt(e);
-            } else {
-                m_entries.removeAt(e);
-            }
-            break;
-        }
-        counter += cnt;
-    }
-
-    int newCount = 0;
-    for (const LibraryEntry &en : std::as_const(m_entries))
-        newCount += en.isSubscription ? en.links.size() : 1;
+    if (!m_library->removeConfigAtFlat(flat))
+        return;
 
     m_suppressConfigRestart = true;
-    rebuildTree(-1);
+    m_library->rebuild(-1);
     m_suppressConfigRestart = false;
-    persistLibrary();
+    m_library->persist();
 
+    const int newCount = m_library->links().size();
     if (newCount == 0) {
         saveAllSettings();
         m_proc->stopAll();
@@ -806,7 +653,7 @@ void AppController::deleteConfigAtFlat(int flat)
         return;
     }
     const int target = qMax(0, qMin(prevFlat, newCount - 1));
-    m_selectedFlat = target;
+    m_library->setSelectedFlat(target);
     onConfigChanged();
     saveAllSettings();
     appendLog(trText("Config deleted."));
@@ -815,35 +662,20 @@ void AppController::deleteConfigAtFlat(int flat)
 
 void AppController::deleteSubscriptionGroup(int entryIndex)
 {
-    if (entryIndex < 0 || entryIndex >= m_entries.size())
+    if (entryIndex < 0 || entryIndex >= m_library->entries().size())
         return;
     const int prevFlat = selectedFlatIndex();
-    int groupStart = 0;
-    for (int i = 0; i < entryIndex; ++i)
-        groupStart += m_entries.at(i).isSubscription ? m_entries.at(i).links.size() : 1;
-    const int groupCount = m_entries.at(entryIndex).links.size();
-    m_entries.removeAt(entryIndex);
-
-    int newCount = 0;
-    for (const LibraryEntry &en : std::as_const(m_entries))
-        newCount += en.isSubscription ? en.links.size() : 1;
-
-    int targetFlat = -1;
-    if (newCount > 0) {
-        if (prevFlat < groupStart)
-            targetFlat = prevFlat;
-        else if (prevFlat < groupStart + groupCount)
-            targetFlat = qMin(groupStart, newCount - 1);
-        else
-            targetFlat = prevFlat - groupCount;
-        targetFlat = qMax(0, targetFlat);
-    }
+    const int groupStart = m_library->flatStartForEntry(entryIndex);
+    const int groupCount = m_library->entries().at(entryIndex).links.size();
+    if (!m_library->removeEntry(entryIndex))
+        return;
 
     m_suppressConfigRestart = true;
-    rebuildTree(-1);
+    m_library->rebuild(-1);
     m_suppressConfigRestart = false;
-    persistLibrary();
+    m_library->persist();
 
+    const int newCount = m_library->links().size();
     if (newCount == 0) {
         saveAllSettings();
         m_proc->stopAll();
@@ -851,7 +683,15 @@ void AppController::deleteSubscriptionGroup(int entryIndex)
         updateStatus();
         return;
     }
-    m_selectedFlat = targetFlat;
+    int targetFlat = -1;
+    if (prevFlat < groupStart)
+        targetFlat = prevFlat;
+    else if (prevFlat < groupStart + groupCount)
+        targetFlat = qMin(groupStart, newCount - 1);
+    else
+        targetFlat = prevFlat - groupCount;
+    targetFlat = qMax(0, targetFlat);
+    m_library->setSelectedFlat(targetFlat);
     onConfigChanged();
     saveAllSettings();
     appendLog(trText("Subscription deleted."));
@@ -875,28 +715,29 @@ void AppController::startSubscriptionFetch(const QString &urlText)
 void AppController::onLinksReady(const QStringList &links)
 {
     const int prevFlat = selectedFlatIndex();
-    const QString prevPayload = (prevFlat >= 0 && prevFlat < m_links.size()) ? m_links.at(prevFlat) : QString();
-    const bool isUpdate = m_pendingUpdateEntry >= 0 && m_pendingUpdateEntry < m_entries.size();
+    const QString prevPayload =
+        (prevFlat >= 0 && prevFlat < m_library->links().size()) ? m_library->links().at(prevFlat) : QString();
+    const bool isUpdate = m_pendingUpdateEntry >= 0 && m_pendingUpdateEntry < m_library->entries().size();
     if (isUpdate) {
-        m_entries[m_pendingUpdateEntry].links = links;
+        m_library->replaceEntryLinks(m_pendingUpdateEntry, links);
     } else {
-        LibraryEntry e;
+        LibraryManager::Entry e;
         e.isSubscription = true;
         e.url = m_pendingSubUrl;
         e.links = links;
-        m_entries.append(e);
+        m_library->appendEntry(e);
     }
     m_pendingUpdateEntry = -1;
     m_pendingSubUrl.clear();
 
     m_suppressConfigRestart = true;
-    rebuildTree(-1);
-    int target = prevPayload.isEmpty() ? -1 : m_links.indexOf(prevPayload);
+    m_library->rebuild(-1);
+    int target = prevPayload.isEmpty() ? -1 : m_library->links().indexOf(prevPayload);
     const bool contentChanged = !prevPayload.isEmpty() && target < 0;
-    if (target < 0 && !m_links.isEmpty())
-        target = qMin(qMax(prevFlat, 0), m_links.size() - 1);
-    if (target >= 0 && target < m_links.size())
-        m_selectedFlat = target;
+    if (target < 0 && !m_library->links().isEmpty())
+        target = qMin(qMax(prevFlat, 0), m_library->links().size() - 1);
+    if (target >= 0 && target < m_library->links().size())
+        m_library->setSelectedFlat(target);
     m_suppressConfigRestart = false;
     saveAllSettings();
 
@@ -1028,13 +869,13 @@ void AppController::injectTunBind(QJsonObject &outbound, CoreEngine engine) cons
 bool AppController::writeCoreConfig(QString &binaryName, QStringList &args)
 {
     const int idx = selectedFlatIndex();
-    if (idx < 0 || idx >= m_links.size()) {
+    if (idx < 0 || idx >= m_library->links().size()) {
         // Errors go through errorOccurred (the QML error dialog).
         emit errorOccurred(trText("Use the Add button first to add a subscription or a single config."));
         return false;
     }
 
-    const QString payload = m_links.at(idx);
+    const QString payload = m_library->links().at(idx);
     QJsonObject outbound;
     CoreEngine engine = CoreEngine::Xray;
     QString err;
@@ -1525,8 +1366,8 @@ QVariantList AppController::configRows() const
 {
     QVariantList rows;
     int flat = 0;
-    for (int e = 0; e < m_entries.size(); ++e) {
-        const LibraryEntry &entry = m_entries.at(e);
+    for (int e = 0; e < m_library->entries().size(); ++e) {
+        const LibraryManager::Entry &entry = m_library->entries().at(e);
         if (entry.isSubscription) {
             const QString host = QUrl(entry.url).host();
             const QString title = host.isEmpty()
@@ -1541,12 +1382,12 @@ QVariantList AppController::configRows() const
             g.insert(QStringLiteral("pingColor"), QStringLiteral("#9ca3af"));
             g.insert(QStringLiteral("pingTimeout"), false);
             g.insert(QStringLiteral("selected"), false);
-            const bool collapsed = m_collapsedSubUrls.contains(entry.url);
+            const bool collapsed = m_library->isCollapsed(entry);
             g.insert(QStringLiteral("collapsed"), collapsed);
             rows.append(g);
             for (const QString &link : entry.links) {
                 QVariantMap m;
-                const QString suffix = flat < m_configPingSuffixes.size() ? m_configPingSuffixes.at(flat) : QString();
+                const QString suffix = flat < m_library->pingSuffixes().size() ? m_library->pingSuffixes().at(flat) : QString();
                 m.insert(QStringLiteral("name"), displayNameForEntry(link));
                 m.insert(QStringLiteral("isGroup"), false);
                 m.insert(QStringLiteral("collapsed"), false);
@@ -1573,7 +1414,7 @@ QVariantList AppController::configRows() const
             }
         } else {
             QVariantMap m;
-            const QString suffix = flat < m_configPingSuffixes.size() ? m_configPingSuffixes.at(flat) : QString();
+            const QString suffix = flat < m_library->pingSuffixes().size() ? m_library->pingSuffixes().at(flat) : QString();
             m.insert(QStringLiteral("name"), displayNameForEntry(entry.payload));
             m.insert(QStringLiteral("isGroup"), false);
             m.insert(QStringLiteral("collapsed"), false);
@@ -1664,15 +1505,15 @@ bool AppController::addSingleConfigText(const QString &textIn)
             return false;
         }
     }
-    const int newFlat = m_links.size();
-    LibraryEntry e;
+    const int newFlat = m_library->links().size();
+    LibraryManager::Entry e;
     e.isSubscription = false;
     e.payload = payload;
-    m_entries.append(e);
+    m_library->appendEntry(e);
     m_suppressConfigRestart = true;
-    rebuildTree(newFlat);
+    m_library->rebuild(newFlat);
     m_suppressConfigRestart = false;
-    m_selectedFlat = newFlat;
+    m_library->setSelectedFlat(newFlat);
     onConfigChanged();
     saveAllSettings();
     appendLog(trText("Single config added."));
@@ -1682,15 +1523,15 @@ bool AppController::addSingleConfigText(const QString &textIn)
 
 void AppController::selectConfig(int flatIndex)
 {
-    if (flatIndex >= 0 && flatIndex < m_links.size()) {
-        m_selectedFlat = flatIndex;
+    if (flatIndex >= 0 && flatIndex < m_library->links().size()) {
+        m_library->setSelectedFlat(flatIndex);
         onConfigChanged();
     }
 }
 
 void AppController::pingConfig(int flatIndex)
 {
-    if (flatIndex < 0 || flatIndex >= m_links.size())
+    if (flatIndex < 0 || flatIndex >= m_library->links().size())
         return;
     m_pinger->pingRow(flatIndex);
 }
@@ -1712,22 +1553,16 @@ void AppController::deleteSubscriptionEntry(int entryIndex)
 
 void AppController::toggleGroup(int entryIndex)
 {
-    if (entryIndex < 0 || entryIndex >= m_entries.size() || !m_entries.at(entryIndex).isSubscription)
-        return;
-    const QString url = m_entries.at(entryIndex).url;
-    if (m_collapsedSubUrls.contains(url))
-        m_collapsedSubUrls.remove(url);
-    else
-        m_collapsedSubUrls.insert(url);
+    m_library->toggleCollapsed(entryIndex);
     emit uiStateChanged();
 }
 
 void AppController::updateSubscriptionEntry(int entryIndex)
 {
-    if (entryIndex < 0 || entryIndex >= m_entries.size() || !m_entries.at(entryIndex).isSubscription)
+    if (entryIndex < 0 || entryIndex >= m_library->entries().size() || !m_library->entries().at(entryIndex).isSubscription)
         return;
     m_pendingUpdateEntry = entryIndex;
-    startSubscriptionFetch(m_entries.at(entryIndex).url);
+    startSubscriptionFetch(m_library->entries().at(entryIndex).url);
 }
 
 void AppController::toggleConnect()
