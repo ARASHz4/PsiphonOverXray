@@ -1815,6 +1815,26 @@ bool MainWindow::startTunPreCore()
         appendLog(trText("باینری sing-box برای TUN پیدا نشد.", "sing-box binary not found for TUN."));
         return false;
     }
+    // Another tunnel/VPN owning the default route (e.g. a second utun from
+    // another client) fights our auto_route routes and blackholes traffic.
+    // Fail loudly (caller rolls back to system proxy) instead of silently.
+    {
+        QProcess route;
+        route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
+        if (route.waitForFinished(3000)) {
+            const QRegularExpression re(QStringLiteral("interface:\\s*(\\S+)"));
+            const auto m = re.match(QString::fromUtf8(route.readAllStandardOutput()));
+            if (m.hasMatch()) {
+                const QString iface = m.captured(1);
+                if (iface.startsWith(QStringLiteral("utun")) && iface != QStringLiteral("utun100")) {
+                    appendLog(trText("TUN دیگری فعال است (%1)؛ اول آن را خاموش کن.", "Another TUN/VPN is active (%1); turn it off first.").arg(iface));
+                    emit errorOccurred(trText("یک TUN/VPN دیگر (%1) فعال است و با این تونل تداخل دارد؛ اول آن را خاموش کن.",
+                                               "Another TUN/VPN (%1) is active and conflicts with this tunnel; turn it off first.").arg(iface));
+                    return false;
+                }
+            }
+        }
+    }
     const QString cfgPath = supportDir() + QStringLiteral("/tun-pre-config.json");
     const QJsonObject cfg = SingBoxConfigBuilder::buildTun(RegionCatalog::kXraySocksPort,
                                                            RegionCatalog::kPsiphonSocksPort,

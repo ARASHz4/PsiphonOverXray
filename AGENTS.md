@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.28** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.29** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -299,7 +299,8 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   macOS only for now; the system proxy is never applied while TUN mode
   is on. Note: another TUN client running at the same time (auto_route
   in both) fights over the default routes — only one TUN can own the
-  table at a time.
+  table at a time; `startTunPreCore` refuses to start (with an error
+  dialog) when the default route already points at a foreign utun.
 - **Password-less TUN start/stop:** on first TUN use, a one-time elevated
   setup installs a root-owned copy of sing-box at
   `/usr/local/lib/psiphonoverxray/sing-box` plus a narrow sudoers rule
@@ -313,10 +314,10 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - **DNS in TUN mode:** the pre-core hijacks port-53 traffic
   (`hijack-dns` rule before the private-direct rule) and resolves via
   DoH (1.1.1.1, `detour: proxy`) inside the tunnel (`.local` via the
-  system resolver), with stack `mixed` and `dns_mode: disabled` — the
+  system resolver), with stack `system` and `dns_mode: disabled` — the
   1.14 native/hijack DNS modes point Apple interface DNS at the tunnel
-  address, which never answers under the system stack and kills all
-  resolution; the app sets system DNS itself (below). Hijacking alone is NOT
+  address, which never answers and kills all resolution; the app sets
+  system DNS itself (below). Hijacking alone is NOT
   enough on macOS: the CLI core does not set Apple interface DNS, and
   scoped system-resolver queries go straight to the LAN/ISP resolver on
   en0 without ever entering the utun. Pointing the Wi-Fi DNS at the

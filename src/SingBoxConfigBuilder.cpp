@@ -44,7 +44,7 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     tun.insert(QStringLiteral("mtu"), 9000);
     tun.insert(QStringLiteral("auto_route"), true);
     tun.insert(QStringLiteral("strict_route"), false);
-    tun.insert(QStringLiteral("stack"), QStringLiteral("mixed"));
+    tun.insert(QStringLiteral("stack"), QStringLiteral("system"));
     // dns_mode must stay disabled: sing-box 1.14's native/hijack modes try
     // to set Apple interface DNS to the tunnel address (172.28.0.2), but
     // with the system stack that endpoint never answers and name
