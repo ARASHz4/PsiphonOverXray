@@ -1062,7 +1062,7 @@ void MainWindow::startPingForRow(int row)
     }
 
     appendLog(trText("در حال تست کانفیگ %1 ...", "Testing config %1 ...").arg(row + 1));
-    // v2rayN-style: do not fire the request right after spawn — poll the
+    // Do not fire the request right after spawn — poll the
     // SOCKS5 greeting until the test engine actually listens (Xray needs
     // ~100ms+; firing immediately gets ConnectionRefused and fails the ping).
     startPingProbe();
@@ -1151,7 +1151,7 @@ void MainWindow::onConfigPingDone(QNetworkReply *reply)
     const int row = m_pingCurrentRow;
     reply->deleteLater();
 
-    // v2rayN GetRealPingTime: two GETs through the proxy, keep the minimum
+    // Two GETs through the proxy, keep the minimum
     // (the first one also warms DNS/TLS). One retry after a failure.
     if (ok) {
         if (m_pingBestMs < 0 || ms < m_pingBestMs)
@@ -1540,7 +1540,7 @@ QString MainWindow::defaultInterfaceName() const
 #if defined(Q_OS_MACOS)
     // Prefer the Wi-Fi device (e.g. en0): binding the engine outbound to the
     // physical interface keeps its own traffic out of the TUN utun (loop
-    // protection, same idea as v2rayN's TUN protect).
+    // protection, same anti-loop idea).
     QProcess proc;
     proc.start(QStringLiteral("/usr/sbin/networksetup"), {QStringLiteral("-listallhardwareports")});
     if (proc.waitForFinished(3000)) {

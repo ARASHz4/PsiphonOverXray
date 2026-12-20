@@ -236,7 +236,7 @@ private:
     QTcpSocket *m_pingProbe = nullptr;
     QElapsedTimer m_pingProbeTimer;
     int m_pingAttempts = 0;     // GETs issued for the current row
-    int m_pingSuccesses = 0;    // successful GETs (v2rayN measures twice, takes min)
+    int m_pingSuccesses = 0;    // successful GETs (measured twice, keep min)
     qint64 m_pingBestMs = -1;
     bool m_pingTimedOut = false;
 

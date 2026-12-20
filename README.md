@@ -42,7 +42,7 @@ region while the transport stays your own server.
 - **Psiphon chaining** — 25 egress regions (US, DE, CA, FR, GB, IT, NL, FI, …). Switching
   region while connected restarts the tunnel live.
 - **Real-delay ping** — configs are tested with a real request through a temporary engine
-  (like v2rayN's Real Delay), regions through a real Psiphon tunnel request; results show
+  (real-delay measurement), regions through a real Psiphon tunnel request; results show
   in a dedicated Ping column with color coding and red/bold timeouts. The active region is
   pinged automatically when its tunnel connects.
 - **Modern QML interface** — Qt Quick UI with automatic light/dark theme following macOS.

@@ -61,7 +61,7 @@ void SubscriptionManager::onFinished(QNetworkReply *reply)
     reply->deleteLater();
 
     if (content.startsWith(QStringLiteral("proxies:"))) {
-        emit fetchFailed(QStringLiteral("Clash YAML subscription is not supported (Base64 share links required)"));
+        emit fetchFailed(QStringLiteral("YAML subscription is not supported (Base64 share links required)"));
         return;
     }
 

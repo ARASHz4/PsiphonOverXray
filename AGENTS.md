@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.9** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.10** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -189,14 +189,14 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 
 - Config ping is **not** raw TCP: a temporary engine (Xray/sing-box) starts
   with the config's outbound on SOCKS `18123` and a real
-  `https://www.gstatic.com/generate_204` request goes through it (like
-  v2rayN's Real Delay). Region ping sends a real request through the Psiphon
+  `https://www.gstatic.com/generate_204` request goes through it (real-delay
+  measurement). Region ping sends a real request through the Psiphon
   tunnel on `1081`.
 - After spawning the test engine, wait for its SOCKS5 greeting (poll every
-  50ms, like v2rayN's `WaitForProxyPort`) before sending the request —
+  50ms until it answers) before sending the request —
   firing immediately races Xray startup (~100ms) and fails every Xray ping
-  with ConnectionRefused. Then do two GETs and keep the minimum (v2rayN's
-  `GetRealPingTime`), with one retry on failure.
+  with ConnectionRefused. Then do two GETs and keep the minimum, with one
+  retry on failure.
 - Standard timeouts: config `5000ms`, region `10000ms`.
 - Results go into the separate **Ping** column of the same list (not glued to
   the name). Colors: green `<300ms`, orange `<1000ms`, red `>=1000ms`;
@@ -235,7 +235,7 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 
 ## TUN mode and password-less system proxy (since 0.3.5)
 
-- **macOS system proxy tries direct `networksetup` first** (v2rayN-style):
+- **macOS system proxy tries direct `networksetup` first**:
   on an admin account with system-wide-preferences sharing enabled this
   needs no password prompt. Only on authorization failure does it fall back
   to the elevated `osascript` shell.
@@ -243,7 +243,7 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   system proxy: all traffic enters a `utun100` interface owned by a second,
   elevated sing-box "pre-core" (`tun-pre-config.json`), which forwards to a
   selector outbound — `engine` (main engine SOCKS 18080) or `psiphon`
-  (SOCKS 1081) — switched at runtime via its Clash API on `19090`
+  (SOCKS 1081) — switched at runtime via its control API on `19090`
   (`RegionCatalog::kTunApiPort`), so Psiphon toggles never restart it.
   The main engine stays unprivileged and works for every protocol.
 - Anti-loop: in TUN mode the main outbound gets `bind_interface` (sing-box)

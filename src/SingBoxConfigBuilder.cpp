@@ -70,10 +70,10 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     route.insert(QStringLiteral("final"), QStringLiteral("proxy"));
     route.insert(QStringLiteral("auto_detect_interface"), true);
 
-    QJsonObject clashApi;
-    clashApi.insert(QStringLiteral("external_controller"), QStringLiteral("127.0.0.1:%1").arg(apiPort));
+    QJsonObject tunApi;
+    tunApi.insert(QStringLiteral("external_controller"), QStringLiteral("127.0.0.1:%1").arg(apiPort));
     QJsonObject experimental;
-    experimental.insert(QStringLiteral("clash_api"), clashApi);
+    experimental.insert(QStringLiteral("clash_api"), tunApi);
 
     QJsonObject cfg;
     QJsonObject log;

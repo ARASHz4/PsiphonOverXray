@@ -82,7 +82,7 @@ bool SystemProxy::apply(int socksPort, QString &error)
 {
 #if defined(Q_OS_MACOS)
     const QString service = primaryService();
-    // v2rayN-style: try networksetup directly first. On a typical admin Mac
+    // Try networksetup directly first. On a typical admin Mac
     // with "Require an administrator password to access system-wide
     // preferences" off, this succeeds without any password prompt. Only
     // fall back to an elevated shell when authorization is actually denied.
