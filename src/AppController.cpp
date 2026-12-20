@@ -47,6 +47,8 @@
 #include "LinkConverter.h"
 #include "ProcessManager.h"
 #include "PingManager.h"
+#include <utility>
+
 #include "PsiphonConfigBuilder.h"
 #include "RegionCatalog.h"
 #include "SingBoxConfigBuilder.h"
@@ -56,6 +58,7 @@
 
 namespace {
 const int kRegionPingTimeoutMs = 10000;
+const QRegularExpression kDefaultIfaceRe(QStringLiteral("interface:\\s*(\\S+)"));
 QColor pingColorForMs(qint64 ms)
 {
     return ms < 300 ? QColor(22, 163, 74) : (ms < 1000 ? QColor(217, 119, 6) : QColor(220, 38, 38));
@@ -299,7 +302,7 @@ QString AppController::displayNameForEntry(const QString &payload) const
 void AppController::rebuildTree(int restoreFlatIndex)
 {
     m_links.clear();
-    for (const LibraryEntry &e : m_entries) {
+    for (const LibraryEntry &e : std::as_const(m_entries)) {
         if (e.isSubscription) {
             for (const QString &link : e.links)
                 m_links.append(link);
@@ -314,7 +317,7 @@ void AppController::rebuildTree(int restoreFlatIndex)
 void AppController::persistLibrary()
 {
     QJsonArray arr;
-    for (const LibraryEntry &e : m_entries) {
+    for (const LibraryEntry &e : std::as_const(m_entries)) {
         QJsonObject o;
         if (e.isSubscription) {
             o.insert(QStringLiteral("type"), QStringLiteral("subscription"));
@@ -345,13 +348,15 @@ void AppController::loadLibrary(const AppSettingsData &saved)
     if (!json.isEmpty()) {
         const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
         if (doc.isArray()) {
-            for (const QJsonValue &v : doc.array()) {
+            const QJsonArray arr = doc.array();
+            for (const QJsonValue &v : std::as_const(arr)) {
                 const QJsonObject o = v.toObject();
                 LibraryEntry e;
                 if (o.value(QStringLiteral("type")).toString() == QStringLiteral("subscription")) {
                     e.isSubscription = true;
                     e.url = o.value(QStringLiteral("url")).toString();
-                    for (const QJsonValue &lv : o.value(QStringLiteral("links")).toArray())
+                    const QJsonArray links = o.value(QStringLiteral("links")).toArray();
+                    for (const QJsonValue &lv : std::as_const(links))
                         e.links.append(lv.toString());
                     m_entries.append(e);
                     loaded = true;
@@ -785,7 +790,7 @@ void AppController::deleteConfigAtFlat(int flat)
     }
 
     int newCount = 0;
-    for (const LibraryEntry &en : m_entries)
+    for (const LibraryEntry &en : std::as_const(m_entries))
         newCount += en.isSubscription ? en.links.size() : 1;
 
     m_suppressConfigRestart = true;
@@ -820,7 +825,7 @@ void AppController::deleteSubscriptionGroup(int entryIndex)
     m_entries.removeAt(entryIndex);
 
     int newCount = 0;
-    for (const LibraryEntry &en : m_entries)
+    for (const LibraryEntry &en : std::as_const(m_entries))
         newCount += en.isSubscription ? en.links.size() : 1;
 
     int targetFlat = -1;
@@ -995,7 +1000,7 @@ QString AppController::defaultInterfaceName() const
     QProcess route;
     route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
     if (route.waitForFinished(3000)) {
-        const QRegularExpression re(QStringLiteral("interface:\\s*(\\S+)"));
+        const auto &re = kDefaultIfaceRe;
         const auto m = re.match(QString::fromUtf8(route.readAllStandardOutput()));
         if (m.hasMatch())
             return m.captured(1);
@@ -1157,7 +1162,8 @@ void AppController::restoreTunDnsServers(bool allowElevatedFallback)
     QFile::remove(tunDnsBackupPath());
     const QString service = tunDnsServiceName();
     QStringList args{QStringLiteral("-setdnsservers"), service};
-    for (const QString &line : content.split(QLatin1Char('\n'))) {
+    const QStringList savedLines = content.split(QLatin1Char('\n'));
+    for (const QString &line : std::as_const(savedLines)) {
         const QString s = line.trimmed();
         if (!s.isEmpty())
             args.append(s);
@@ -1210,7 +1216,7 @@ bool AppController::startTunPreCore()
         QProcess route;
         route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
         if (route.waitForFinished(3000)) {
-            const QRegularExpression re(QStringLiteral("interface:\\s*(\\S+)"));
+            const auto &re = kDefaultIfaceRe;
             const auto m = re.match(QString::fromUtf8(route.readAllStandardOutput()));
             if (m.hasMatch()) {
                 const QString iface = m.captured(1);
