@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
@@ -247,15 +248,57 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
         return true;
     clearTun();
 
-    const QString shell = QStringLiteral("nohup %1 run -c %2 >> %3 2>&1 & echo $!")
-                              .arg(shellQuote(binaryPath), shellQuote(configPath), shellQuote(logPath));
+    // Daemonize with a double-fork + setsid via python3. Plain `nohup ... &`
+    // does NOT survive here: under osascript's shell macOS nohup fails with
+    // "can't detach from console" and the core dies with the shell, so no
+    // utun is ever created. The daemon writes its own pid to a pidfile.
+    const QString dir = QFileInfo(logPath).absolutePath();
+    const QString scriptPath = dir + QStringLiteral("/tun-daemonize.py");
+    const QString pidFilePath = dir + QStringLiteral("/tun-core.pid");
+    QFile::remove(pidFilePath);
+    {
+        QFile script(scriptPath);
+        if (!script.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            error = QStringLiteral("Cannot write TUN daemonizer script.");
+            return false;
+        }
+        script.write(
+            "import os, sys\n"
+            "binary, config, log, pidfile = sys.argv[1:5]\n"
+            "if os.fork() > 0:\n"
+            "    sys.exit(0)\n"
+            "os.setsid()\n"
+            "if os.fork() > 0:\n"
+            "    sys.exit(0)\n"
+            "logf = open(log, 'ab')\n"
+            "os.dup2(logf.fileno(), 1)\n"
+            "os.dup2(logf.fileno(), 2)\n"
+            "devnull = os.open(os.devnull, os.O_RDONLY)\n"
+            "os.dup2(devnull, 0)\n"
+            "with open(pidfile, 'w') as f:\n"
+            "    f.write(str(os.getpid()))\n"
+            "os.execv(binary, [binary, 'run', '-c', config])\n");
+    }
+    const QString shell = QStringLiteral("/usr/bin/python3 %1 %2 %3 %4 %5")
+                              .arg(shellQuote(scriptPath), shellQuote(binaryPath), shellQuote(configPath),
+                                   shellQuote(logPath), shellQuote(pidFilePath));
     QString out;
     if (!runElevatedCapture(shell, out, error))
         return false;
-    bool okNum = false;
-    const qint64 pid = out.split(QLatin1Char('\n')).last().trimmed().toLongLong(&okNum);
-    if (!okNum || pid <= 0) {
-        error = QStringLiteral("Could not read TUN core pid (output: %1)").arg(out);
+    qint64 pid = -1;
+    for (int i = 0; i < 60 && pid <= 0; ++i) {
+        QFile pidFile(pidFilePath);
+        if (pidFile.open(QIODevice::ReadOnly)) {
+            bool okNum = false;
+            pid = QString::fromUtf8(pidFile.readAll()).trimmed().toLongLong(&okNum);
+            if (!okNum)
+                pid = -1;
+        }
+        if (pid <= 0)
+            QThread::msleep(50);
+    }
+    if (pid <= 0) {
+        error = QStringLiteral("TUN daemon did not report a pid — see tun-core.log.");
         return false;
     }
     m_tunPid = pid;

@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.18** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.19** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -274,11 +274,18 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   or `streamSettings.sockopt.interface` (Xray) set to the Wi-Fi device, so
   the engine's own egress bypasses the utun. The pre-core's loopback
   outbounds are never captured by the utun routes.
-- The pre-core is launched detached via `osascript ... with administrator
-  privileges` (one approval per TUN connect), tracked by pid
-  (`tun.pid` in the support dir, re-adopted on startup), output appended to
-  `tun-core.log`. macOS only for now; the system proxy is never applied
-  while TUN mode is on.
+- The pre-core is launched via `osascript ... with administrator
+  privileges` (one approval per TUN connect) as a true daemon: a small
+  python3 double-fork+setsid script (`tun-daemonize.py`, written next to
+  the log) execs sing-box detached from the shell and writes its pid to
+  `tun-core.pid`. Plain `nohup ... &` does **not** work here — macOS
+  nohup under osascript fails with "can't detach from console" and the
+  core dies with the shell (no utun is ever created). The pid is mirrored
+  to `tun.pid` (re-adopted on startup); output appends to `tun-core.log`.
+  macOS only for now; the system proxy is never applied while TUN mode
+  is on. Note: another TUN client running at the same time (auto_route
+  in both) fights over the default routes — only one TUN can own the
+  table at a time.
 
 ## Psiphon configuration
 

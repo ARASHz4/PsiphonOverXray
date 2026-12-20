@@ -36,8 +36,10 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     tun.insert(QStringLiteral("type"), QStringLiteral("tun"));
     tun.insert(QStringLiteral("tag"), QStringLiteral("tun-in"));
     tun.insert(QStringLiteral("interface_name"), QStringLiteral("utun100"));
+    // Non-template address: avoids colliding with other TUN clients on the
+    // same machine that use the well-known 172.19.0.1/30 default.
     tun.insert(QStringLiteral("address"),
-               QJsonArray{QStringLiteral("172.19.0.1/30"), QStringLiteral("fdfe:dcba:9876::1/126")});
+               QJsonArray{QStringLiteral("172.28.0.1/30"), QStringLiteral("fdfe:dcba:9876::1/126")});
     tun.insert(QStringLiteral("mtu"), 9000);
     tun.insert(QStringLiteral("auto_route"), true);
     tun.insert(QStringLiteral("strict_route"), false);
