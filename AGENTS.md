@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.34** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.35** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -326,14 +326,16 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   DoH (1.1.1.1, `detour: proxy`) inside the tunnel (`.local` via the
   system resolver), with stack `system` and `dns_mode: disabled` — the
   1.14 native/hijack DNS modes point Apple interface DNS at the tunnel
-  address, which never answers and kills all resolution. The app does
-  **not** rewrite system DNS anymore (removed in 0.3.31 after repeated
-  breakage: scoped system-resolver queries exit via en0 and never reach
-  the tunnel, and pointing Wi-Fi DNS at the tunnel address or a public
-  resolver each broke resolution on the reference machine). Only the
-  restore path remains, to clean up `tun-dns-backup.txt` leftovers from
-  older builds (restore uses the literal `empty` token; bare
-  `-setdnsservers <service>` errors on current macOS).
+  address, which never answers and kills all resolution. Hijacking alone
+  does not fix scoped system-resolver queries (they exit via en0 to the
+  LAN resolver). The app therefore sets **per-interface DNS on the utun
+  itself** (`State:/Network/Interface/utun100/DNS` via password-less
+  sudo `scutil`, removed on stop/disconnect/quit and on startup if a
+  previous session died) so the resolver prefers the tunnel DNS — the
+  same mechanism other TUN clients use on macOS. It never rewrites the
+  Wi-Fi service DNS (removed in 0.3.31 after repeated breakage; the
+  legacy restore path remains only to clean `tun-dns-backup.txt`
+  leftovers, using the literal `empty` token).
 - **Tunnel engine choice** (Settings, persisted `tunEngine`):
   `singbox` (default, selector-based pre-core above) or `tun2proxy`
   (needs a `tun2proxy` binary in `resources/`, launched as

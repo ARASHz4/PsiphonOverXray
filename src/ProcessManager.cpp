@@ -170,9 +170,21 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     if (installedVersion.isEmpty() || installedVersion != bundledVersionOf(bundledBinary))
         return false;
     // Probe the exact sudo entry this binary will use.
-    if (bundledBinary.contains(QStringLiteral("tun2proxy")))
-        return sudoProbeOk({installed, QStringLiteral("--version")});
-    return sudoProbeOk({installed, QStringLiteral("run"), QStringLiteral("--help")});
+    if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
+        if (!sudoProbeOk({installed, QStringLiteral("--version")}))
+            return false;
+    } else if (!sudoProbeOk({installed, QStringLiteral("run"), QStringLiteral("--help")})) {
+        return false;
+    }
+    // Also requires password-less scutil (per-interface TUN DNS); older
+    // installs lack it and must be refreshed once.
+    QProcess probe;
+    probe.start(QStringLiteral("/usr/bin/sudo"), {QStringLiteral("-n"), QStringLiteral("/usr/sbin/scutil")});
+    if (!probe.waitForStarted(3000))
+        return false;
+    probe.write("quit\n");
+    probe.closeWriteChannel();
+    return probe.waitForFinished(5000) && probe.exitCode() == 0;
 }
 
 qint64 childPidOf(qint64 parentPid)
@@ -370,6 +382,7 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
     // installed first; networksetup stays for legacy DNS restore.
     const QString sudoers =
         QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, /bin/kill *, "
+                       "/usr/sbin/scutil, "
                        "/usr/sbin/networksetup -setdnsservers *, "
                        "/usr/sbin/networksetup -getdnsservers *")
             .arg(user, dir);

@@ -232,6 +232,7 @@ MainWindow::MainWindow(QWidget *parent)
     if (!m_proc->tunRunning()) {
         QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
         QFile::remove(supportDir() + QStringLiteral("/tun-core.pid"));
+        removeTunInterfaceDns();
     }
 
     retranslateUi();
@@ -280,6 +281,7 @@ void MainWindow::shutdownCleanly()
 {
     m_quitting = true;
     m_proc->stopAll();
+    removeTunInterfaceDns();
     restoreTunDnsServers(true);
     if (m_proxyApplied) {
         QString err;
@@ -1724,6 +1726,41 @@ static bool runSudoNetworksetupDns(const QStringList &args)
     return proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
 }
 
+static bool runSudoScutil(const QString &script)
+{
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/bin/sudo"), {QStringLiteral("-n"), QStringLiteral("/usr/sbin/scutil")});
+    if (!proc.waitForStarted(3000))
+        return false;
+    proc.write(script.toUtf8());
+    proc.closeWriteChannel();
+    return proc.waitForFinished(5000) && proc.exitCode() == 0;
+}
+
+void MainWindow::applyTunInterfaceDns()
+{
+    // Per-interface DNS on the tunnel interface itself (dynamic store):
+    // the system resolver then prefers the tunnel DNS for its queries,
+    // without touching the Wi-Fi service DNS at all. This is the same
+    // mechanism other TUN clients use on macOS; scoped queries to the
+    // LAN resolver on en0 are what used to leak.
+    const QString script = QStringLiteral(
+        "d.init\n"
+        "d.add ServerAddresses * 172.28.0.2\n"
+        "set State:/Network/Interface/utun100/DNS\n"
+        "quit\n");
+    if (runSudoScutil(script))
+        appendLog(trText("Tunnel interface DNS set (172.28.0.2)."));
+    else
+        appendLog(trText("Could not set tunnel interface DNS; DNS may leak."));
+}
+
+void MainWindow::removeTunInterfaceDns()
+{
+    const QString script = QStringLiteral("remove State:/Network/Interface/utun100/DNS\nquit\n");
+    runSudoScutil(script);
+}
+
 void MainWindow::restoreTunDnsServers(bool allowElevatedFallback)
 {
     QFile bf(tunDnsBackupPath());
@@ -1826,6 +1863,7 @@ bool MainWindow::startTunPreCore()
         if (pidFile2.open(QIODevice::WriteOnly | QIODevice::Truncate))
             pidFile2.write(QByteArray::number(m_proc->tunPid()));
         appendLog(trText("TUN mode on (tun2proxy)."));
+        applyTunInterfaceDns();
         return true;
     }
     const QString cfgPath = supportDir() + QStringLiteral("/tun-pre-config.json");
@@ -1862,6 +1900,7 @@ bool MainWindow::startTunPreCore()
     if (pidFile.open(QIODevice::WriteOnly | QIODevice::Truncate))
         pidFile.write(QByteArray::number(m_proc->tunPid()));
     appendLog(trText("TUN mode on — all system traffic is tunnelled."));
+    applyTunInterfaceDns();
     applyTunSelector();
     return true;
 }
@@ -1985,6 +2024,7 @@ void MainWindow::setTunMode(bool on)
             m_proc->stopTun();
             QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
         }
+        removeTunInterfaceDns();
         restoreTunDnsServers(true);
         if (m_proc->xrayRunning() && !m_proxyApplied)
             applyProxy(true);
@@ -2067,6 +2107,7 @@ void MainWindow::toggleConnection()
         }
         m_proc->stopAll();
         QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
+        removeTunInterfaceDns();
         restoreTunDnsServers(true);
         m_activePsiphonRegion = -1;
         if (m_proxyApplied)

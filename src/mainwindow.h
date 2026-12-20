@@ -168,6 +168,8 @@ private:
     QString tunDnsServiceName() const;
     QString tunDnsBackupPath() const;
     void restoreTunDnsServers(bool allowElevatedFallback);
+    void applyTunInterfaceDns();
+    void removeTunInterfaceDns();
     QString defaultInterfaceName() const;
     void injectTunBind(QJsonObject &outbound, CoreEngine engine) const;
     bool writePsiphonConfigFile(int regionIndex, const QString &path);
