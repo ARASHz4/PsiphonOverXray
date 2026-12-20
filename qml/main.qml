@@ -357,7 +357,7 @@ Window {
             id: psiphonCard
             Layout.fillWidth: true
             Layout.preferredHeight: 250
-            opacity: appController.usePsiphon ? 1.0 : 0.55
+            opacity: (appController.usePsiphon && appController.running) ? 1.0 : 0.55
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
@@ -410,7 +410,9 @@ Window {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    enabled: appController.usePsiphon
+                    // Region picking only makes sense once the engine is up:
+                    // locked until Connect, like the widget UI has always been.
+                    enabled: appController.usePsiphon && appController.running
                     model: appController.regions
                     delegate: Rectangle {
                         required property var model
@@ -446,7 +448,7 @@ Window {
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            enabled: appController.usePsiphon
+                            enabled: appController.usePsiphon && appController.running
                             onClicked: (mouse) => {
                                 if (mouse.button === Qt.RightButton)
                                     regionMenu.popup()
@@ -474,7 +476,9 @@ Window {
                     Text {
                         text: appController.psiphonRunning
                               ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                              : qsTr("Psiphon: ready — pick a region")
+                              : (!appController.running
+                                 ? qsTr("Connect first, then pick a region")
+                                 : qsTr("Psiphon: ready — pick a region"))
                         color: window.subTextColor
                         font.pointSize: 12
                     }

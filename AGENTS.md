@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.7** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.8** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -219,7 +219,10 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   system proxy. Starting Psiphon (region selection) while connected switches
   the applied proxy port to `1081` automatically.
 - There is no connection-mode selector: flow is always
-  engine connect → pick Psiphon region.
+  engine connect → pick Psiphon region. The QML region list is locked
+  (dimmed/disabled) until the engine is running
+  (`usePsiphon && running`); the Psiphon switch itself stays clickable so
+  the preference can be set before connecting.
 - Closing the window (red button): the app hides to the tray (menu-bar icon)
   and keeps running; processes stay alive. Double-clicking the tray icon
   brings the window back.
