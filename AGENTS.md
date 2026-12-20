@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.19** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.20** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -264,7 +264,9 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   needs no password prompt. Only on authorization failure does it fall back
   to the elevated `osascript` shell.
 - **TUN mode** (persisted `tunMode`, QML switch under Connect) replaces the
-  system proxy: all traffic enters a `utun100` interface owned by a second,
+  system proxy. The switch is locked (dimmed/disabled) until the engine is
+  running; a stored on-state is preserved and applied by the next Connect.
+  All traffic enters a `utun100` interface owned by a second,
   elevated sing-box "pre-core" (`tun-pre-config.json`), which forwards to a
   selector outbound — `engine` (main engine SOCKS 18080) or `psiphon`
   (SOCKS 1081) — switched at runtime via its control API on `19090`

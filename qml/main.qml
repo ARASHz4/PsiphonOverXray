@@ -390,10 +390,13 @@ Window {
             onClicked: appController.toggleConnect()
         }
 
-        // TUN mode switch (replaces system proxy; captures all traffic)
+        // TUN mode switch (replaces system proxy; captures all traffic).
+        // Locked until the engine is connected; the stored on/off state is
+        // preserved (and applied on Connect) while locked.
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
+            opacity: appController.running ? 1.0 : 0.55
             Text {
                 text: qsTr("TUN mode")
                 color: window.textColor
@@ -401,7 +404,9 @@ Window {
                 font.bold: true
             }
             Text {
-                text: qsTr("All system traffic — needs admin approval once")
+                text: appController.running
+                      ? qsTr("All system traffic — needs admin approval once")
+                      : qsTr("Connect first, then enable TUN")
                 color: window.subTextColor
                 font.pointSize: 11
                 Layout.fillWidth: true
@@ -428,7 +433,8 @@ Window {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
+                    enabled: appController.running
+                    cursorShape: appController.running ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: appController.setTunMode(!appController.tunMode)
                 }
             }
