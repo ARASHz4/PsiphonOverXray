@@ -518,6 +518,11 @@ void MainWindow::saveAllSettings()
 
 void MainWindow::applyLanguage()
 {
+    // App-wide direction for Qt Quick Controls mirroring (the QML side
+    // binds LayoutMirroring to Qt.application.layoutDirection). The
+    // widget-window setLayoutDirection calls elsewhere only affect the
+    // hidden legacy UI.
+    qApp->setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);
     if (m_translator) {
         qApp->removeTranslator(m_translator);
         delete m_translator;

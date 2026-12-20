@@ -13,6 +13,14 @@ Window {
     title: "PsiphonOverXray"
     color: bgColor
 
+    // Standard Qt RTL recipe: QT_LAYOUT_DIRECTION in the QGuiApplication
+    // translation context (RTL in the fa .ts) drives
+    // Qt.application.layoutDirection; mirroring on the root then flips
+    // layouts, anchors and explicit text alignment for all children.
+    readonly property string layoutDirectionMarker: qsTr("QT_LAYOUT_DIRECTION", "QGuiApplication")
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+
     SystemPalette {
         id: sysPal
     }
@@ -426,7 +434,7 @@ Window {
                         height: 24
                         radius: 12
                         y: 3
-                        x: appController.tunMode ? parent.width - 27 : 3
+                        x: (appController.tunMode !== (Qt.application.layoutDirection === Qt.RightToLeft)) ? parent.width - 27 : 3
                         color: "white"
                         Behavior on x { NumberAnimation { duration: 160 } }
                     }
@@ -647,7 +655,7 @@ Window {
                                 height: 24
                                 radius: 12
                                 y: 3
-                                x: appController.usePsiphon ? parent.width - 27 : 3
+                                x: (appController.usePsiphon !== (Qt.application.layoutDirection === Qt.RightToLeft)) ? parent.width - 27 : 3
                                 color: "white"
                                 Behavior on x { NumberAnimation { duration: 160 } }
                             }

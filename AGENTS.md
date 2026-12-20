@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.33** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.34** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -66,6 +66,13 @@ resources/                 helper binaries (git-ignored, copied into the bundle 
   the bundle (`:/i18n/`).
 - Language switching uses `QTranslator` (`MainWindow::applyLanguage`) and the
   choice is persisted under the `language` settings key.
+- RTL (standard Qt recipe): the fa `.ts` declares `QT_LAYOUT_DIRECTION`
+  = `RTL` in the `QGuiApplication` context, `applyLanguage` calls
+  `QGuiApplication::setLayoutDirection`, and the QML root binds
+  `LayoutMirroring.enabled` to `Qt.application.layoutDirection` with
+  `childrenInherit: true`. Widget-only `setLayoutDirection` calls do not
+  affect QML. x-coordinate positioning (switch knobs) is not mirrored by
+  Qt — those bindings XOR with the layout direction explicitly.
 - App version single source: `project VERSION` in `CMakeLists.txt`, generated
   into `Version.h`, the bundle `Info.plist`, the About dialog, the tray
   tooltip and the UI version label.
