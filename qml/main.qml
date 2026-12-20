@@ -571,7 +571,6 @@ Window {
         anchors.centerIn: Overlay.overlay
         width: Math.min(540, window.width * 0.85)
         title: qsTr("Add subscription")
-        standardButtons: Dialog.Cancel
         ColumnLayout {
             anchors.fill: parent
             spacing: 10
