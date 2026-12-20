@@ -1476,7 +1476,7 @@ void MainWindow::onFetchFailed(const QString &message)
     m_addBtn->setEnabled(true);
     m_pendingSubUrl.clear();
     m_pendingUpdateEntry = -1;
-    QMessageBox::critical(this, trText("خطا", "Error"), message);
+    emit errorOccurred(message); // QML error dialog (widget window is hidden)
     appendLog(trText("خطا در دریافت اشتراک: %1", "Subscription fetch failed: %1").arg(message));
 }
 
@@ -1589,9 +1589,11 @@ bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
 {
     const int idx = selectedFlatIndex();
     if (idx < 0 || idx >= m_links.size()) {
-        QMessageBox::warning(this, trText("انتخاب کانفیگ", "Select a config"),
-                             trText("اول از دکمهٔ افزودن یک اشتراک یا کانفیگ تکی اضافه کن.",
-                                    "Use the Add button first to add a subscription or a single config."));
+        // NOTE: no QMessageBox here — the widget window is hidden, so a
+        // dialog parented to it is invisible/frozen-feeling in the QML UI.
+        // errorOccurred opens the QML error dialog instead.
+        emit errorOccurred(trText("اول از دکمهٔ افزودن یک اشتراک یا کانفیگ تکی اضافه کن.",
+                                  "Use the Add button first to add a subscription or a single config."));
         return false;
     }
 
@@ -1603,7 +1605,7 @@ bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
         ? LinkConverter::outboundFromJsonText(payload, engine, outbound, err)
         : LinkConverter::buildOutbound(payload, engine, outbound, err);
     if (!ok) {
-        QMessageBox::critical(this, trText("خطا", "Error"), err);
+        emit errorOccurred(err);
         return false;
     }
     if (m_tunMode)
@@ -1616,8 +1618,7 @@ bool MainWindow::writeCoreConfig(QString &binaryName, QStringList &args)
                                  : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort);
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QMessageBox::critical(this, trText("خطا", "Error"),
-                              trText("نوشتن کانفیگ موتور ممکن نیست", "Cannot write engine config"));
+        emit errorOccurred(trText("نوشتن کانفیگ موتور ممکن نیست", "Cannot write engine config"));
         return false;
     }
     f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
@@ -1742,16 +1743,15 @@ void MainWindow::startAll()
 
     const QString coreBin = m_proc->findBinary(coreBinName);
     if (coreBin.isEmpty()) {
-        QMessageBox::warning(this, trText("باینری پیدا نشد", "Binary not found"),
-                             trText("باینری موتور (%1) در پوشهٔ Resources برنامه نیست.",
-                                    "The engine (%1) binary is missing from the app Resources folder.").arg(coreBinName));
+        emit errorOccurred(trText("باینری موتور (%1) در پوشهٔ Resources برنامه نیست.",
+                                  "The engine (%1) binary is missing from the app Resources folder.").arg(coreBinName));
         return;
     }
 
     appendLog(trText("شروع موتور (%1) روی پورت %2 ...", "Starting engine (%1) on port %2...")
                   .arg(coreBinName, QString::number(RegionCatalog::kXraySocksPort)));
     if (!m_proc->startEngine(coreBin, coreArgs)) {
-        QMessageBox::critical(this, trText("خطا", "Error"), trText("موتور شروع نشد", "Engine failed to start"));
+        emit errorOccurred(trText("موتور شروع نشد", "Engine failed to start"));
         return;
     }
 

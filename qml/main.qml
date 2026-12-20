@@ -24,6 +24,7 @@ Window {
     readonly property color subTextColor: darkMode ? "#9ca3af" : "#6b7280"
     readonly property color accent: "#2563eb"
     readonly property color accent2: "#06b6d4"
+    readonly property bool hasSelectedConfig: appController.configRows.some(function(r) { return r.selected; })
 
     onClosing: (close) => {
         if (!appController.quitting) {
@@ -35,18 +36,24 @@ Window {
     component PButton: Button {
         id: btn
         property bool primary: false
+        property bool danger: false // red state (e.g. Disconnect while connected)
         property int radius: 10
         implicitHeight: 34
         font.pointSize: 13
         background: Rectangle {
             radius: btn.radius
-            color: btn.primary ? btn.accent : (btn.hovered ? hoverColor : normalColor)
-            gradient: btn.primary ? grad : null
-            border.color: btn.primary ? "transparent" : borderColor
-            border.width: btn.primary ? 0 : 1
-            property color accent: "#2563eb"
+            // Distinct look per state: pressed darkens, primary gradient only
+            // at rest, danger is solid red. Previously every state looked
+            // identical, so presses had no visible feedback at all.
+            color: btn.danger ? (btn.pressed ? "#991b1b" : "#dc2626")
+                 : btn.primary ? (btn.pressed ? "#1d4ed8" : "#2563eb")
+                 : (btn.pressed ? pressedColor : (btn.hovered ? hoverColor : normalColor))
+            gradient: (btn.primary && !btn.danger && !btn.pressed) ? grad : null
+            border.color: (btn.primary || btn.danger) ? "transparent" : borderColor
+            border.width: (btn.primary || btn.danger) ? 0 : 1
             property color hoverColor: window.darkMode ? "#1f2937" : "#f3f4f6"
             property color normalColor: window.darkMode ? "#1f2937" : "#ffffff"
+            property color pressedColor: window.darkMode ? "#374151" : "#e5e7eb"
             property color borderColor: window.darkMode ? "#374151" : "#d1d5db"
             Gradient {
                 id: grad
@@ -58,11 +65,12 @@ Window {
         }
         contentItem: Text {
             text: btn.text
-            color: btn.primary ? "white" : window.textColor
+            color: (btn.primary || btn.danger) ? "white" : window.textColor
             font: btn.font
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
+            opacity: btn.enabled ? 1.0 : 0.55
         }
     }
 
@@ -301,6 +309,10 @@ Window {
             Layout.fillWidth: true
             implicitHeight: 54
             primary: true
+            danger: appController.running
+            // No selection + not connected: disabled (dimmed) instead of a
+            // click that silently does nothing.
+            enabled: appController.running || window.hasSelectedConfig
             radius: 14
             font.pointSize: 17
             font.bold: true

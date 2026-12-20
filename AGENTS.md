@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.10** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.11** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -103,7 +103,10 @@ codesign --force --deep -s - build/PsiphonOverXray.app
   connection state, log text. **Every method QML calls must be
   `Q_INVOKABLE`** (including property setters used as functions and
   `pingSelected`) — a plain method silently fails from QML with
-  "is not a function" and the control looks dead.
+  "is not a function" and the control looks dead. Likewise, errors on
+  QML-initiated paths must go through `errorOccurred` (the QML dialog),
+  never `QMessageBox` — its parent widget window is hidden, so the dialog
+  never appears and the button looks frozen.
 - `main.cpp` forces the **Basic** controls style via
   `QT_QUICK_CONTROLS_STYLE=Basic` because the native macOS style silently
   ignores `background`/`contentItem` customization.
