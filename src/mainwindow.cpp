@@ -1690,7 +1690,8 @@ bool MainWindow::startTunPreCore()
     const QString cfgPath = supportDir() + QStringLiteral("/tun-pre-config.json");
     const QJsonObject cfg = SingBoxConfigBuilder::buildTun(RegionCatalog::kXraySocksPort,
                                                            RegionCatalog::kPsiphonSocksPort,
-                                                           RegionCatalog::kTunApiPort);
+                                                           RegionCatalog::kTunApiPort,
+                                                           defaultInterfaceName());
     QFile f(cfgPath);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         appendLog(trText("نوشتن کانفیگ TUN ممکن نیست.", "Cannot write TUN config."));
@@ -1739,16 +1740,58 @@ void MainWindow::applyTunSelector()
 
 void MainWindow::setTunMode(bool on)
 {
-    if (m_tunMode == on)
+    if (m_tunMode == on || m_tunTransition)
         return;
+    m_tunTransition = true;
     m_tunMode = on;
     m_settings.setTunMode(on);
     if (on) {
         appendLog(trText("حالت TUN روشن شد.", "TUN mode on."));
         if (m_proxyApplied)
             applyProxy(false);
-        if (m_proc->xrayRunning() && !m_proc->tunRunning())
-            startTunPreCore();
+        if (m_proc->xrayRunning() && !m_proc->tunRunning()) {
+            // Live switch: the running engine was started without the TUN
+            // interface bind, so its egress would loop through the utun.
+            // Rewrite its config (writeCoreConfig injects the bind while
+            // m_tunMode) and restart it — and Psiphon behind it — first.
+            QString binName;
+            QStringList args;
+            bool restarted = false;
+            if (writeCoreConfig(binName, args)) {
+                const QString bin = m_proc->findBinary(binName);
+                if (bin.isEmpty()) {
+                    emit errorOccurred(trText("باینری موتور (%1) پیدا نشد.", "Engine binary (%1) not found.").arg(binName));
+                } else {
+                    m_proc->restartEngine(bin, args);
+                    restarted = m_proc->xrayRunning();
+                    if (restarted && m_proc->psiphonRunning()) {
+                        const int ridx = currentRegionRow();
+                        const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
+                        if (!psiphonBin.isEmpty()) {
+                            const QString base = regionDir(ridx);
+                            QDir().mkpath(base);
+                            const QString pcfg = base + QStringLiteral("/psiphon.config");
+                            if (writePsiphonConfigFile(ridx, pcfg))
+                                m_proc->restartPsiphon(psiphonBin, pcfg, base);
+                        }
+                    }
+                }
+            }
+            if (!restarted || !startTunPreCore()) {
+                // Roll back: never leave the user on a direct connection
+                // with the system proxy removed and no tunnel.
+                m_tunMode = false;
+                m_settings.setTunMode(false);
+                if (m_proc->tunRunning()) {
+                    m_proc->stopTun();
+                    QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
+                }
+                if (m_proc->xrayRunning() && !m_proxyApplied)
+                    applyProxy(true);
+                emit errorOccurred(trText("فعال‌سازی TUN ناموفق بود؛ به پروکسی سیستم برگشتیم.",
+                                          "Failed to enable TUN; reverted to system proxy."));
+            }
+        }
     } else {
         appendLog(trText("حالت TUN خاموش شد — بازگشت به پروکسی سیستم.", "TUN mode off — back to system proxy."));
         if (m_proc->tunRunning()) {
@@ -1758,6 +1801,7 @@ void MainWindow::setTunMode(bool on)
         if (m_proc->xrayRunning() && !m_proxyApplied)
             applyProxy(true);
     }
+    m_tunTransition = false;
     updateStatus();
     emit uiStateChanged();
 }
@@ -1822,6 +1866,9 @@ void MainWindow::applyProxy(bool enable)
 
 void MainWindow::toggleConnection()
 {
+    if (m_tunTransition)
+        return; // elevated TUN start/stop in progress (waits pump events)
+    m_tunTransition = true;
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
         appendLog(trText("در حال قطع اتصال...", "Disconnecting..."));
         m_proc->stopAll();
@@ -1830,6 +1877,7 @@ void MainWindow::toggleConnection()
             applyProxy(false);
         updatePortLabel();
         updateStatus();
+        m_tunTransition = false;
         return;
     }
     startAll();
@@ -1840,6 +1888,7 @@ void MainWindow::toggleConnection()
         applyProxy(true);
     }
     updateStatus();
+    m_tunTransition = false;
 }
 
 // ---------------- QML-facing API ----------------

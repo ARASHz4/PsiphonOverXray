@@ -9,5 +9,6 @@ public:
     // TUN pre-core (second sing-box): utun inbound -> selector(engine SOCKS | Psiphon SOCKS).
     // The selector is switched at runtime via the control API, so toggling Psiphon
     // never requires restarting (or re-elevating) this root process.
-    static QJsonObject buildTun(int enginePort, int psiphonPort, int apiPort);
+    static QJsonObject buildTun(int enginePort, int psiphonPort, int apiPort,
+                                const QString &bindInterface = QString());
 };

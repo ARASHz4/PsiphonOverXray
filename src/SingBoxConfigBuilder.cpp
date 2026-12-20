@@ -30,7 +30,8 @@ QJsonObject SingBoxConfigBuilder::build(const QJsonObject &outbound, int socksPo
     return cfg;
 }
 
-QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int apiPort)
+QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int apiPort,
+                                           const QString &bindInterface)
 {
     QJsonObject tun;
     tun.insert(QStringLiteral("type"), QStringLiteral("tun"));
@@ -62,6 +63,12 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     QJsonObject direct;
     direct.insert(QStringLiteral("type"), QStringLiteral("direct"));
     direct.insert(QStringLiteral("tag"), QStringLiteral("direct"));
+    // Only the direct (LAN/private) egress is bound to the physical iface.
+    // Do NOT use route.auto_detect_interface: it binds *every* outbound,
+    // including the loopback SOCKS outbounds below, which then fails with
+    // "can't assign requested address" dialing 127.0.0.1.
+    if (!bindInterface.isEmpty())
+        direct.insert(QStringLiteral("bind_interface"), bindInterface);
 
     QJsonObject privateRule;
     privateRule.insert(QStringLiteral("ip_is_private"), true);
@@ -70,7 +77,6 @@ QJsonObject SingBoxConfigBuilder::buildTun(int enginePort, int psiphonPort, int 
     QJsonObject route;
     route.insert(QStringLiteral("rules"), QJsonArray{privateRule});
     route.insert(QStringLiteral("final"), QStringLiteral("proxy"));
-    route.insert(QStringLiteral("auto_detect_interface"), true);
 
     QJsonObject tunApi;
     tunApi.insert(QStringLiteral("external_controller"), QStringLiteral("127.0.0.1:%1").arg(apiPort));

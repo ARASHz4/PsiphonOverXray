@@ -220,6 +220,7 @@ private:
     bool m_proxyApplied = false;
     bool m_usePsiphon = true;
     bool m_tunMode = false;
+    bool m_tunTransition = false; // reentrancy guard while elevated TUN start/stop waits pump events
     QString m_themeMode = QStringLiteral("system");
     QQmlEngine *m_qmlEngine = nullptr;
     int m_autoPingedRegion = -1;

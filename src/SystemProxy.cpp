@@ -1,5 +1,8 @@
 #include "SystemProxy.h"
 
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QProcess>
 
 namespace {
@@ -52,9 +55,25 @@ bool runAdminShell(const QString &shellCmd, QString &error)
         QStringLiteral("do shell script \"%1\" with administrator privileges").arg(escaped);
     QProcess proc;
     proc.start(QStringLiteral("/usr/bin/osascript"), {QStringLiteral("-e"), script});
-    if (proc.waitForFinished(120000))
+    // Chunked wait with event pumping: a plain waitForFinished here froze
+    // the whole window for the duration of the password prompt.
+    QElapsedTimer timer;
+    timer.start();
+    bool finished = false;
+    while (timer.elapsed() < 120000) {
+        if (proc.waitForFinished(100)) {
+            finished = true;
+            break;
+        }
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    if (finished && proc.exitCode() == 0)
         return true;
-    error = QString::fromUtf8(proc.readAllStandardError());
+    if (!finished)
+        proc.kill();
+    error = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+    if (error.isEmpty())
+        error = QStringLiteral("Administrator approval failed or timed out.");
     return false;
 }
 #endif

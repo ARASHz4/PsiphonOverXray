@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.20** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.21** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -275,7 +275,16 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - Anti-loop: in TUN mode the main outbound gets `bind_interface` (sing-box)
   or `streamSettings.sockopt.interface` (Xray) set to the Wi-Fi device, so
   the engine's own egress bypasses the utun. The pre-core's loopback
-  outbounds are never captured by the utun routes.
+  outbounds are never captured by the utun routes. Do **not** set
+  `route.auto_detect_interface` on the pre-core: it binds every outbound
+  (including the loopback SOCKS ones) to the physical interface and dials
+  to 127.0.0.1 fail with "can't assign requested address" — bind only the
+  pre-core's `direct` outbound instead. Toggling TUN on while connected
+  must rewrite the engine config (to inject the bind) and restart the
+  engine (and Psiphon) before starting the pre-core, with rollback to
+  system proxy on failure. Elevated waits pump events in chunks (never a
+  plain long `waitForFinished`) or the window freezes during the prompt;
+  `m_tunTransition` guards reentrant Connect/TUN clicks meanwhile.
 - The pre-core is launched via `osascript ... with administrator
   privileges` (one approval per TUN connect) as a true daemon: a small
   python3 double-fork+setsid script (`tun-daemonize.py`, written next to

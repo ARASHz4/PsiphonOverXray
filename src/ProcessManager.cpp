@@ -6,6 +6,8 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QThread>
 #include <QTimer>
 
@@ -54,6 +56,30 @@ bool pidAlive(qint64 pid)
     return errno == EPERM; // exists but owned by root
 }
 
+// Wait without freezing the GUI: chunked waits pump events so the window
+// stays responsive (repaints, log updates) while the admin prompt is up.
+bool waitWithEvents(QProcess &proc, int timeoutMs)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < timeoutMs) {
+        if (proc.waitForFinished(100))
+            return true;
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    return proc.state() == QProcess::NotRunning;
+}
+
+void sleepWithEvents(int ms)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < ms) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        QThread::msleep(10);
+    }
+}
+
 bool runElevatedCapture(const QString &shellCmd, QString &out, QString &error)
 {
     QString escaped = shellCmd;
@@ -63,8 +89,9 @@ bool runElevatedCapture(const QString &shellCmd, QString &out, QString &error)
         QStringLiteral("do shell script \"%1\" with administrator privileges").arg(escaped);
     QProcess proc;
     proc.start(QStringLiteral("/usr/bin/osascript"), {QStringLiteral("-e"), script});
-    if (!proc.waitForStarted(3000) || !proc.waitForFinished(120000)) {
+    if (!proc.waitForStarted(3000) || !waitWithEvents(proc, 120000)) {
         error = QStringLiteral("Timed out waiting for administrator approval.");
+        proc.kill();
         return false;
     }
     out = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
@@ -295,7 +322,7 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
                 pid = -1;
         }
         if (pid <= 0)
-            QThread::msleep(50);
+            sleepWithEvents(50);
     }
     if (pid <= 0) {
         error = QStringLiteral("TUN daemon did not report a pid — see tun-core.log.");
@@ -303,7 +330,7 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
     }
     m_tunPid = pid;
     for (int i = 0; i < 8 && !pidAlive(pid); ++i)
-        QThread::msleep(250);
+        sleepWithEvents(250);
     if (!pidAlive(pid)) {
         clearTun();
         error = QStringLiteral("TUN core exited immediately — see tun-core.log.");
@@ -328,10 +355,10 @@ void ProcessManager::stopTun()
     QString out, error;
     runElevatedCapture(QStringLiteral("kill %1").arg(pid), out, error);
     for (int i = 0; i < 8 && pidAlive(pid); ++i)
-        QThread::msleep(250);
+        sleepWithEvents(250);
     if (pidAlive(pid)) {
         runElevatedCapture(QStringLiteral("kill -9 %1").arg(pid), out, error);
-        QThread::msleep(300);
+        sleepWithEvents(300);
     }
     clearTun();
     emit stateChanged();
