@@ -108,6 +108,7 @@ Window {
     }
 
     component StatusPill: Rectangle {
+        id: pillRoot
         property string text: ""
         property color dotColor: "#9ca3af"
         radius: 11
@@ -120,14 +121,14 @@ Window {
             anchors.centerIn: parent
             spacing: 7
             Rectangle {
-                width: 9
-                height: 9
+                Layout.preferredWidth: 9
+                Layout.preferredHeight: 9
                 radius: 4.5
-                color: parent.parent.dotColor
+                color: pillRoot.dotColor
                 Layout.alignment: Qt.AlignVCenter
             }
             Text {
-                text: parent.parent.text
+                text: pillRoot.text
                 color: window.textColor
                 font.pointSize: 12
                 font.bold: true

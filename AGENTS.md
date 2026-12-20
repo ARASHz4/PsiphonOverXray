@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.41** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.42** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -113,7 +113,10 @@ codesign --force --deep -s - build/PsiphonOverXray.app
 
 - The main UI is `qml/main.qml` (Qt Quick Controls): automatic light/dark
   theme from the system palette, top-to-bottom flow — configs → Connect →
-  Psiphon region list → status pills → log.
+  Psiphon region list → status pills → log. `.qmllint.ini` disables the
+  `UnqualifiedAccess` category project-wide (the file intentionally uses
+  unqualified outer-id/context-property access from nested components;
+  `pragma ComponentBehavior: Bound` would require restructuring them).
 - `MainWindow` is the controller; its widget window stays hidden (never
   shown). QML talks to it through `Q_PROPERTY` / `Q_INVOKABLE`
   (`appController` context property): config/region models, ping results,

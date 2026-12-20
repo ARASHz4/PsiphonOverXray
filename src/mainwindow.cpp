@@ -190,8 +190,6 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_tray, &QSystemTrayIcon::activated, this, &MainWindow::trayActivated);
     m_tray->show();
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() { shutdownCleanly(); });
-    connect(qGuiApp, &QGuiApplication::paletteChanged, this,
-            [this](const QPalette &) { updateStatusStyle(); });
     updateStatusStyle();
 
     auto *timer = new QTimer(this);
@@ -240,6 +238,13 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     stopAll();
+}
+
+bool MainWindow::event(QEvent *e)
+{
+    if (e->type() == QEvent::ApplicationPaletteChange)
+        updateStatusStyle();
+    return QMainWindow::event(e);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
