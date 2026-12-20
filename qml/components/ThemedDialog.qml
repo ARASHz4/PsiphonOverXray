@@ -1,0 +1,52 @@
+import QtQuick
+import QtQuick.Layouts
+
+// Theme-colored modal dialog (custom overlay card). The native Dialog
+// control takes its surface colors from the OS style and ignores our
+// light/dark theme, so dialogs are plain items using window colors.
+Item {
+    id: dlgRoot
+    required property var theme
+    property string title: ""
+    property int dialWidth: 520
+    function open() { visible = true }
+    function close() { visible = false }
+    anchors.fill: parent
+    visible: false
+    z: 30
+    LayoutMirroring.enabled: appController.language === "fa"
+    LayoutMirroring.childrenInherit: true
+    Rectangle {
+        anchors.fill: parent
+        color: "#000000"
+        opacity: 0.35
+        MouseArea {
+            anchors.fill: parent
+            onClicked: dlgRoot.close()
+        }
+    }
+    Rectangle {
+        anchors.centerIn: parent
+        width: Math.min(dlgRoot.dialWidth, theme.width * 0.9)
+        height: dlgColumn.implicitHeight + 32
+        radius: 16
+        color: theme.cardColor
+        border.color: theme.cardBorder
+        border.width: 1
+        MouseArea { anchors.fill: parent; onClicked: {} } // block scrim clicks through the card
+        ColumnLayout {
+            id: dlgColumn
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 12
+            Text {
+                visible: dlgRoot.title !== ""
+                text: dlgRoot.title
+                color: theme.textColor
+                font.pointSize: 16
+                font.bold: true
+            }
+        }
+    }
+    default property alias contentData: dlgColumn.data
+}

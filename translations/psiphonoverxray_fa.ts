@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="fa">
 <context>
     <name>MainWindow</name>
@@ -639,5 +638,698 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
         <source>QT_LAYOUT_DIRECTION</source>
         <translation>RTL</translation>
     </message>
+</context>
+<context>
+    <name>MainPage</name>
+        <message>
+            <source>PsiphonOverXray — Psiphon over Xray</source>
+            <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+        </message>
+        <message>
+            <source>فارسی</source>
+            <translation>فارسی</translation>
+        </message>
+        <message>
+            <source>English</source>
+            <translation>English</translation>
+        </message>
+        <message>
+            <source>Configs</source>
+            <translation>کانفیگ‌ها</translation>
+        </message>
+        <message>
+            <source>Add ＋</source>
+            <translation>افزودن ＋</translation>
+        </message>
+        <message>
+            <source>Subscription</source>
+            <translation>اشتراک</translation>
+        </message>
+        <message>
+            <source>Single config</source>
+            <translation>کانفیگ تکی</translation>
+        </message>
+        <message>
+            <source>Ping this config</source>
+            <translation>پینگ این کانفیگ</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>حذف</translation>
+        </message>
+        <message>
+            <source>No configs yet. Use Add to import a subscription or a single config.</source>
+            <translation>هنوز کانفیگی نیست. با افزودن یک اشتراک یا کانفیگ تکی اضافه کن.</translation>
+        </message>
+        <message>
+            <source>Ping selected</source>
+            <translation>پینگ انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Ping all</source>
+            <translation>پینگ همه</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>قطع اتصال</translation>
+        </message>
+        <message>
+            <source>Connect</source>
+            <translation>اتصال</translation>
+        </message>
+        <message>
+            <source>Psiphon region</source>
+            <translation>ریجن سایفون</translation>
+        </message>
+        <message>
+            <source>Psiphon</source>
+            <translation>سایفون</translation>
+        </message>
+        <message>
+            <source>Ping this region</source>
+            <translation>پینگ این ریجن</translation>
+        </message>
+        <message>
+            <source>Ping selected region</source>
+            <translation>پینگ ریجن انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Psiphon: on (%1)</source>
+            <translation>سایفون: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Psiphon: ready — pick a region</source>
+            <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+        </message>
+        <message>
+            <source>Engine: on (%1)</source>
+            <translation>موتور: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Engine: off</source>
+            <translation>موتور: خاموش</translation>
+        </message>
+        <message>
+            <source>System proxy: on (%1)</source>
+            <translation>پروکسی سیستم: فعال (%1)</translation>
+        </message>
+        <message>
+            <source>System proxy: off</source>
+            <translation>پروکسی سیستم: خاموش</translation>
+        </message>
+        <message>
+            <source>Psiphon: off</source>
+            <translation>سایفون: خاموش</translation>
+        </message>
+        <message>
+            <source>Log</source>
+            <translation>لاگ</translation>
+        </message>
+        <message>
+            <source>Add subscription</source>
+            <translation>افزودن اشتراک</translation>
+        </message>
+        <message>
+            <source>Subscription URL:</source>
+            <translation>لینک اشتراک:</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>لغو</translation>
+        </message>
+        <message>
+            <source>Fetch &amp; add</source>
+            <translation>دریافت و افزودن</translation>
+        </message>
+        <message>
+            <source>URI link or Xray/sing-box JSON config:</source>
+            <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>افزودن</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطا</translation>
+        </message>
+        <message>
+            <source>OK</source>
+            <translation>باشه</translation>
+        </message>
+        <message>
+            <source>TUN mode</source>
+            <translation>حالت TUN</translation>
+        </message>
+        <message>
+            <source>All system traffic — needs admin approval once</source>
+            <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+        </message>
+        <message>
+            <source>TUN: on</source>
+            <translation>TUN: روشن</translation>
+        </message>
+        <message>
+            <source>TUN: off</source>
+            <translation>TUN: خاموش</translation>
+        </message>
+        <message>
+            <source>Connect first, then pick a region</source>
+            <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
+        </message>
+        <message>
+            <source>⚙ Settings</source>
+            <translation>⚙ تنظیمات</translation>
+        </message>
+        <message>
+            <source>Settings</source>
+            <translation>تنظیمات</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>ظاهر</translation>
+        </message>
+        <message>
+            <source>System</source>
+            <translation>سیستم</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>روشن</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>تیره</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>زبان</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>بستن</translation>
+        </message>
+        <message>
+            <source>Connect to Psiphon</source>
+            <translation>اتصال به سایفون</translation>
+        </message>
+        <message>
+            <source>Psiphon connected (%1)</source>
+            <translation>سایفون وصل است (%1)</translation>
+        </message>
+        <message>
+            <source>‹ Back</source>
+            <translation>‹ بازگشت</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>پاک کردن</translation>
+        </message>
+        <message>
+            <source>Connect first, then enable TUN</source>
+            <translation>اول وصل شو، بعد TUN را فعال کن</translation>
+        </message>
+        <message>
+            <source>Tunnel engine</source>
+            <translation>موتور تونل</translation>
+        </message>
+        <message>
+            <source>Tunnel interface DNS set (172.28.0.2).</source>
+            <translation>DNS اینترفیس تونل تنظیم شد (172.28.0.2).</translation>
+        </message>
+        <message>
+            <source>Pinging…</source>
+            <translation>در حال پینگ…</translation>
+        </message>
+        <message>
+            <source>Could not set tunnel interface DNS; DNS may leak.</source>
+            <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
+        </message>
+        <message>
+            <source>Persian</source>
+            <translation>فارسی</translation>
+        </message>
+</context>
+<context>
+    <name>PsiphonPage</name>
+        <message>
+            <source>PsiphonOverXray — Psiphon over Xray</source>
+            <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+        </message>
+        <message>
+            <source>فارسی</source>
+            <translation>فارسی</translation>
+        </message>
+        <message>
+            <source>English</source>
+            <translation>English</translation>
+        </message>
+        <message>
+            <source>Configs</source>
+            <translation>کانفیگ‌ها</translation>
+        </message>
+        <message>
+            <source>Add ＋</source>
+            <translation>افزودن ＋</translation>
+        </message>
+        <message>
+            <source>Subscription</source>
+            <translation>اشتراک</translation>
+        </message>
+        <message>
+            <source>Single config</source>
+            <translation>کانفیگ تکی</translation>
+        </message>
+        <message>
+            <source>Ping this config</source>
+            <translation>پینگ این کانفیگ</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>حذف</translation>
+        </message>
+        <message>
+            <source>No configs yet. Use Add to import a subscription or a single config.</source>
+            <translation>هنوز کانفیگی نیست. با افزودن یک اشتراک یا کانفیگ تکی اضافه کن.</translation>
+        </message>
+        <message>
+            <source>Ping selected</source>
+            <translation>پینگ انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Ping all</source>
+            <translation>پینگ همه</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>قطع اتصال</translation>
+        </message>
+        <message>
+            <source>Connect</source>
+            <translation>اتصال</translation>
+        </message>
+        <message>
+            <source>Psiphon region</source>
+            <translation>ریجن سایفون</translation>
+        </message>
+        <message>
+            <source>Psiphon</source>
+            <translation>سایفون</translation>
+        </message>
+        <message>
+            <source>Ping this region</source>
+            <translation>پینگ این ریجن</translation>
+        </message>
+        <message>
+            <source>Ping selected region</source>
+            <translation>پینگ ریجن انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Psiphon: on (%1)</source>
+            <translation>سایفون: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Psiphon: ready — pick a region</source>
+            <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+        </message>
+        <message>
+            <source>Engine: on (%1)</source>
+            <translation>موتور: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Engine: off</source>
+            <translation>موتور: خاموش</translation>
+        </message>
+        <message>
+            <source>System proxy: on (%1)</source>
+            <translation>پروکسی سیستم: فعال (%1)</translation>
+        </message>
+        <message>
+            <source>System proxy: off</source>
+            <translation>پروکسی سیستم: خاموش</translation>
+        </message>
+        <message>
+            <source>Psiphon: off</source>
+            <translation>سایفون: خاموش</translation>
+        </message>
+        <message>
+            <source>Log</source>
+            <translation>لاگ</translation>
+        </message>
+        <message>
+            <source>Add subscription</source>
+            <translation>افزودن اشتراک</translation>
+        </message>
+        <message>
+            <source>Subscription URL:</source>
+            <translation>لینک اشتراک:</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>لغو</translation>
+        </message>
+        <message>
+            <source>Fetch &amp; add</source>
+            <translation>دریافت و افزودن</translation>
+        </message>
+        <message>
+            <source>URI link or Xray/sing-box JSON config:</source>
+            <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>افزودن</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطا</translation>
+        </message>
+        <message>
+            <source>OK</source>
+            <translation>باشه</translation>
+        </message>
+        <message>
+            <source>TUN mode</source>
+            <translation>حالت TUN</translation>
+        </message>
+        <message>
+            <source>All system traffic — needs admin approval once</source>
+            <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+        </message>
+        <message>
+            <source>TUN: on</source>
+            <translation>TUN: روشن</translation>
+        </message>
+        <message>
+            <source>TUN: off</source>
+            <translation>TUN: خاموش</translation>
+        </message>
+        <message>
+            <source>Connect first, then pick a region</source>
+            <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
+        </message>
+        <message>
+            <source>⚙ Settings</source>
+            <translation>⚙ تنظیمات</translation>
+        </message>
+        <message>
+            <source>Settings</source>
+            <translation>تنظیمات</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>ظاهر</translation>
+        </message>
+        <message>
+            <source>System</source>
+            <translation>سیستم</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>روشن</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>تیره</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>زبان</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>بستن</translation>
+        </message>
+        <message>
+            <source>Connect to Psiphon</source>
+            <translation>اتصال به سایفون</translation>
+        </message>
+        <message>
+            <source>Psiphon connected (%1)</source>
+            <translation>سایفون وصل است (%1)</translation>
+        </message>
+        <message>
+            <source>‹ Back</source>
+            <translation>‹ بازگشت</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>پاک کردن</translation>
+        </message>
+        <message>
+            <source>Connect first, then enable TUN</source>
+            <translation>اول وصل شو، بعد TUN را فعال کن</translation>
+        </message>
+        <message>
+            <source>Tunnel engine</source>
+            <translation>موتور تونل</translation>
+        </message>
+        <message>
+            <source>Tunnel interface DNS set (172.28.0.2).</source>
+            <translation>DNS اینترفیس تونل تنظیم شد (172.28.0.2).</translation>
+        </message>
+        <message>
+            <source>Pinging…</source>
+            <translation>در حال پینگ…</translation>
+        </message>
+        <message>
+            <source>Could not set tunnel interface DNS; DNS may leak.</source>
+            <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
+        </message>
+        <message>
+            <source>Persian</source>
+            <translation>فارسی</translation>
+        </message>
+</context>
+<context>
+    <name>LogPage</name>
+        <message>
+            <source>PsiphonOverXray — Psiphon over Xray</source>
+            <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+        </message>
+        <message>
+            <source>فارسی</source>
+            <translation>فارسی</translation>
+        </message>
+        <message>
+            <source>English</source>
+            <translation>English</translation>
+        </message>
+        <message>
+            <source>Configs</source>
+            <translation>کانفیگ‌ها</translation>
+        </message>
+        <message>
+            <source>Add ＋</source>
+            <translation>افزودن ＋</translation>
+        </message>
+        <message>
+            <source>Subscription</source>
+            <translation>اشتراک</translation>
+        </message>
+        <message>
+            <source>Single config</source>
+            <translation>کانفیگ تکی</translation>
+        </message>
+        <message>
+            <source>Ping this config</source>
+            <translation>پینگ این کانفیگ</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>حذف</translation>
+        </message>
+        <message>
+            <source>No configs yet. Use Add to import a subscription or a single config.</source>
+            <translation>هنوز کانفیگی نیست. با افزودن یک اشتراک یا کانفیگ تکی اضافه کن.</translation>
+        </message>
+        <message>
+            <source>Ping selected</source>
+            <translation>پینگ انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Ping all</source>
+            <translation>پینگ همه</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>قطع اتصال</translation>
+        </message>
+        <message>
+            <source>Connect</source>
+            <translation>اتصال</translation>
+        </message>
+        <message>
+            <source>Psiphon region</source>
+            <translation>ریجن سایفون</translation>
+        </message>
+        <message>
+            <source>Psiphon</source>
+            <translation>سایفون</translation>
+        </message>
+        <message>
+            <source>Ping this region</source>
+            <translation>پینگ این ریجن</translation>
+        </message>
+        <message>
+            <source>Ping selected region</source>
+            <translation>پینگ ریجن انتخاب‌شده</translation>
+        </message>
+        <message>
+            <source>Psiphon: on (%1)</source>
+            <translation>سایفون: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Psiphon: ready — pick a region</source>
+            <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+        </message>
+        <message>
+            <source>Engine: on (%1)</source>
+            <translation>موتور: روشن (%1)</translation>
+        </message>
+        <message>
+            <source>Engine: off</source>
+            <translation>موتور: خاموش</translation>
+        </message>
+        <message>
+            <source>System proxy: on (%1)</source>
+            <translation>پروکسی سیستم: فعال (%1)</translation>
+        </message>
+        <message>
+            <source>System proxy: off</source>
+            <translation>پروکسی سیستم: خاموش</translation>
+        </message>
+        <message>
+            <source>Psiphon: off</source>
+            <translation>سایفون: خاموش</translation>
+        </message>
+        <message>
+            <source>Log</source>
+            <translation>لاگ</translation>
+        </message>
+        <message>
+            <source>Add subscription</source>
+            <translation>افزودن اشتراک</translation>
+        </message>
+        <message>
+            <source>Subscription URL:</source>
+            <translation>لینک اشتراک:</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>لغو</translation>
+        </message>
+        <message>
+            <source>Fetch &amp; add</source>
+            <translation>دریافت و افزودن</translation>
+        </message>
+        <message>
+            <source>URI link or Xray/sing-box JSON config:</source>
+            <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>افزودن</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>خطا</translation>
+        </message>
+        <message>
+            <source>OK</source>
+            <translation>باشه</translation>
+        </message>
+        <message>
+            <source>TUN mode</source>
+            <translation>حالت TUN</translation>
+        </message>
+        <message>
+            <source>All system traffic — needs admin approval once</source>
+            <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+        </message>
+        <message>
+            <source>TUN: on</source>
+            <translation>TUN: روشن</translation>
+        </message>
+        <message>
+            <source>TUN: off</source>
+            <translation>TUN: خاموش</translation>
+        </message>
+        <message>
+            <source>Connect first, then pick a region</source>
+            <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
+        </message>
+        <message>
+            <source>⚙ Settings</source>
+            <translation>⚙ تنظیمات</translation>
+        </message>
+        <message>
+            <source>Settings</source>
+            <translation>تنظیمات</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>ظاهر</translation>
+        </message>
+        <message>
+            <source>System</source>
+            <translation>سیستم</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>روشن</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>تیره</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>زبان</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>بستن</translation>
+        </message>
+        <message>
+            <source>Connect to Psiphon</source>
+            <translation>اتصال به سایفون</translation>
+        </message>
+        <message>
+            <source>Psiphon connected (%1)</source>
+            <translation>سایفون وصل است (%1)</translation>
+        </message>
+        <message>
+            <source>‹ Back</source>
+            <translation>‹ بازگشت</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>پاک کردن</translation>
+        </message>
+        <message>
+            <source>Connect first, then enable TUN</source>
+            <translation>اول وصل شو، بعد TUN را فعال کن</translation>
+        </message>
+        <message>
+            <source>Tunnel engine</source>
+            <translation>موتور تونل</translation>
+        </message>
+        <message>
+            <source>Tunnel interface DNS set (172.28.0.2).</source>
+            <translation>DNS اینترفیس تونل تنظیم شد (172.28.0.2).</translation>
+        </message>
+        <message>
+            <source>Pinging…</source>
+            <translation>در حال پینگ…</translation>
+        </message>
+        <message>
+            <source>Could not set tunnel interface DNS; DNS may leak.</source>
+            <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
+        </message>
+        <message>
+            <source>Persian</source>
+            <translation>فارسی</translation>
+        </message>
 </context>
 </TS>
