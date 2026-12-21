@@ -36,8 +36,13 @@ int main(int argc, char *argv[])
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     controller.setQmlWindow(window);
-    if (window)
-        window->show();
+    const bool maximized = controller.restoreWindowState(window); // saved size/position/maximized state
+    if (window) {
+        if (maximized)
+            window->setVisibility(QWindow::Maximized);
+        else
+            window->show();
+    }
 
     return app.exec();
 }

@@ -110,3 +110,27 @@ void AppSettings::setThemeMode(const QString &mode) const
     settings.setValue(QStringLiteral("themeMode"), mode);
     settings.sync();
 }
+
+AppSettings::WindowGeometry AppSettings::windowGeometry() const
+{
+    QSettings settings;
+    WindowGeometry g;
+    g.width = settings.value(QStringLiteral("windowWidth")).toInt();
+    g.height = settings.value(QStringLiteral("windowHeight")).toInt();
+    g.valid = g.width > 0 && g.height > 0;
+    g.x = settings.value(QStringLiteral("windowX"), 0).toInt();
+    g.y = settings.value(QStringLiteral("windowY"), 0).toInt();
+    g.maximized = settings.value(QStringLiteral("windowMaximized"), false).toBool();
+    return g;
+}
+
+void AppSettings::setWindowGeometry(int x, int y, int width, int height, bool maximized) const
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("windowX"), x);
+    settings.setValue(QStringLiteral("windowY"), y);
+    settings.setValue(QStringLiteral("windowWidth"), width);
+    settings.setValue(QStringLiteral("windowHeight"), height);
+    settings.setValue(QStringLiteral("windowMaximized"), maximized);
+    settings.sync();
+}

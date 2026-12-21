@@ -200,8 +200,52 @@ void AppController::quitApp()
     qApp->quit();
 }
 
+bool AppController::restoreWindowState(QQuickWindow *window)
+{
+    if (!window)
+        return false;
+    const AppSettings::WindowGeometry g = m_settings.windowGeometry();
+    if (g.valid)
+        window->setGeometry(g.x, g.y, g.width, g.height);
+    if (!m_windowSaveTimer) {
+        m_windowSaveTimer = new QTimer(this);
+        m_windowSaveTimer->setSingleShot(true);
+        m_windowSaveTimer->setInterval(500);
+        connect(m_windowSaveTimer, &QTimer::timeout, this, [this]() { saveWindowState(); });
+    }
+    auto schedule = [this]() {
+        if (m_windowSaveTimer)
+            m_windowSaveTimer->start();
+    };
+    connect(window, &QWindow::xChanged, this, schedule);
+    connect(window, &QWindow::yChanged, this, schedule);
+    connect(window, &QWindow::widthChanged, this, schedule);
+    connect(window, &QWindow::heightChanged, this, schedule);
+    connect(window, &QWindow::visibilityChanged, this, schedule);
+    return g.maximized;
+}
+
+void AppController::saveWindowState()
+{
+    if (!m_qmlWindow)
+        return;
+    const QWindow::Visibility vis = m_qmlWindow->visibility();
+    const bool maximized = (m_qmlWindow->windowState() & Qt::WindowMaximized)
+                           || vis == QWindow::Maximized || vis == QWindow::FullScreen;
+    if (maximized) {
+        // Keep the last normal-mode geometry; only the flag changes.
+        const AppSettings::WindowGeometry prev = m_settings.windowGeometry();
+        m_settings.setWindowGeometry(prev.x, prev.y, prev.width, prev.height, true);
+    } else if (vis == QWindow::Windowed || vis == QWindow::Hidden) {
+        m_settings.setWindowGeometry(m_qmlWindow->x(), m_qmlWindow->y(),
+                                      m_qmlWindow->width(), m_qmlWindow->height(), false);
+    }
+    // Minimized: keep the previously saved geometry untouched.
+}
+
 void AppController::shutdownCleanly()
 {
+    saveWindowState();
     m_quitting = true;
     m_proc->stopAll();
     m_tun->cleanupAfterStop();

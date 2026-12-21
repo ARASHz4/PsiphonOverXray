@@ -19,6 +19,7 @@ class QAction;
 class QNetworkReply;
 class QPoint;
 class QProcess;
+class QTimer;
 class QTcpSocket;
 class QNetworkAccessManager;
 class LibraryManager;
@@ -90,6 +91,7 @@ public:
     QVariantList regionRows() const;
     bool isQuitting() const { return m_quitting; }
     void setQmlWindow(QQuickWindow *window) { m_qmlWindow = window; }
+    bool restoreWindowState(QQuickWindow *window); // returns saved maximized flag
     void setQmlEngine(QQmlEngine *engine) { m_qmlEngine = engine; }
 
     Q_INVOKABLE void fetchSubscriptionUrl(const QString &url);
@@ -161,6 +163,7 @@ private:
     void applyLanguage();
     void setLanguage(AppLanguage lang);
     void shutdownCleanly();
+    void saveWindowState();
     void showQmlWindow();
     QIcon makeTrayIcon(bool connected, bool psiphon) const;
     void refreshTray();
@@ -196,6 +199,7 @@ private:
     bool m_tunTransition = false; // reentrancy guard while elevated TUN start/stop waits pump events
     QString m_themeMode = QStringLiteral("system");
     QQmlEngine *m_qmlEngine = nullptr;
+    QTimer *m_windowSaveTimer = nullptr;
     int m_autoPingedRegion = -1;
     QString m_engineName;
     int m_appliedProxyPort = -1;

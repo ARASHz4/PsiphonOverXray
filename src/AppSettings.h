@@ -32,4 +32,14 @@ public:
     void setTunEngine(const QString &engine) const;
     void setThemeMode(const QString &mode) const;
     void setLanguage(const QString &language) const;
+    struct WindowGeometry {
+        int x = 0;
+        int y = 0;
+        int width = 0;
+        int height = 0;
+        bool maximized = false;
+        bool valid = false;
+    };
+    WindowGeometry windowGeometry() const;
+    void setWindowGeometry(int x, int y, int width, int height, bool maximized) const;
 };

@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.55** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.56** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -187,6 +187,7 @@ Everything is stored with `QSettings` (organization/name set in `main.cpp`):
 | `themeMode` | UI theme (`system` / `light` / `dark`, default system) |
 | `tunMode` | TUN mode on/off |
 | `tunEngine` | TUN engine (`singbox` / `tun2proxy`) |
+| `windowX/Y/Width/Height/Maximized` | main window geometry + maximized flag (QWindow has no saveGeometry; restored at startup, saved debounced on change and at quit; maximized keeps the last normal geometry) |
 
 On every successful fetch the new links replace the previous ones and are
 saved. On startup the saved URL/configs are reloaded into the UI.
