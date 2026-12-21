@@ -153,12 +153,6 @@ bool sudoProbeOk(const QStringList &args)
     return probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
 }
 
-bool pamTidReady()
-{
-    QFile pam(QStringLiteral("/etc/pam.d/sudo_local"));
-    return pam.open(QIODevice::ReadOnly) && pam.readAll().contains("pam_tid");
-}
-
 bool tunSudoReadyFor(const QString &bundledBinary)
 {
     const QString installed = installedPathFor(bundledBinary);
@@ -366,13 +360,16 @@ void ProcessManager::checkTunAlive()
 #endif
 }
 
-bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &error)
+bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &error, bool *installAttempted)
 {
+    if (installAttempted)
+        *installAttempted = false;
 #if defined(Q_OS_MACOS)
-    // Ready means sudoers helper complete AND Touch ID configured; the
-    // single install script below does both, so first TUN use prompts
-    // exactly once (and later uses never prompt).
-    if (tunSudoReadyFor(bundledBinary) && pamTidReady())
+    // Pre-start check: tunSudoReadyFor compares the installed VERSION stamp
+    // with the bundled binary version and probes the exact sudo entries.
+    // Any mismatch (first use, binary update, legacy install) falls through
+    // to ONE elevated rebuild below; later uses never prompt.
+    if (tunSudoReadyFor(bundledBinary))
         return true;
     QString user = QString::fromLocal8Bit(qgetenv("USER")).trimmed();
     if (user.isEmpty()) {
@@ -399,22 +396,24 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
     // NOTE: %s must stay a bare %s (no %%): QString::arg only replaces
     // %1..%99, so %%s reaches printf literally and writes "%s" into the
     // files (which broke the version check and the sudoers content).
-    // The pam_tid step enables Touch ID for sudo/admin prompts system-wide
-    // (the osascript sheet is already the native macOS dialog; this makes
-    // it offer biometry instead of only a typed password).
+    // Core helper first (binary + VERSION stamp + sudoers); the pam_tid step
+    // (Touch ID for sudo system-wide) runs last and best-effort: its failure
+    // must never abort the install, or no helper file is ever written and
+    // every TUN start re-prompts.
     const QString shell =
-        QStringLiteral("touch /etc/pam.d/sudo_local && "
-                       "(grep -q pam_tid /etc/pam.d/sudo_local || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local) && "
-                       "install -d -m 0755 %1 && cp %2 %3 && chown root:wheel %3 && chmod 0755 %3 && "
+        QStringLiteral("install -d -m 0755 %1 && cp %2 %3 && chown root:wheel %3 && chmod 0755 %3 && "
                        "printf '%s' %4 > %5 && printf '%s\\n' %6 > %7 && visudo -c -f %7 >/dev/null && "
-                       "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7")
+                       "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7; "
+                       "(grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local 2>/dev/null) || true")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
                  shellQuote(version), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
+    if (installAttempted)
+        *installAttempted = true;
     if (!runElevatedCapture(shell, out, error))
         return false;
-    if (!tunSudoReadyFor(bundledBinary) || !pamTidReady()) {
+    if (!tunSudoReadyFor(bundledBinary)) {
         error = QStringLiteral("TUN helper setup finished but verification failed.");
         return false;
     }
@@ -463,7 +462,7 @@ bool ProcessManager::ensurePamTid(QString &error)
 }
 
 bool ProcessManager::startTun(const QString &binaryPath, const QString &configPath,
-                              const QString &logPath, QString &error)
+                              const QString &logPath, QString &error, bool allowElevatedFallback)
 {
 #if defined(Q_OS_MACOS)
     if (tunRunning())
@@ -499,6 +498,14 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
         m_tunTimer->start(1000);
         emit stateChanged();
         return true;
+    }
+
+    if (!allowElevatedFallback) {
+        // The helper rebuild already consumed this attempt's one password
+        // prompt and still is not ready; prompting again via the daemonizer
+        // would ask twice for a single TUN enable. Abort instead.
+        error = QStringLiteral("TUN helper is not ready after rebuild; retry TUN to rebuild it again.");
+        return false;
     }
 
     // Daemonize with a double-fork + setsid via python3. Plain `nohup ... &`
@@ -574,7 +581,8 @@ bool ProcessManager::startTun(const QString &binaryPath, const QString &configPa
 #endif
 }
 
-bool ProcessManager::startTun2Proxy(const QString &binaryPath, int socksPort, const QString &logPath, QString &error)
+bool ProcessManager::startTun2Proxy(const QString &binaryPath, int socksPort, const QString &logPath, QString &error,
+                                    bool allowElevatedFallback)
 {
 #if defined(Q_OS_MACOS)
     if (tunRunning())
@@ -609,6 +617,10 @@ bool ProcessManager::startTun2Proxy(const QString &binaryPath, int socksPort, co
         m_tunTimer->start(1000);
         emit stateChanged();
         return true;
+    }
+    if (!allowElevatedFallback) {
+        error = QStringLiteral("TUN helper is not ready after rebuild; retry TUN to rebuild it again.");
+        return false;
     }
     // Fallback: double-fork daemonize via osascript (prompts each time).
     const QString dir = QFileInfo(logPath).absolutePath();

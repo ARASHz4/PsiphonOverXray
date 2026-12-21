@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.53** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.54** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -351,7 +351,14 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   QProcess-owned `sudo -n` child and stops via terminate/sudo-kill — no
   prompt on connect, disconnect or re-enable. If the helper is missing
   (or the bundled sing-box version changed) the osascript daemonizer
-  fallback above is used. Trade-off: NOPASSWD sudo for a root-owned
+  fallback above is used. Setup is guaranteed single-prompt per TUN
+  enable: `ensureTunSudoers` pre-checks the VERSION stamp against the
+  bundled binary (and sudo probes) before start and rebuilds the helper
+  in that one prompt on mismatch; if the rebuild still fails, the start
+  aborts instead of prompting again via the daemonizer fallback
+  (`allowElevatedFallback`). The pam_tid step runs last in the install
+  script and best-effort — its failure never aborts the core install.
+  Trade-off: NOPASSWD sudo for a root-owned
   binary is a standing privilege for the user account.
 - **DNS in TUN mode:** the pre-core hijacks port-53 traffic
   (`hijack-dns` rule before the private-direct rule) and resolves via

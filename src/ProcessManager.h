@@ -28,12 +28,17 @@ public:
 
     // TUN pre-core: an elevated (root) sing-box that owns the utun interface.
     // It is not our child process, so it is tracked by pid instead of QProcess.
-    bool startTun(const QString &binaryPath, const QString &configPath, const QString &logPath, QString &error);
+    bool startTun(const QString &binaryPath, const QString &configPath, const QString &logPath, QString &error,
+                  bool allowElevatedFallback = true);
     // One-time setup of a root-owned sing-box copy + narrow NOPASSWD sudoers
     // rule, after which TUN start/stop never prompt for a password again.
-    bool ensureTunSudoers(const QString &bundledBinary, QString &error);
+    // A version mismatch (or missing probe) rebuilds the helper in the same
+    // single elevated prompt; *installAttempted reports whether that prompt
+    // was shown this call so the caller never prompts a second time.
+    bool ensureTunSudoers(const QString &bundledBinary, QString &error, bool *installAttempted = nullptr);
     bool ensurePamTid(QString &error);
-    bool startTun2Proxy(const QString &binaryPath, int socksPort, const QString &logPath, QString &error);
+    bool startTun2Proxy(const QString &binaryPath, int socksPort, const QString &logPath, QString &error,
+                        bool allowElevatedFallback = true);
     void stopTun();
     bool tunRunning() const;
     qint64 tunPid() const { return m_tunChildPid > 0 ? m_tunChildPid : m_tunPid; }

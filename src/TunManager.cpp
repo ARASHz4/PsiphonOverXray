@@ -266,14 +266,15 @@ bool TunManager::startPreCore(bool psiphonActive)
         }
         emit logLine(tr("Starting tun2proxy — administrator approval required..."));
         QString sudoErr2;
-        if (m_proc->ensureTunSudoers(bin2, sudoErr2))
+        bool helperPrompted2 = false;
+        if (m_proc->ensureTunSudoers(bin2, sudoErr2, &helperPrompted2))
             emit logLine(tr("Password-less TUN helper is ready."));
         else
             emit logLine(tr("TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr2));
         const int port = psiphonActive ? RegionCatalog::kPsiphonSocksPort
                                                                     : RegionCatalog::kXraySocksPort;
         QString err2;
-        if (!m_proc->startTun2Proxy(bin2, port, m_supportDir + QStringLiteral("/tun-core.log"), err2)) {
+        if (!m_proc->startTun2Proxy(bin2, port, m_supportDir + QStringLiteral("/tun-core.log"), err2, !helperPrompted2)) {
             emit logLine(tr("tun2proxy failed to start: %1").arg(err2));
             return false;
         }
@@ -302,12 +303,13 @@ bool TunManager::startPreCore(bool psiphonActive)
     // copy + NOPASSWD sudoers rule so later TUN start/stop never prompt.
     // On failure we simply fall back to the per-launch elevated path.
     QString sudoErr;
-    if (m_proc->ensureTunSudoers(bin, sudoErr))
+    bool helperPrompted = false;
+    if (m_proc->ensureTunSudoers(bin, sudoErr, &helperPrompted))
         emit logLine(tr("Password-less TUN helper is ready."));
     else
         emit logLine(tr("TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr));
     QString err;
-    if (!m_proc->startTun(bin, cfgPath, m_supportDir + QStringLiteral("/tun-core.log"), err)) {
+    if (!m_proc->startTun(bin, cfgPath, m_supportDir + QStringLiteral("/tun-core.log"), err, !helperPrompted)) {
         emit logLine(tr("TUN failed to start: %1").arg(err));
         return false;
     }
