@@ -64,7 +64,10 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: 15
-                        color: appController.usePsiphon ? "#2563eb" : (theme.darkMode ? "#374151" : "#d1d5db")
+                        color: appController.usePsiphon
+                               ? (pSwitchMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                               : (theme.darkMode ? (pSwitchMouse.containsMouse ? "#4b5563" : "#374151")
+                                                 : (pSwitchMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
                         Rectangle {
                             width: 24
                             height: 24
@@ -84,7 +87,10 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     MouseArea {
+                        id: pSwitchMouse
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: appController.setUsePsiphon(!appController.usePsiphon)
                     }
                 }
@@ -103,7 +109,8 @@ Item {
                     width: ListView.view.width
                     height: 38
                     radius: 9
-                    color: model.selected ? (theme.darkMode ? "#1e3a5f" : "#dbeafe") : "transparent"
+                    color: model.selected ? (theme.darkMode ? "#1e3a5f" : "#dbeafe")
+                         : (regionMouse.containsMouse ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent")
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
@@ -131,7 +138,9 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: regionMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         enabled: appController.usePsiphon && appController.running
                         onClicked: (mouse) => {

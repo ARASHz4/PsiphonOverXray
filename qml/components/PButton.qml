@@ -16,22 +16,29 @@ Rectangle {
     implicitHeight: 34
     implicitWidth: btnLabel.implicitWidth + 28
     radius: 10 // Rectangle's own radius; instances may override (e.g. 14)
-    color: btn.danger ? (btnMouse.pressed ? "#991b1b" : "#dc2626")
-         : btn.primary ? (btnMouse.pressed ? "#1d4ed8" : "#2563eb")
+    color: btn.danger ? (btnMouse.pressed ? "#991b1b" : (btnMouse.containsMouse ? "#ef4444" : "#dc2626"))
+         : btn.primary ? (btnMouse.pressed ? "#1d4ed8" : (btnMouse.containsMouse ? "#3b82f6" : "#2563eb"))
          : (btnMouse.pressed ? pressedColor : (btnMouse.containsMouse ? hoverColor : normalColor))
-    gradient: (btn.primary && !btn.danger && !btnMouse.pressed) ? btnGrad : null
+    gradient: (btn.primary && !btn.danger && !btnMouse.pressed) ? (btnMouse.containsMouse ? btnGradHover : btnGrad) : null
+    Behavior on color { ColorAnimation { duration: 120 } }
     border.color: (btn.primary || btn.danger) ? "transparent" : borderColor
     border.width: (btn.primary || btn.danger) ? 0 : 1
     opacity: btn.enabled ? 1.0 : 0.45
-    property color hoverColor: theme.darkMode ? "#374151" : "#f3f4f6"
+    property color hoverColor: theme.darkMode ? "#374151" : "#e5e7eb"
     property color normalColor: theme.darkMode ? "#1f2937" : "#ffffff"
-    property color pressedColor: theme.darkMode ? "#4b5563" : "#e5e7eb"
+    property color pressedColor: theme.darkMode ? "#4b5563" : "#d1d5db"
     property color borderColor: theme.darkMode ? "#6b7280" : "#9ca3af"
     Gradient {
         id: btnGrad
         orientation: Gradient.Horizontal
         GradientStop { position: 0.0; color: "#2563eb" }
         GradientStop { position: 1.0; color: "#06b6d4" }
+    }
+    Gradient {
+        id: btnGradHover
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0.0; color: "#3b82f6" }
+        GradientStop { position: 1.0; color: "#22d3ee" }
     }
     Text {
         id: btnLabel

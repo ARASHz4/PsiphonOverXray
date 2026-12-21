@@ -264,7 +264,10 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: 15
-                    color: appController.tunMode ? "#2563eb" : (theme.darkMode ? "#374151" : "#d1d5db")
+                    color: appController.tunMode
+                           ? (tunMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                           : (theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
+                                             : (tunMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
                     Rectangle {
                         width: 24
                         height: 24
@@ -276,7 +279,9 @@ Item {
                     }
                 }
                 MouseArea {
+                    id: tunMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     enabled: appController.running
                     cursorShape: appController.running ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: appController.setTunMode(!appController.tunMode)
