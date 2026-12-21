@@ -107,8 +107,8 @@ Item {
                 delegate: Rectangle {
                     required property var model
                     width: ListView.view.width
-                    height: 38
-                    radius: 9
+                    height: 46
+                    radius: 12
                     color: model.selected ? (theme.darkMode ? "#1e3a5f" : "#dbeafe")
                          : (regionMouse.containsMouse ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent")
                     RowLayout {

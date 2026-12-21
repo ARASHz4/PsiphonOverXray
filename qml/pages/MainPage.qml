@@ -66,8 +66,249 @@ Item {
             }
             Item { Layout.fillWidth: true }
             PButton { theme: mainFlick.theme
+                text: qsTr("Log")
+                onClicked: mainPage.openLogRequested()
+            }
+            PButton { theme: mainFlick.theme
                 text: qsTr("⚙ Settings")
                 onClicked: settingsDialog.open()
+            }
+        }
+
+        // Hero connection card: status headline + big power button.
+        // The circle is the Connect/Disconnect toggle (same enable rule as
+        // the old full-width button); the ring pulses while connected.
+        Card { theme: mainFlick.theme
+            Layout.fillWidth: true
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 8
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: appController.running ? qsTr("Connected") : qsTr("Disconnected")
+                    color: appController.running ? "#16a34a" : theme.textColor
+                    font.pointSize: 22
+                    font.bold: true
+                }
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: appController.psiphonRunning
+                          ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                          : (appController.running
+                             ? qsTr("Engine: on (%1)").arg(appController.engineName)
+                             : (theme.hasSelectedConfig ? qsTr("Ready to connect")
+                                                        : qsTr("Add a config to get started")))
+                    color: theme.subTextColor
+                    font.pointSize: 13
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                Item {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 156
+                    Layout.preferredHeight: 156
+                    Rectangle {
+                        id: pulseRing
+                        anchors.centerIn: parent
+                        width: 112
+                        height: 112
+                        radius: 56
+                        color: "transparent"
+                        border.color: "#22c55e"
+                        border.width: 2
+                        visible: appController.running
+                        opacity: 0.0
+                    }
+                    SequentialAnimation {
+                        running: appController.running
+                        loops: Animation.Infinite
+                        ParallelAnimation {
+                            NumberAnimation { target: pulseRing; property: "scale"; from: 1.0; to: 1.4; duration: 1600; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: pulseRing; property: "opacity"; from: 0.45; to: 0.0; duration: 1600; easing.type: Easing.OutCubic }
+                        }
+                        PropertyAction { target: pulseRing; property: "scale"; value: 1.0 }
+                    }
+                    Rectangle {
+                        id: powerBtn
+                        anchors.centerIn: parent
+                        width: 112
+                        height: 112
+                        radius: 56
+                        color: appController.running ? "#16a34a" : (theme.darkMode ? "#1f2937" : "#ffffff")
+                        border.color: appController.running ? "#22c55e" : theme.accent
+                        border.width: appController.running ? 0 : 2
+                        gradient: appController.running ? powerGrad : null
+                        opacity: (appController.running || theme.hasSelectedConfig) ? 1.0 : 0.45
+                        scale: powerMouse.pressed ? 0.96 : (powerMouse.containsMouse ? 1.04 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: 140 } }
+                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Gradient {
+                            id: powerGrad
+                            GradientStop { position: 0.0; color: "#22c55e" }
+                            GradientStop { position: 1.0; color: "#06b6d4" }
+                        }
+                        Canvas {
+                            id: powerGlyph
+                            anchors.centerIn: parent
+                            width: 56
+                            height: 56
+                            property color symColor: appController.running ? "white" : theme.accent
+                            onSymColorChanged: requestPaint()
+                            Component.onCompleted: requestPaint()
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.reset()
+                                ctx.strokeStyle = symColor
+                                ctx.lineWidth = 5
+                                ctx.lineCap = "round"
+                                ctx.beginPath()
+                                ctx.arc(28, 30, 17, -0.97, 4.68)
+                                ctx.stroke()
+                                ctx.beginPath()
+                                ctx.moveTo(28, 8)
+                                ctx.lineTo(28, 28)
+                                ctx.stroke()
+                            }
+                        }
+                        MouseArea {
+                            id: powerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: appController.running || theme.hasSelectedConfig
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: appController.toggleConnect()
+                        }
+                    }
+                }
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: appController.running ? qsTr("Disconnect") : qsTr("Connect")
+                    color: theme.subTextColor
+                    font.pointSize: 13
+                    font.bold: true
+                }
+            }
+        }
+
+        // Tunnel card: TUN switch + Psiphon region entry point.
+        Card { theme: mainFlick.theme
+            Layout.fillWidth: true
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    opacity: appController.running ? 1.0 : 0.55
+                    Text {
+                        text: qsTr("TUN mode")
+                        color: theme.textColor
+                        font.pointSize: 13
+                        font.bold: true
+                    }
+                    Text {
+                        text: appController.running
+                              ? qsTr("All system traffic — needs admin approval once")
+                              : qsTr("Connect first, then enable TUN")
+                        color: theme.subTextColor
+                        font.pointSize: 11
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                    Item {
+                        id: tunSwitch
+                        implicitWidth: 54
+                        implicitHeight: 30
+                        Layout.alignment: Qt.AlignVCenter
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 15
+                            color: appController.tunMode
+                                   ? (tunMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                                   : (theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
+                                                     : (tunMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                            Rectangle {
+                                width: 24
+                                height: 24
+                                radius: 12
+                                y: 3
+                                x: (appController.tunMode !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                color: "white"
+                                Behavior on x { NumberAnimation { duration: 160 } }
+                            }
+                        }
+                        MouseArea {
+                            id: tunMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: appController.running
+                            cursorShape: appController.running ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: appController.setTunMode(!appController.tunMode)
+                        }
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: theme.cardBorder
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 52
+                    radius: 10
+                    opacity: appController.running ? 1.0 : 0.55
+                    color: (pRowMouse.containsMouse && appController.running)
+                           ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+                        Rectangle {
+                            Layout.preferredWidth: 10
+                            Layout.preferredHeight: 10
+                            radius: 5
+                            Layout.alignment: Qt.AlignVCenter
+                            color: appController.psiphonRunning ? "#16a34a"
+                                 : (appController.usePsiphon ? "#d97706" : "#9ca3af")
+                        }
+                        ColumnLayout {
+                            spacing: 0
+                            Layout.fillWidth: true
+                            Text {
+                                text: qsTr("Psiphon region")
+                                color: theme.textColor
+                                font.pointSize: 13
+                                font.bold: true
+                            }
+                            Text {
+                                text: appController.psiphonRunning
+                                      ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                                      : (appController.usePsiphon ? qsTr("Psiphon: ready — pick a region")
+                                                                  : qsTr("Psiphon: off"))
+                                color: theme.subTextColor
+                                font.pointSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                        Text {
+                            text: "›"
+                            visible: appController.running
+                            color: theme.subTextColor
+                            font.pointSize: 20
+                            font.bold: true
+                        }
+                    }
+                    MouseArea {
+                        id: pRowMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: appController.running
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: mainPage.openPsiphonRequested()
+                    }
+                }
             }
         }
 
@@ -217,91 +458,6 @@ Item {
             }
         }
 
-        // Connect button
-        PButton { theme: mainFlick.theme
-            id: connectBtn
-            Layout.fillWidth: true
-            implicitHeight: 54
-            primary: true
-            danger: appController.running
-            // No selection + not connected: disabled (dimmed) instead of a
-            // click that silently does nothing.
-            enabled: appController.running || theme.hasSelectedConfig
-            radius: 14
-            font.pointSize: 17
-            font.bold: true
-            text: appController.running ? qsTr("Disconnect") : qsTr("Connect")
-            onClicked: appController.toggleConnect()
-        }
-
-        // TUN mode switch (replaces system proxy; captures all traffic).
-        // Locked until the engine is connected; the stored on/off state is
-        // preserved (and applied on Connect) while locked.
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            opacity: appController.running ? 1.0 : 0.55
-            Text {
-                text: qsTr("TUN mode")
-                color: theme.textColor
-                font.pointSize: 13
-                font.bold: true
-            }
-            Text {
-                text: appController.running
-                      ? qsTr("All system traffic — needs admin approval once")
-                      : qsTr("Connect first, then enable TUN")
-                color: theme.subTextColor
-                font.pointSize: 11
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-            }
-            Item {
-                id: tunSwitch
-                implicitWidth: 54
-                implicitHeight: 30
-                Layout.alignment: Qt.AlignVCenter
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 15
-                    color: appController.tunMode
-                           ? (tunMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                           : (theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
-                                             : (tunMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                    Rectangle {
-                        width: 24
-                        height: 24
-                        radius: 12
-                        y: 3
-                        x: (appController.tunMode !== (appController.language === "fa")) ? parent.width - 27 : 3
-                        color: "white"
-                        Behavior on x { NumberAnimation { duration: 160 } }
-                    }
-                }
-                MouseArea {
-                    id: tunMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    enabled: appController.running
-                    cursorShape: appController.running ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: appController.setTunMode(!appController.tunMode)
-                }
-            }
-        }
-
-        // Psiphon entry point: opens the separate Psiphon page below.
-        // Locked until the engine is connected.
-        PButton { theme: mainFlick.theme
-            Layout.fillWidth: true
-            implicitHeight: 48
-            primary: true
-            enabled: appController.running
-            text: appController.psiphonRunning
-                  ? qsTr("Psiphon connected (%1)").arg(appController.activeRegionCode)
-                  : qsTr("Connect to Psiphon")
-            onClicked: mainPage.openPsiphonRequested()
-        }
-
         // Status pills
         RowLayout {
             Layout.fillWidth: true
@@ -334,14 +490,6 @@ Item {
                 dotColor: !appController.usePsiphon ? "#9ca3af"
                           : (appController.psiphonRunning ? "#16a34a" : "#d97706")
             }
-        }
-
-        // Log entry point: opens the separate Log page further below.
-        PButton { theme: mainFlick.theme
-            Layout.fillWidth: true
-            implicitHeight: 40
-            text: qsTr("Log")
-            onClicked: mainPage.openLogRequested()
         }
 
     }
