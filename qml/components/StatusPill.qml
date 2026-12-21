@@ -13,7 +13,11 @@ Rectangle {
     border.color: theme.cardBorder
     RowLayout {
         id: pillRow
-        anchors.centerIn: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: 10
+        anchors.rightMargin: 10
         spacing: 7
         Rectangle {
             Layout.preferredWidth: 9
@@ -28,6 +32,10 @@ Rectangle {
             font.pointSize: 12
             font.bold: true
             Layout.alignment: Qt.AlignVCenter
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
         }
     }
 }

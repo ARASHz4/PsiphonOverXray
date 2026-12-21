@@ -51,11 +51,16 @@ Item {
             }
             ColumnLayout {
                 spacing: 1
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 Text {
                     text: qsTr("PsiphonOverXray — Psiphon over Xray")
                     color: theme.textColor
-                    font.pointSize: 20
+                    font.pointSize: 17
                     font.bold: true
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                 }
                 Text {
                     text: "v" + appController.version
@@ -126,6 +131,9 @@ Item {
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
                     text: appController.running ? qsTr("Connected") : qsTr("Disconnected")
                     color: appController.running ? "#16a34a" : theme.textColor
                     font.pointSize: 22
@@ -133,6 +141,8 @@ Item {
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
                     text: appController.psiphonRunning
                           ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
                           : (appController.running
@@ -247,6 +257,9 @@ Item {
                         }
                         Text {
                             Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
                             text: qsTr("Duration")
                             color: theme.subTextColor
                             font.pointSize: 11
@@ -264,6 +277,9 @@ Item {
                         }
                         Text {
                             Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
                             text: qsTr("Download") + " · " + heroColumn.fmtBytes(appController.downloadRate) + "/s"
                             color: theme.subTextColor
                             font.pointSize: 11
@@ -281,6 +297,9 @@ Item {
                         }
                         Text {
                             Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
                             text: qsTr("Upload") + " · " + heroColumn.fmtBytes(appController.uploadRate) + "/s"
                             color: theme.subTextColor
                             font.pointSize: 11
@@ -310,6 +329,8 @@ Item {
                         color: theme.textColor
                         font.pointSize: 13
                         font.bold: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
                     }
                     Text {
                         text: appController.running
