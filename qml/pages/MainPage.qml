@@ -80,8 +80,16 @@ Item {
         // the old full-width button); the ring pulses while connected.
         Card { theme: mainFlick.theme
             Layout.fillWidth: true
+            // Card (a plain Rectangle) has no implicit height from its
+            // anchored content, so size it from the column explicitly;
+            // otherwise the card collapses and the power button lands
+            // on top of the header.
+            implicitHeight: heroColumn.implicitHeight + 36
             ColumnLayout {
-                anchors.fill: parent
+                id: heroColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 18
                 spacing: 8
                 Text {
@@ -193,8 +201,12 @@ Item {
         // Tunnel card: TUN switch + Psiphon region entry point.
         Card { theme: mainFlick.theme
             Layout.fillWidth: true
+            implicitHeight: tunnelColumn.implicitHeight + 28
             ColumnLayout {
-                anchors.fill: parent
+                id: tunnelColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 14
                 spacing: 8
                 RowLayout {
