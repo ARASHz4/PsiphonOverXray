@@ -153,6 +153,12 @@ bool sudoProbeOk(const QStringList &args)
     return probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
 }
 
+bool pamTidReady()
+{
+    QFile pam(QStringLiteral("/etc/pam.d/sudo_local"));
+    return pam.open(QIODevice::ReadOnly) && pam.readAll().contains("pam_tid");
+}
+
 bool tunSudoReadyFor(const QString &bundledBinary)
 {
     const QString installed = installedPathFor(bundledBinary);
@@ -363,7 +369,10 @@ void ProcessManager::checkTunAlive()
 bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &error)
 {
 #if defined(Q_OS_MACOS)
-    if (tunSudoReadyFor(bundledBinary))
+    // Ready means sudoers helper complete AND Touch ID configured; the
+    // single install script below does both, so first TUN use prompts
+    // exactly once (and later uses never prompt).
+    if (tunSudoReadyFor(bundledBinary) && pamTidReady())
         return true;
     QString user = QString::fromLocal8Bit(qgetenv("USER")).trimmed();
     if (user.isEmpty()) {
@@ -405,7 +414,7 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
     QString out;
     if (!runElevatedCapture(shell, out, error))
         return false;
-    if (!tunSudoReadyFor(bundledBinary)) {
+    if (!tunSudoReadyFor(bundledBinary) || !pamTidReady()) {
         error = QStringLiteral("TUN helper setup finished but verification failed.");
         return false;
     }

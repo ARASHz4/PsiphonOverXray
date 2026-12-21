@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.50** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.52** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -20,8 +20,9 @@ exit region. Current version: **0.3.50** (branch `feat/qml-ui`).
    exit country is the selected config's server country.
 5. On macOS the system proxy is set with `networksetup` (Wi-Fi service first,
    admin approval via `osascript`). No Native VPN / Network Extension is used,
-   and no Apple Developer account is required. This is a *system proxy*, not a
-   TUN — a real TUN would need a privileged helper and is not implemented.
+   and no Apple Developer account is required. That flow is a *system proxy*;
+   TUN mode (since 0.3.5, see the TUN section below) additionally runs a
+   privileged sing-box pre-core helper for the `utun100` interface.
 
 ## Project structure
 

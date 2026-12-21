@@ -270,9 +270,6 @@ bool TunManager::startPreCore(bool psiphonActive)
             emit logLine(tr("Password-less TUN helper is ready."));
         else
             emit logLine(tr("TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr2));
-        QString pamErr2;
-        if (!m_proc->ensurePamTid(pamErr2))
-            emit logLine(tr("Enabling Touch ID for sudo failed (%1).").arg(pamErr2));
         const int port = psiphonActive ? RegionCatalog::kPsiphonSocksPort
                                                                     : RegionCatalog::kXraySocksPort;
         QString err2;
@@ -309,9 +306,6 @@ bool TunManager::startPreCore(bool psiphonActive)
         emit logLine(tr("Password-less TUN helper is ready."));
     else
         emit logLine(tr("TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr));
-    QString pamErr;
-    if (!m_proc->ensurePamTid(pamErr))
-        emit logLine(tr("Enabling Touch ID for sudo failed (%1).").arg(pamErr));
     QString err;
     if (!m_proc->startTun(bin, cfgPath, m_supportDir + QStringLiteral("/tun-core.log"), err)) {
         emit logLine(tr("TUN failed to start: %1").arg(err));
