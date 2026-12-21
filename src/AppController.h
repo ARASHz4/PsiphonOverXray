@@ -115,13 +115,11 @@ signals:
     void uiStateChanged();
     void logChanged();
     void errorOccurred(const QString &message);
-    void settingsRequested(); // macOS app-menu Settings item
 
 protected:
 
 private slots:
     void dockReopen();
-    void showSettings();
     void onRegionChanged(int index);
     void onPsiphonSwitchChanged(bool on);
     void onLinksReady(const QStringList &links);
@@ -167,8 +165,6 @@ private:
     void setLanguage(AppLanguage lang);
     void shutdownCleanly();
     void saveWindowState();
-    void refreshNativeSettingsTitle();
-    void installNativeSettingsMenu();
     void showQmlWindow();
     QIcon makeTrayIcon(bool connected, bool psiphon) const;
     void refreshTray();
@@ -205,7 +201,6 @@ private:
     QString m_themeMode = QStringLiteral("system");
     QQmlEngine *m_qmlEngine = nullptr;
     QTimer *m_windowSaveTimer = nullptr;
-    int m_settingsMenuRetries = 0;
     int m_autoPingedRegion = -1;
     QString m_engineName;
     int m_appliedProxyPort = -1;

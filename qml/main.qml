@@ -48,11 +48,7 @@ Window {
         }
     }
 
-    // The macOS application menu (bold app-name menu) gets its Settings
-    // item natively from AppController; it forwards here to the same
-    // dialog as the header gear button.
     MainPage {
-        id: mainPage
         theme: window
         onOpenPsiphonRequested: psiphonPage.visible = true
         onOpenLogRequested: logPage.visible = true
@@ -92,9 +88,6 @@ Window {
 
     Connections {
         target: appController
-        function onSettingsRequested() {
-            mainPage.openSettingsRequested()
-        }
         function onErrorOccurred(message) {
             errorText.text = message
             errorDialog.open()

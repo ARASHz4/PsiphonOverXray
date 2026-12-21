@@ -73,17 +73,6 @@ QColor pingColorForMs(qint64 ms)
 }
 
 #if defined(Q_OS_MACOS)
-// Typed objc_msgSend: calling the variadic form from C++ passes arguments
-// on the stack (ARM64 variadic ABI) while the real dispatch expects
-// registers, which corrupts pointers (PAC crash in stringWithUTF8String:).
-template <typename Ret, typename... Args>
-Ret sendMsg(id receiver, SEL selector, Args... args)
-{
-    using Fn = Ret (*)(id, SEL, Args...);
-    auto fn = reinterpret_cast<Fn>(objc_msgSend);
-    return fn(receiver, selector, args...);
-}
-
 // Clicking the Dock icon while our window is hidden in the tray calls
 // -[NSApplicationDelegate applicationShouldHandleReopen:hasVisibleWindows:]
 // on Qt's delegate. Qt shows nothing for it, so swizzle that one method:
@@ -105,10 +94,10 @@ BOOL dockReopenImp(id self, SEL cmd, id sender, BOOL hasVisibleWindows)
 void installDockReopenSwizzle(AppController *target)
 {
     g_dockReopenTarget = target;
-    id app = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
+    id app = objc_msgSend(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
     if (!app)
         return;
-    id delegate = sendMsg<id>(app, sel_registerName("delegate"));
+    id delegate = objc_msgSend(app, sel_registerName("delegate"));
     if (!delegate)
         return;
     SEL sel = sel_registerName("applicationShouldHandleReopen:hasVisibleWindows:");
@@ -123,118 +112,6 @@ void installDockReopenSwizzle(AppController *target)
         return;
     g_originalReopen = method_getImplementation(method);
     method_setImplementation(method, reinterpret_cast<IMP>(&dockReopenImp));
-}
-
-// Settings item in the macOS application menu (the bold app-name menu, like
-// every native Mac app's): Qt puts only About/Hide/Quit there, and a QML
-// MenuBar ends up as a separate menu, so insert the item into NSApp's main
-// menu directly. The target is a dynamically created NSObject subclass
-// (a QObject cannot receive ObjC messages).
-id g_settingsMenuItem = nullptr;
-
-id makeNSString(const char *utf8)
-{
-    return sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSString")),
-                       sel_registerName("stringWithUTF8String:"), utf8);
-}
-
-void openSettingsImp(id self, SEL cmd, id sender)
-{
-    Q_UNUSED(self)
-    Q_UNUSED(cmd)
-    Q_UNUSED(sender)
-    if (g_dockReopenTarget)
-        QMetaObject::invokeMethod(g_dockReopenTarget, "showSettings", Qt::QueuedConnection);
-}
-
-QString nsTitleOf(id item)
-{
-    if (!item)
-        return QString();
-    id title = sendMsg<id>(item, sel_registerName("title"));
-    if (!title)
-        return QString();
-    const char *utf8 = sendMsg<const char *>(title, sel_registerName("UTF8String"));
-    return utf8 ? QString::fromUtf8(utf8) : QString();
-}
-
-bool installNativeSettingsItem(AppController *target)
-{
-    static bool installed = false;
-    if (installed)
-        return true;
-    if (!target)
-        return false;
-    g_dockReopenTarget = target;
-
-    // Target object/class created once; retries must not re-register it.
-    static id settingsTarget = nullptr;
-    if (!settingsTarget) {
-        Class cls = objc_allocateClassPair(objc_getClass("NSObject"), "PsiphonSettingsTarget", 0);
-        if (!cls)
-            return false;
-        class_addMethod(cls, sel_registerName("openSettings:"), reinterpret_cast<IMP>(&openSettingsImp), "v@:@");
-        objc_registerClassPair(cls);
-        settingsTarget = class_createInstance(cls, 0);
-        if (!settingsTarget)
-            return false;
-    }
-
-    id app = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
-    id mainMenu = app ? sendMsg<id>(app, sel_registerName("mainMenu")) : nullptr;
-    if (!mainMenu)
-        return false;
-
-    // Find the application menu by its About item. (Qt's mainMenu top level
-    // is [appMenu, QtWindowMenu, ...] — index 1 is the Window menu, and
-    // index 0 being the Apple menu is a plain-AppKit assumption.)
-    // itemAtIndex: asserts (aborts) out of range, so always bounds-check.
-    id appMenu = nullptr;
-    const long topCount = sendMsg<long>(mainMenu, sel_registerName("numberOfItems"));
-    for (long i = 0; i < topCount && !appMenu; ++i) {
-        id sub = sendMsg<id>(sendMsg<id>(mainMenu, sel_registerName("itemAtIndex:"), i),
-                             sel_registerName("submenu"));
-        if (!sub)
-            continue;
-        const long cnt = sendMsg<long>(sub, sel_registerName("numberOfItems"));
-        for (long j = 0; j < cnt; ++j) {
-            if (nsTitleOf(sendMsg<id>(sub, sel_registerName("itemAtIndex:"), j)).startsWith(QStringLiteral("About"))) {
-                appMenu = sub;
-                break;
-            }
-        }
-    }
-    if (!appMenu)
-        return false; // menus not built yet; caller retries
-
-    // Qt may already have placed a Settings item in the app menu: retarget
-    // that one instead of duplicating it. Otherwise insert ours after the
-    // About items/separator (index 3 in the standard layout).
-    const long count = sendMsg<long>(appMenu, sel_registerName("numberOfItems"));
-    id settingsItem = nullptr;
-    for (long j = 0; j < count; ++j) {
-        id candidate = sendMsg<id>(appMenu, sel_registerName("itemAtIndex:"), j);
-        if (nsTitleOf(candidate).startsWith(QStringLiteral("Settings"))) {
-            settingsItem = candidate;
-            break;
-        }
-    }
-    if (!settingsItem) {
-        settingsItem = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSMenuItem")), sel_registerName("alloc"));
-        settingsItem = sendMsg<id>(settingsItem, sel_registerName("initWithTitle:action:keyEquivalent:"),
-                                   makeNSString("Settings..."), sel_registerName("openSettings:"), makeNSString(""));
-        if (!settingsItem)
-            return false;
-        const long index = count > 3 ? 3 : count;
-        sendMsg<void>(appMenu, sel_registerName("insertItem:atIndex:"), settingsItem, index);
-    }
-    sendMsg<void>(settingsItem, sel_registerName("setTarget:"), settingsTarget);
-    sendMsg<void>(settingsItem, sel_registerName("setAction:"), sel_registerName("openSettings:"));
-    sendMsg<void>(settingsItem, sel_registerName("setKeyEquivalentModifierMask:"),
-                  static_cast<unsigned long>(1 << 20)); // Cmd
-    g_settingsMenuItem = settingsItem;
-    installed = true;
-    return true;
 }
 #endif
 } // namespace
@@ -317,9 +194,6 @@ AppController::AppController(QObject *parent)
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() { shutdownCleanly(); });
 #if defined(Q_OS_MACOS)
     installDockReopenSwizzle(this); // Dock-icon click while hidden reopens the window
-    // Settings in the macOS application menu. Deferred: NSApp's main menu
-    // (and its app submenu) is not complete yet during construction.
-    QTimer::singleShot(0, this, [this]() { installNativeSettingsMenu(); });
 #endif
 
     auto *timer = new QTimer(this);
@@ -611,7 +485,6 @@ void AppController::applyLanguage()
     if (m_qmlEngine)
         m_qmlEngine->retranslate();
     refreshTray(); // QAction texts are set once at creation; re-apply in the new language
-    refreshNativeSettingsTitle();
 }
 
 void AppController::setThemeMode(const QString &mode)
@@ -1450,38 +1323,6 @@ QVariantList AppController::regionRows() const
         rows.append(m);
     }
     return rows;
-}
-
-#if defined(Q_OS_MACOS)
-void AppController::refreshNativeSettingsTitle()
-{
-    if (!g_settingsMenuItem)
-        return;
-    const QByteArray utf8 = trText("Settings…").toUtf8();
-    sendMsg<void>(g_settingsMenuItem, sel_registerName("setTitle:"), makeNSString(utf8.constData()));
-}
-#else
-void AppController::refreshNativeSettingsTitle()
-{
-}
-#endif
-
-void AppController::installNativeSettingsMenu()
-{
-#if defined(Q_OS_MACOS)
-    if (installNativeSettingsItem(this)) {
-        refreshNativeSettingsTitle();
-        return;
-    }
-    if (m_settingsMenuRetries++ < 25)
-        QTimer::singleShot(200, this, [this]() { installNativeSettingsMenu(); });
-#endif
-}
-
-void AppController::showSettings()
-{
-    showQmlWindow();
-    emit settingsRequested();
 }
 
 void AppController::dockReopen()
