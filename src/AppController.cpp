@@ -1210,6 +1210,8 @@ QVariantList AppController::regionRows() const
         QVariantMap m;
         m.insert(QStringLiteral("index"), i);
         m.insert(QStringLiteral("code"), RegionCatalog::codeAt(i));
+        m.insert(QStringLiteral("name"), QCoreApplication::translate(
+                                            "AppController", RegionCatalog::nameAt(i).toUtf8().constData()));
         m.insert(QStringLiteral("flag"), RegionCatalog::flagAt(i));
         m.insert(QStringLiteral("pingText"), i < m_regionPingTexts.size() ? m_regionPingTexts.at(i) : QString());
         m.insert(QStringLiteral("pingColor"),

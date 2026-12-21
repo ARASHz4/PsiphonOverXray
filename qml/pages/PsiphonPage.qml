@@ -110,7 +110,7 @@ Item {
                         anchors.rightMargin: 10
                         spacing: 8
                         Text {
-                            text: model.flag + "  " + model.code
+                            text: model.flag + "  " + model.name + " (" + model.code + ")"
                             color: theme.textColor
                             font.pointSize: 14
                             font.bold: model.active

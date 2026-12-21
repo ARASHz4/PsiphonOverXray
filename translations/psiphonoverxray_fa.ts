@@ -1771,5 +1771,105 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Connected via Psiphon (%1)</source>
       <translation>متصل از طریق سایفون (%1)</translation>
     </message>
+    <message>
+      <source>United States</source>
+      <translation>ایالات متحده</translation>
+    </message>
+    <message>
+      <source>Germany</source>
+      <translation>آلمان</translation>
+    </message>
+    <message>
+      <source>Canada</source>
+      <translation>کانادا</translation>
+    </message>
+    <message>
+      <source>France</source>
+      <translation>فرانسه</translation>
+    </message>
+    <message>
+      <source>United Kingdom</source>
+      <translation>انگلستان</translation>
+    </message>
+    <message>
+      <source>Italy</source>
+      <translation>ایتالیا</translation>
+    </message>
+    <message>
+      <source>Netherlands</source>
+      <translation>هلند</translation>
+    </message>
+    <message>
+      <source>Finland</source>
+      <translation>فنلاند</translation>
+    </message>
+    <message>
+      <source>Norway</source>
+      <translation>نروژ</translation>
+    </message>
+    <message>
+      <source>Denmark</source>
+      <translation>دانمارک</translation>
+    </message>
+    <message>
+      <source>Japan</source>
+      <translation>ژاپن</translation>
+    </message>
+    <message>
+      <source>Switzerland</source>
+      <translation>سوئیس</translation>
+    </message>
+    <message>
+      <source>Spain</source>
+      <translation>اسپانیا</translation>
+    </message>
+    <message>
+      <source>Poland</source>
+      <translation>لهستان</translation>
+    </message>
+    <message>
+      <source>Sweden</source>
+      <translation>سوئد</translation>
+    </message>
+    <message>
+      <source>Austria</source>
+      <translation>اتریش</translation>
+    </message>
+    <message>
+      <source>India</source>
+      <translation>هند</translation>
+    </message>
+    <message>
+      <source>Czechia</source>
+      <translation>جمهوری چک</translation>
+    </message>
+    <message>
+      <source>Australia</source>
+      <translation>استرالیا</translation>
+    </message>
+    <message>
+      <source>Belgium</source>
+      <translation>بلژیک</translation>
+    </message>
+    <message>
+      <source>Indonesia</source>
+      <translation>اندونزی</translation>
+    </message>
+    <message>
+      <source>Ireland</source>
+      <translation>ایرلند</translation>
+    </message>
+    <message>
+      <source>Romania</source>
+      <translation>رومانی</translation>
+    </message>
+    <message>
+      <source>Serbia</source>
+      <translation>صربستان</translation>
+    </message>
+    <message>
+      <source>Singapore</source>
+      <translation>سنگاپور</translation>
+    </message>
   </context>
 </TS>

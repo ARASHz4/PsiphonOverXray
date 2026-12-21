@@ -9,6 +9,7 @@ class RegionCatalog {
 public:
     static int count();
     static QString codeAt(int index);
+    static QString nameAt(int index); // English country name (translated at the call site)
     static QString flagAt(int index);
     static int indexOfCode(const QString &code);
 
