@@ -168,6 +168,7 @@ private:
     void shutdownCleanly();
     void saveWindowState();
     void refreshNativeSettingsTitle();
+    void installNativeSettingsMenu();
     void showQmlWindow();
     QIcon makeTrayIcon(bool connected, bool psiphon) const;
     void refreshTray();
@@ -204,6 +205,7 @@ private:
     QString m_themeMode = QStringLiteral("system");
     QQmlEngine *m_qmlEngine = nullptr;
     QTimer *m_windowSaveTimer = nullptr;
+    int m_settingsMenuRetries = 0;
     int m_autoPingedRegion = -1;
     QString m_engineName;
     int m_appliedProxyPort = -1;

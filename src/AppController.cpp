@@ -73,6 +73,17 @@ QColor pingColorForMs(qint64 ms)
 }
 
 #if defined(Q_OS_MACOS)
+// Typed objc_msgSend: calling the variadic form from C++ passes arguments
+// on the stack (ARM64 variadic ABI) while the real dispatch expects
+// registers, which corrupts pointers (PAC crash in stringWithUTF8String:).
+template <typename Ret, typename... Args>
+Ret sendMsg(id receiver, SEL selector, Args... args)
+{
+    using Fn = Ret (*)(id, SEL, Args...);
+    auto fn = reinterpret_cast<Fn>(objc_msgSend);
+    return fn(receiver, selector, args...);
+}
+
 // Clicking the Dock icon while our window is hidden in the tray calls
 // -[NSApplicationDelegate applicationShouldHandleReopen:hasVisibleWindows:]
 // on Qt's delegate. Qt shows nothing for it, so swizzle that one method:
@@ -94,10 +105,10 @@ BOOL dockReopenImp(id self, SEL cmd, id sender, BOOL hasVisibleWindows)
 void installDockReopenSwizzle(AppController *target)
 {
     g_dockReopenTarget = target;
-    id app = objc_msgSend(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
+    id app = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
     if (!app)
         return;
-    id delegate = objc_msgSend(app, sel_registerName("delegate"));
+    id delegate = sendMsg<id>(app, sel_registerName("delegate"));
     if (!delegate)
         return;
     SEL sel = sel_registerName("applicationShouldHandleReopen:hasVisibleWindows:");
@@ -123,8 +134,8 @@ id g_settingsMenuItem = nullptr;
 
 id makeNSString(const char *utf8)
 {
-    return objc_msgSend(reinterpret_cast<id>(objc_getClass("NSString")),
-                        sel_registerName("stringWithUTF8String:"), utf8);
+    return sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSString")),
+                       sel_registerName("stringWithUTF8String:"), utf8);
 }
 
 void openSettingsImp(id self, SEL cmd, id sender)
@@ -136,44 +147,55 @@ void openSettingsImp(id self, SEL cmd, id sender)
         QMetaObject::invokeMethod(g_dockReopenTarget, "showSettings", Qt::QueuedConnection);
 }
 
-void installNativeSettingsItem(AppController *target)
+bool installNativeSettingsItem(AppController *target)
 {
     static bool installed = false;
-    if (installed || !target)
-        return;
-    installed = true;
+    if (installed)
+        return true;
+    if (!target)
+        return false;
     g_dockReopenTarget = target;
 
-    Class cls = objc_allocateClassPair(objc_getClass("NSObject"), "PsiphonSettingsTarget", 0);
-    if (!cls)
-        return;
-    class_addMethod(cls, sel_registerName("openSettings:"), reinterpret_cast<IMP>(&openSettingsImp), "v@:@");
-    objc_registerClassPair(cls);
-    id settingsTarget = class_createInstance(cls, 0);
-    if (!settingsTarget)
-        return;
+    // Target object/class created once; retries must not re-register it.
+    static id settingsTarget = nullptr;
+    if (!settingsTarget) {
+        Class cls = objc_allocateClassPair(objc_getClass("NSObject"), "PsiphonSettingsTarget", 0);
+        if (!cls)
+            return false;
+        class_addMethod(cls, sel_registerName("openSettings:"), reinterpret_cast<IMP>(&openSettingsImp), "v@:@");
+        objc_registerClassPair(cls);
+        settingsTarget = class_createInstance(cls, 0);
+        if (!settingsTarget)
+            return false;
+    }
 
-    id item = objc_msgSend(reinterpret_cast<id>(objc_getClass("NSMenuItem")), sel_registerName("alloc"));
-    item = objc_msgSend(item, sel_registerName("initWithTitle:action:keyEquivalent:"),
-                        makeNSString("Settings..."), sel_registerName("openSettings:"), makeNSString(""));
+    id item = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSMenuItem")), sel_registerName("alloc"));
+    item = sendMsg<id>(item, sel_registerName("initWithTitle:action:keyEquivalent:"),
+                       makeNSString("Settings..."), sel_registerName("openSettings:"), makeNSString(""));
     if (!item)
-        return;
-    objc_msgSend(item, sel_registerName("setTarget:"), settingsTarget);
-    objc_msgSend(item, sel_registerName("setKeyEquivalentModifierMask:"),
-                 static_cast<unsigned long>(1 << 20)); // Cmd
+        return false;
+    sendMsg<void>(item, sel_registerName("setTarget:"), settingsTarget);
+    sendMsg<void>(item, sel_registerName("setKeyEquivalentModifierMask:"),
+                  static_cast<unsigned long>(1 << 20)); // Cmd
 
-    id app = objc_msgSend(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
-    id mainMenu = app ? objc_msgSend(app, sel_registerName("mainMenu")) : nullptr;
+    id app = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
+    id mainMenu = app ? sendMsg<id>(app, sel_registerName("mainMenu")) : nullptr;
     if (!mainMenu)
-        return;
-    id appMenuItem = objc_msgSend(mainMenu, sel_registerName("itemAtIndex:"), 1);
-    id appMenu = appMenuItem ? objc_msgSend(appMenuItem, sel_registerName("submenu")) : nullptr;
+        return false;
+    // itemAtIndex: asserts (aborts) out of range; the app menu may not
+    // exist yet early in startup, so bounds-check first (caller retries).
+    if (sendMsg<long>(mainMenu, sel_registerName("numberOfItems")) < 2)
+        return false;
+    id appMenuItem = sendMsg<id>(mainMenu, sel_registerName("itemAtIndex:"), 1L);
+    id appMenu = appMenuItem ? sendMsg<id>(appMenuItem, sel_registerName("submenu")) : nullptr;
     if (!appMenu)
-        return;
-    const long count = reinterpret_cast<long>(objc_msgSend(appMenu, sel_registerName("numberOfItems")));
+        return false;
+    const long count = sendMsg<long>(appMenu, sel_registerName("numberOfItems"));
     const long index = count > 1 ? 1 : count; // right after About
-    objc_msgSend(appMenu, sel_registerName("insertItem:atIndex:"), item, index);
+    sendMsg<void>(appMenu, sel_registerName("insertItem:atIndex:"), item, index);
     g_settingsMenuItem = item;
+    installed = true;
+    return true;
 }
 #endif
 } // namespace
@@ -256,8 +278,9 @@ AppController::AppController(QObject *parent)
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() { shutdownCleanly(); });
 #if defined(Q_OS_MACOS)
     installDockReopenSwizzle(this); // Dock-icon click while hidden reopens the window
-    installNativeSettingsItem(this); // Settings in the macOS application menu
-    refreshNativeSettingsTitle();
+    // Settings in the macOS application menu. Deferred: NSApp's main menu
+    // (and its app submenu) is not complete yet during construction.
+    QTimer::singleShot(0, this, [this]() { installNativeSettingsMenu(); });
 #endif
 
     auto *timer = new QTimer(this);
@@ -1396,13 +1419,25 @@ void AppController::refreshNativeSettingsTitle()
     if (!g_settingsMenuItem)
         return;
     const QByteArray utf8 = trText("Settings…").toUtf8();
-    objc_msgSend(g_settingsMenuItem, sel_registerName("setTitle:"), makeNSString(utf8.constData()));
+    sendMsg<void>(g_settingsMenuItem, sel_registerName("setTitle:"), makeNSString(utf8.constData()));
 }
 #else
 void AppController::refreshNativeSettingsTitle()
 {
 }
 #endif
+
+void AppController::installNativeSettingsMenu()
+{
+#if defined(Q_OS_MACOS)
+    if (installNativeSettingsItem(this)) {
+        refreshNativeSettingsTitle();
+        return;
+    }
+    if (m_settingsMenuRetries++ < 25)
+        QTimer::singleShot(200, this, [this]() { installNativeSettingsMenu(); });
+#endif
+}
 
 void AppController::showSettings()
 {
