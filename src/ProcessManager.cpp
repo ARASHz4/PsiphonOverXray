@@ -213,6 +213,16 @@ ProcessManager::ProcessManager(QObject *parent)
     }
 }
 
+qint64 ProcessManager::xrayPid() const
+{
+    return m_xray->state() == QProcess::Running ? m_xray->processId() : -1;
+}
+
+qint64 ProcessManager::psiphonPid() const
+{
+    return m_psiphon->state() == QProcess::Running ? m_psiphon->processId() : -1;
+}
+
 bool ProcessManager::xrayRunning() const
 {
     // The TUN pre-core counts as part of the engine: tunnel traffic flows

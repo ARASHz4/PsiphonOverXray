@@ -5,6 +5,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDialog>
 #include <QDir>
 #include <QFile>
@@ -199,6 +200,13 @@ AppController::AppController(QObject *parent)
     auto *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, [this]() { updateStatus(); });
     timer->start(1000);
+
+    m_trafficProc = new QProcess(this);
+    m_trafficProc->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_trafficProc, &QProcess::finished, this, [this](int, QProcess::ExitStatus) { parseTrafficSample(); });
+    m_trafficTimer = new QTimer(this);
+    m_trafficTimer->setInterval(2500);
+    connect(m_trafficTimer, &QTimer::timeout, this, [this]() { sampleTraffic(); });
 
     // Apply persisted library + selections (programmatic changes must not restart processes)
     m_suppressConfigRestart = true;
@@ -660,6 +668,11 @@ void AppController::onPsiphonSwitchChanged(bool on)
 
 void AppController::updateStatus()
 {
+    const bool runningNow = isRunning();
+    if (runningNow && !m_sessionActive)
+        beginSession();
+    else if (!runningNow && m_sessionActive)
+        endSession();
     const bool xrayRunning = m_proc->xrayRunning();
     const bool psiphonRunning = m_proc->psiphonRunning();
     if (!psiphonRunning)
@@ -677,6 +690,91 @@ void AppController::updateStatus()
         refreshTray(); // the key covers running/psiphon/language changes
         emit uiStateChanged();
     }
+}
+
+void AppController::beginSession()
+{
+    m_sessionActive = true;
+    m_sessionStartMs = QDateTime::currentMSecsSinceEpoch();
+    m_lastSampleMs = m_sessionStartMs;
+    m_downTotal = 0;
+    m_upTotal = 0;
+    m_downRate = 0.0;
+    m_upRate = 0.0;
+    m_lastProcBytes.clear();
+    m_trafficTimer->start();
+    sampleTraffic();
+    emit trafficChanged();
+}
+
+void AppController::endSession()
+{
+    m_sessionActive = false;
+    m_trafficTimer->stop();
+    emit trafficChanged();
+}
+
+void AppController::sampleTraffic()
+{
+    if (!m_sessionActive || !m_trafficProc || m_trafficProc->state() == QProcess::Running)
+        return;
+    m_samplePids.clear();
+    for (qint64 pid : {m_proc->xrayPid(), m_proc->psiphonPid()}) {
+        if (pid > 0)
+            m_samplePids.insert(pid);
+    }
+    if (m_samplePids.isEmpty())
+        return;
+    QStringList args{QStringLiteral("-x"), QStringLiteral("-l"), QStringLiteral("1"), QStringLiteral("-P")};
+    for (qint64 pid : m_samplePids)
+        args << QStringLiteral("-p") << QString::number(pid);
+    m_trafficProc->start(QStringLiteral("/usr/bin/nettop"), args);
+}
+
+// nettop -P rows: "<time> <name>.<pid> <bytes_in> <bytes_out> ..." with
+// cumulative per-process counters. Accumulate positive deltas per pid
+// (a pid restart resets its counters, which then count from zero again).
+void AppController::parseTrafficSample()
+{
+    if (!m_sessionActive || m_trafficProc->exitStatus() != QProcess::NormalExit)
+        return;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const double dt = static_cast<double>(now - m_lastSampleMs) / 1000.0;
+    quint64 deltaIn = 0;
+    quint64 deltaOut = 0;
+    const QStringList lines = QString::fromUtf8(m_trafficProc->readAllStandardOutput()).split(QLatin1Char('\n'));
+    for (const QString &line : lines) {
+        const QStringList tok = line.simplified().split(QLatin1Char(' '));
+        if (tok.size() < 4 || tok.at(0) == QStringLiteral("time"))
+            continue;
+        const int dot = tok.at(1).lastIndexOf(QLatin1Char('.'));
+        if (dot < 0)
+            continue;
+        bool pidOk = false;
+        const qint64 pid = tok.at(1).mid(dot + 1).toLongLong(&pidOk);
+        if (!pidOk || !m_samplePids.contains(pid))
+            continue;
+        bool inOk = false;
+        bool outOk = false;
+        const quint64 curIn = tok.at(2).toULongLong(&inOk);
+        const quint64 curOut = tok.at(3).toULongLong(&outOk);
+        if (!inOk || !outOk)
+            continue;
+        const auto last = m_lastProcBytes.value(pid, {0, 0});
+        deltaIn += curIn >= last.first ? curIn - last.first : curIn;
+        deltaOut += curOut >= last.second ? curOut - last.second : curOut;
+        m_lastProcBytes[pid] = {curIn, curOut};
+    }
+    m_downTotal += deltaIn;
+    m_upTotal += deltaOut;
+    if (dt > 0.1) {
+        const double instDown = static_cast<double>(deltaIn) / dt;
+        const double instUp = static_cast<double>(deltaOut) / dt;
+        m_downRate = m_downRate * 0.5 + instDown * 0.5;
+        m_upRate = m_upRate * 0.5 + instUp * 0.5;
+    }
+    m_lastSampleMs = now;
+    emit trafficChanged();
 }
 
 void AppController::appendLog(const QString &text)

@@ -92,6 +92,38 @@ Item {
                 anchors.top: parent.top
                 anchors.margins: 18
                 spacing: 8
+                property int elapsedSec: 0
+                property bool wasRunning: false
+                Connections {
+                    target: appController
+                    function onUiStateChanged() {
+                        if (appController.running && !heroColumn.wasRunning)
+                            heroColumn.elapsedSec = 0
+                        heroColumn.wasRunning = appController.running
+                    }
+                }
+                Timer {
+                    running: appController.running
+                    repeat: true
+                    interval: 1000
+                    onTriggered: heroColumn.elapsedSec++
+                }
+                function fmtBytes(b) {
+                    if (b < 1024)
+                        return Math.round(b) + " B"
+                    var units = ["KB", "MB", "GB", "TB"]
+                    var v = b / 1024
+                    var i = -1
+                    while (v >= 1024 && i < units.length - 1) {
+                        v /= 1024
+                        i++
+                    }
+                    return v.toFixed(1) + " " + units[i]
+                }
+                function fmtDuration(s) {
+                    function pad(n) { return (n < 10 ? "0" : "") + n }
+                    return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60)
+                }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: appController.running ? qsTr("Connected") : qsTr("Disconnected")
@@ -169,12 +201,14 @@ Item {
                                 ctx.strokeStyle = symColor
                                 ctx.lineWidth = 5
                                 ctx.lineCap = "round"
+                                // Arc leaves a real gap at the top and the
+                                // bar stops short of it: the two must not touch.
                                 ctx.beginPath()
-                                ctx.arc(28, 30, 17, -0.97, 4.68)
+                                ctx.arc(28, 30, 17, -Math.PI * 0.5 + 0.65, Math.PI * 1.5 - 0.65)
                                 ctx.stroke()
                                 ctx.beginPath()
-                                ctx.moveTo(28, 8)
-                                ctx.lineTo(28, 28)
+                                ctx.moveTo(28, 7)
+                                ctx.lineTo(28, 21)
                                 ctx.stroke()
                             }
                         }
@@ -194,6 +228,64 @@ Item {
                     color: theme.subTextColor
                     font.pointSize: 13
                     font.bold: true
+                }
+                // Live session stats (only while connected): duration and
+                // proxy/tunnel traffic totals + current rates.
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: appController.running
+                    spacing: 8
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: heroColumn.fmtDuration(heroColumn.elapsedSec)
+                            color: theme.textColor
+                            font.pointSize: 15
+                            font.bold: true
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Duration")
+                            color: theme.subTextColor
+                            font.pointSize: 11
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: heroColumn.fmtBytes(appController.downloadTotalBytes)
+                            color: theme.textColor
+                            font.pointSize: 15
+                            font.bold: true
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Download") + " · " + heroColumn.fmtBytes(appController.downloadRate) + "/s"
+                            color: theme.subTextColor
+                            font.pointSize: 11
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: heroColumn.fmtBytes(appController.uploadTotalBytes)
+                            color: theme.textColor
+                            font.pointSize: 15
+                            font.bold: true
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Upload") + " · " + heroColumn.fmtBytes(appController.uploadRate) + "/s"
+                            color: theme.subTextColor
+                            font.pointSize: 11
+                        }
+                    }
                 }
             }
         }

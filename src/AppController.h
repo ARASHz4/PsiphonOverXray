@@ -63,6 +63,10 @@ public:
     Q_PROPERTY(QVariantList configRows READ configRows NOTIFY uiStateChanged)
     Q_PROPERTY(QVariantList regions READ regionRows NOTIFY uiStateChanged)
     Q_PROPERTY(bool quitting READ isQuitting NOTIFY uiStateChanged)
+    Q_PROPERTY(qint64 downloadTotalBytes READ downloadTotalBytes NOTIFY trafficChanged)
+    Q_PROPERTY(qint64 uploadTotalBytes READ uploadTotalBytes NOTIFY trafficChanged)
+    Q_PROPERTY(double downloadRate READ downloadRate NOTIFY trafficChanged)
+    Q_PROPERTY(double uploadRate READ uploadRate NOTIFY trafficChanged)
 
     bool isXrayRunning() const;
     bool isPsiphonRunning() const;
@@ -90,6 +94,10 @@ public:
     QVariantList configRows() const;
     QVariantList regionRows() const;
     bool isQuitting() const { return m_quitting; }
+    qint64 downloadTotalBytes() const { return static_cast<qint64>(m_downTotal); }
+    qint64 uploadTotalBytes() const { return static_cast<qint64>(m_upTotal); }
+    double downloadRate() const { return m_downRate; }
+    double uploadRate() const { return m_upRate; }
     void setQmlWindow(QQuickWindow *window) { m_qmlWindow = window; }
     bool restoreWindowState(QQuickWindow *window); // returns saved maximized flag
     void setQmlEngine(QQmlEngine *engine) { m_qmlEngine = engine; }
@@ -114,6 +122,7 @@ public:
 signals:
     void uiStateChanged();
     void logChanged();
+    void trafficChanged();
     void errorOccurred(const QString &message);
 
 protected:
@@ -161,6 +170,10 @@ private:
     void updateStatus();
     void saveAllSettings();
     void applyProxy(bool enable);
+    void beginSession();
+    void endSession();
+    void sampleTraffic();
+    void parseTrafficSample();
     void applyLanguage();
     void setLanguage(AppLanguage lang);
     void shutdownCleanly();
@@ -210,6 +223,20 @@ private:
 
     PingManager *m_pinger = nullptr;
     LibraryManager *m_library = nullptr;
+
+    // Live session traffic stats (hero card): nettop per-process counters
+    // for the engine + psiphon pids, delta-accumulated per session.
+    QProcess *m_trafficProc = nullptr;
+    QTimer *m_trafficTimer = nullptr;
+    bool m_sessionActive = false;
+    qint64 m_sessionStartMs = 0;
+    qint64 m_lastSampleMs = 0;
+    quint64 m_downTotal = 0;
+    quint64 m_upTotal = 0;
+    double m_downRate = 0.0;
+    double m_upRate = 0.0;
+    QSet<qint64> m_samplePids;
+    QHash<qint64, QPair<quint64, quint64>> m_lastProcBytes;
 
     int m_activePsiphonRegion = -1;
     bool m_suppressRegionRestart = false;

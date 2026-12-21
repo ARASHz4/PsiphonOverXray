@@ -885,6 +885,18 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Add a config to get started</source>
       <translation>برای شروع یک کانفیگ اضافه کنید</translation>
     </message>
+    <message>
+      <source>Duration</source>
+      <translation>مدت اتصال</translation>
+    </message>
+    <message>
+      <source>Download</source>
+      <translation>دانلود</translation>
+    </message>
+    <message>
+      <source>Upload</source>
+      <translation>آپلود</translation>
+    </message>
 </context>
   <context>
     <name>PsiphonPage</name>
