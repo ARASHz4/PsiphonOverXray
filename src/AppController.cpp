@@ -147,6 +147,17 @@ void openSettingsImp(id self, SEL cmd, id sender)
         QMetaObject::invokeMethod(g_dockReopenTarget, "showSettings", Qt::QueuedConnection);
 }
 
+QString nsTitleOf(id item)
+{
+    if (!item)
+        return QString();
+    id title = sendMsg<id>(item, sel_registerName("title"));
+    if (!title)
+        return QString();
+    const char *utf8 = sendMsg<const char *>(title, sel_registerName("UTF8String"));
+    return utf8 ? QString::fromUtf8(utf8) : QString();
+}
+
 bool installNativeSettingsItem(AppController *target)
 {
     static bool installed = false;
@@ -169,31 +180,59 @@ bool installNativeSettingsItem(AppController *target)
             return false;
     }
 
-    id item = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSMenuItem")), sel_registerName("alloc"));
-    item = sendMsg<id>(item, sel_registerName("initWithTitle:action:keyEquivalent:"),
-                       makeNSString("Settings..."), sel_registerName("openSettings:"), makeNSString(""));
-    if (!item)
-        return false;
-    sendMsg<void>(item, sel_registerName("setTarget:"), settingsTarget);
-    sendMsg<void>(item, sel_registerName("setKeyEquivalentModifierMask:"),
-                  static_cast<unsigned long>(1 << 20)); // Cmd
-
     id app = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
     id mainMenu = app ? sendMsg<id>(app, sel_registerName("mainMenu")) : nullptr;
     if (!mainMenu)
         return false;
-    // itemAtIndex: asserts (aborts) out of range; the app menu may not
-    // exist yet early in startup, so bounds-check first (caller retries).
-    if (sendMsg<long>(mainMenu, sel_registerName("numberOfItems")) < 2)
-        return false;
-    id appMenuItem = sendMsg<id>(mainMenu, sel_registerName("itemAtIndex:"), 1L);
-    id appMenu = appMenuItem ? sendMsg<id>(appMenuItem, sel_registerName("submenu")) : nullptr;
+
+    // Find the application menu by its About item. (Qt's mainMenu top level
+    // is [appMenu, QtWindowMenu, ...] — index 1 is the Window menu, and
+    // index 0 being the Apple menu is a plain-AppKit assumption.)
+    // itemAtIndex: asserts (aborts) out of range, so always bounds-check.
+    id appMenu = nullptr;
+    const long topCount = sendMsg<long>(mainMenu, sel_registerName("numberOfItems"));
+    for (long i = 0; i < topCount && !appMenu; ++i) {
+        id sub = sendMsg<id>(sendMsg<id>(mainMenu, sel_registerName("itemAtIndex:"), i),
+                             sel_registerName("submenu"));
+        if (!sub)
+            continue;
+        const long cnt = sendMsg<long>(sub, sel_registerName("numberOfItems"));
+        for (long j = 0; j < cnt; ++j) {
+            if (nsTitleOf(sendMsg<id>(sub, sel_registerName("itemAtIndex:"), j)).startsWith(QStringLiteral("About"))) {
+                appMenu = sub;
+                break;
+            }
+        }
+    }
     if (!appMenu)
-        return false;
+        return false; // menus not built yet; caller retries
+
+    // Qt may already have placed a Settings item in the app menu: retarget
+    // that one instead of duplicating it. Otherwise insert ours after the
+    // About items/separator (index 3 in the standard layout).
     const long count = sendMsg<long>(appMenu, sel_registerName("numberOfItems"));
-    const long index = count > 1 ? 1 : count; // right after About
-    sendMsg<void>(appMenu, sel_registerName("insertItem:atIndex:"), item, index);
-    g_settingsMenuItem = item;
+    id settingsItem = nullptr;
+    for (long j = 0; j < count; ++j) {
+        id candidate = sendMsg<id>(appMenu, sel_registerName("itemAtIndex:"), j);
+        if (nsTitleOf(candidate).startsWith(QStringLiteral("Settings"))) {
+            settingsItem = candidate;
+            break;
+        }
+    }
+    if (!settingsItem) {
+        settingsItem = sendMsg<id>(reinterpret_cast<id>(objc_getClass("NSMenuItem")), sel_registerName("alloc"));
+        settingsItem = sendMsg<id>(settingsItem, sel_registerName("initWithTitle:action:keyEquivalent:"),
+                                   makeNSString("Settings..."), sel_registerName("openSettings:"), makeNSString(""));
+        if (!settingsItem)
+            return false;
+        const long index = count > 3 ? 3 : count;
+        sendMsg<void>(appMenu, sel_registerName("insertItem:atIndex:"), settingsItem, index);
+    }
+    sendMsg<void>(settingsItem, sel_registerName("setTarget:"), settingsTarget);
+    sendMsg<void>(settingsItem, sel_registerName("setAction:"), sel_registerName("openSettings:"));
+    sendMsg<void>(settingsItem, sel_registerName("setKeyEquivalentModifierMask:"),
+                  static_cast<unsigned long>(1 << 20)); // Cmd
+    g_settingsMenuItem = settingsItem;
     installed = true;
     return true;
 }
