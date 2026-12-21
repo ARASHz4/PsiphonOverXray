@@ -42,6 +42,13 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#if defined(Q_OS_MACOS)
+#include <objc/runtime.h>
+// objc_msgSend is unusable from plain C++ (declared with no prototype);
+// declare the variadic form ourselves.
+extern "C" id objc_msgSend(id receiver, SEL selector, ...);
+#endif
+
 #include "Version.h"
 
 #include "LibraryManager.h"
@@ -64,6 +71,49 @@ QColor pingColorForMs(qint64 ms)
 {
     return ms < 300 ? QColor(22, 163, 74) : (ms < 1000 ? QColor(217, 119, 6) : QColor(220, 38, 38));
 }
+
+#if defined(Q_OS_MACOS)
+// Clicking the Dock icon while our window is hidden in the tray calls
+// -[NSApplicationDelegate applicationShouldHandleReopen:hasVisibleWindows:]
+// on Qt's delegate. Qt shows nothing for it, so swizzle that one method:
+// run the original, then bring our window back via the controller slot.
+AppController *g_dockReopenTarget = nullptr;
+IMP g_originalReopen = nullptr;
+
+BOOL dockReopenImp(id self, SEL cmd, id sender, BOOL hasVisibleWindows)
+{
+    if (g_originalReopen) {
+        auto orig = reinterpret_cast<BOOL (*)(id, SEL, id, BOOL)>(g_originalReopen);
+        orig(self, cmd, sender, hasVisibleWindows);
+    }
+    if (g_dockReopenTarget)
+        QMetaObject::invokeMethod(g_dockReopenTarget, "dockReopen", Qt::QueuedConnection);
+    return YES;
+}
+
+void installDockReopenSwizzle(AppController *target)
+{
+    g_dockReopenTarget = target;
+    id app = objc_msgSend(reinterpret_cast<id>(objc_getClass("NSApplication")), sel_registerName("sharedApplication"));
+    if (!app)
+        return;
+    id delegate = objc_msgSend(app, sel_registerName("delegate"));
+    if (!delegate)
+        return;
+    SEL sel = sel_registerName("applicationShouldHandleReopen:hasVisibleWindows:");
+    Class cls = object_getClass(delegate);
+    // Qt's delegate does not implement this selector (AppKit only sends
+    // reopen to delegates that respond to it), so add the method to its
+    // class; if a given Qt version does implement it, exchange instead.
+    if (class_addMethod(cls, sel, reinterpret_cast<IMP>(&dockReopenImp), "B@:@B"))
+        return;
+    Method method = class_getInstanceMethod(cls, sel);
+    if (!method)
+        return;
+    g_originalReopen = method_getImplementation(method);
+    method_setImplementation(method, reinterpret_cast<IMP>(&dockReopenImp));
+}
+#endif
 } // namespace
 
 bool AppController::tunMode() const { return m_tun->mode(); }
@@ -142,6 +192,9 @@ AppController::AppController(QObject *parent)
     connect(m_tray, &QSystemTrayIcon::activated, this, &AppController::trayActivated);
     m_tray->show();
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() { shutdownCleanly(); });
+#if defined(Q_OS_MACOS)
+    installDockReopenSwizzle(this); // Dock-icon click while hidden reopens the window
+#endif
 
     auto *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, [this]() { updateStatus(); });
@@ -1270,6 +1323,12 @@ QVariantList AppController::regionRows() const
         rows.append(m);
     }
     return rows;
+}
+
+void AppController::dockReopen()
+{
+    if (!m_quitting)
+        showQmlWindow();
 }
 
 void AppController::showQmlWindow()

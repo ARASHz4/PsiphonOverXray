@@ -119,6 +119,7 @@ signals:
 protected:
 
 private slots:
+    void dockReopen();
     void onRegionChanged(int index);
     void onPsiphonSwitchChanged(bool on);
     void onLinksReady(const QStringList &links);

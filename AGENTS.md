@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.56** (branch `feat/qml-ui`).
+exit region. Current version: **0.3.57** (branch `feat/qml-ui`).
 
 ## Runtime flow
 
@@ -292,7 +292,9 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   still gates the list (`usePsiphon && running`).
 - Closing the window (red button): the app hides to the tray (menu-bar icon)
   and keeps running; processes stay alive. Double-clicking the tray icon
-  brings the window back.
+  brings the window back, as does clicking the Dock icon (handled by
+  swizzling `applicationShouldHandleReopen:hasVisibleWindows:` on Qt's
+  NSApplication delegate — Qt has no public reopen API).
 - "Quit completely" from the tray menu (or Cmd+Q): Xray/sing-box and Psiphon
   are terminated first, the system proxy is removed if applied, then the app
   exits (`shutdownCleanly`).
