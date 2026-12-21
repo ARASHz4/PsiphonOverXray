@@ -115,11 +115,13 @@ signals:
     void uiStateChanged();
     void logChanged();
     void errorOccurred(const QString &message);
+    void settingsRequested(); // macOS app-menu Settings item
 
 protected:
 
 private slots:
     void dockReopen();
+    void showSettings();
     void onRegionChanged(int index);
     void onPsiphonSwitchChanged(bool on);
     void onLinksReady(const QStringList &links);
@@ -165,6 +167,7 @@ private:
     void setLanguage(AppLanguage lang);
     void shutdownCleanly();
     void saveWindowState();
+    void refreshNativeSettingsTitle();
     void showQmlWindow();
     QIcon makeTrayIcon(bool connected, bool psiphon) const;
     void refreshTray();
