@@ -127,13 +127,18 @@ AppController::AppController(QObject *parent)
     connect(m_pinger, &PingManager::logLine, this, &AppController::appendLog);
     connect(m_pinger, &PingManager::allFinished, this, [this]() { appendLog(trText("Ping all finished.")); });
 
-    m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
-    m_tray->setToolTip(QStringLiteral("PsiphonOverXray v") + QStringLiteral(APP_VERSION));
+    m_tray = new QSystemTrayIcon(makeTrayIcon(false, false), this);
     auto *trayMenu = new QMenu(); // no widget parent (controller is a QObject); tray takes ownership
+    m_connectAction = trayMenu->addAction(trText("Connect"), this, [this]() { toggleConnection(); });
+    m_psiphonAction = trayMenu->addAction(trText("Use Psiphon tunnel"), this,
+                                          [this](bool on) { setUsePsiphon(on); });
+    m_psiphonAction->setCheckable(true);
+    trayMenu->addSeparator();
     m_showAction = trayMenu->addAction(trText("Show window"), this, [this]() { showQmlWindow(); });
     trayMenu->addSeparator();
     m_quitAction = trayMenu->addAction(trText("Quit completely"), this, [this]() { quitApp(); });
     m_tray->setContextMenu(trayMenu);
+    refreshTray();
     connect(m_tray, &QSystemTrayIcon::activated, this, &AppController::trayActivated);
     m_tray->show();
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() { shutdownCleanly(); });
@@ -207,22 +212,63 @@ void AppController::shutdownCleanly()
     }
 }
 
-QIcon AppController::makeTrayIcon() const
+QIcon AppController::makeTrayIcon(bool connected, bool psiphon) const
 {
+    // State is encoded twice so it stays readable at menu-bar size:
+    // background color (gray / green / violet) plus a status dot
+    // (red when disconnected, green when connected).
+    const QColor bg = psiphon ? QColor(124, 58, 237)
+                              : (connected ? QColor(22, 163, 74) : QColor(107, 114, 128));
+    const QColor dot = connected ? QColor(34, 197, 94) : QColor(239, 68, 68);
     QPixmap pix(64, 64);
     pix.fill(Qt::transparent);
     QPainter painter(&pix);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setBrush(QColor(17, 24, 39));
+    painter.setBrush(bg);
     painter.setPen(Qt::NoPen);
     painter.drawRoundedRect(2, 2, 60, 60, 12, 12);
     painter.setPen(Qt::white);
     QFont font = painter.font();
-    font.setPointSize(28);
+    font.setPointSize(32);
     font.setBold(true);
     painter.setFont(font);
-    painter.drawText(pix.rect(), Qt::AlignCenter, QStringLiteral("P"));
+    painter.drawText(QRect(0, 0, 64, 60), Qt::AlignCenter, QStringLiteral("P"));
+    painter.setBrush(Qt::white);
+    painter.drawEllipse(QPoint(48, 48), 11, 11);
+    painter.setBrush(dot);
+    painter.drawEllipse(QPoint(48, 48), 8, 8);
     return QIcon(pix);
+}
+
+void AppController::refreshTray()
+{
+    if (!m_tray)
+        return;
+    const bool engine = isXrayRunning();
+    const bool psiphon = isPsiphonRunning();
+    m_tray->setIcon(makeTrayIcon(engine || psiphon, psiphon));
+    QString state;
+    if (psiphon && m_activePsiphonRegion >= 0)
+        state = trText("Connected via Psiphon (%1)").arg(RegionCatalog::codeAt(m_activePsiphonRegion));
+    else if (psiphon)
+        state = trText("Connected via Psiphon");
+    else if (engine)
+        state = trText("Connected");
+    else
+        state = trText("Disconnected");
+    m_tray->setToolTip(QStringLiteral("PsiphonOverXray v") + QStringLiteral(APP_VERSION)
+                       + QStringLiteral(" — ") + state);
+    if (m_connectAction)
+        m_connectAction->setText(engine || psiphon ? trText("Disconnect") : trText("Connect"));
+    if (m_psiphonAction) {
+        m_psiphonAction->setText(trText("Use Psiphon tunnel"));
+        m_psiphonAction->setChecked(m_usePsiphon);
+        m_psiphonAction->setEnabled(engine); // the tunnel needs the engine first
+    }
+    if (m_showAction)
+        m_showAction->setText(trText("Show window"));
+    if (m_quitAction)
+        m_quitAction->setText(trText("Quit completely"));
 }
 
 QString AppController::supportDir() const
@@ -341,6 +387,7 @@ void AppController::applyLanguage()
     // without this, most of the QML page keeps the old language after a switch.
     if (m_qmlEngine)
         m_qmlEngine->retranslate();
+    refreshTray(); // QAction texts are set once at creation; re-apply in the new language
 }
 
 void AppController::setThemeMode(const QString &mode)
@@ -530,6 +577,7 @@ void AppController::updateStatus()
                             .join(QLatin1Char('|'));
     if (key != m_lastUiStateKey) {
         m_lastUiStateKey = key;
+        refreshTray(); // the key covers running/psiphon/language changes
         emit uiStateChanged();
     }
 }

@@ -162,7 +162,8 @@ private:
     void setLanguage(AppLanguage lang);
     void shutdownCleanly();
     void showQmlWindow();
-    QIcon makeTrayIcon() const;
+    QIcon makeTrayIcon(bool connected, bool psiphon) const;
+    void refreshTray();
     QString displayNameForEntry(const QString &payload) const;
     static QString displayNameForLink(const QString &link);
 
@@ -186,6 +187,8 @@ private:
     QStringList m_regionPingColors;
     QAction *m_showAction = nullptr;
     QAction *m_quitAction = nullptr;
+    QAction *m_connectAction = nullptr;
+    QAction *m_psiphonAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
     bool m_usePsiphon = true;

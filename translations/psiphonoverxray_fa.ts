@@ -1733,4 +1733,43 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>در حال قطع اتصال...</translation>
     </message>
   </context>
+  <context>
+    <name>AppController</name>
+    <message>
+      <source>Connect</source>
+      <translation>اتصال</translation>
+    </message>
+    <message>
+      <source>Disconnect</source>
+      <translation>قطع اتصال</translation>
+    </message>
+    <message>
+      <source>Use Psiphon tunnel</source>
+      <translation>استفاده از تونل سایفون</translation>
+    </message>
+    <message>
+      <source>Show window</source>
+      <translation>نمایش برنامه</translation>
+    </message>
+    <message>
+      <source>Quit completely</source>
+      <translation>خروج کامل</translation>
+    </message>
+    <message>
+      <source>Connected</source>
+      <translation>متصل</translation>
+    </message>
+    <message>
+      <source>Disconnected</source>
+      <translation>قطع‌شده</translation>
+    </message>
+    <message>
+      <source>Connected via Psiphon</source>
+      <translation>متصل از طریق سایفون</translation>
+    </message>
+    <message>
+      <source>Connected via Psiphon (%1)</source>
+      <translation>متصل از طریق سایفون (%1)</translation>
+    </message>
+  </context>
 </TS>
