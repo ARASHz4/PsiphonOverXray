@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import "components"
@@ -48,7 +49,27 @@ Window {
         }
     }
 
+    // Native menu bar (macOS application menu): Settings opens the same
+    // dialog as the header gear button; Quit goes through the controller
+    // so engines/proxy are cleaned up like the tray quit.
+    MenuBar {
+        Menu {
+            title: qsTr("PsiphonOverXray")
+            Action {
+                text: qsTr("Settings")
+                shortcut: StandardKey.Preferences
+                onTriggered: mainPage.openSettingsRequested()
+            }
+            Action {
+                text: qsTr("Quit completely")
+                shortcut: StandardKey.Quit
+                onTriggered: appController.quitCompletely()
+            }
+        }
+    }
+
     MainPage {
+        id: mainPage
         theme: window
         onOpenPsiphonRequested: psiphonPage.visible = true
         onOpenLogRequested: logPage.visible = true

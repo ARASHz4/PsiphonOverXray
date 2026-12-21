@@ -9,6 +9,8 @@ Item {
     required property var theme
     signal openPsiphonRequested()
     signal openLogRequested()
+    signal openSettingsRequested()
+    onOpenSettingsRequested: settingsDialog.open()
 
     Flickable {
         id: mainFlick
@@ -67,7 +69,7 @@ Item {
             Item { Layout.fillWidth: true }
             PButton { theme: mainFlick.theme
                 text: qsTr("⚙ Settings")
-                onClicked: settingsDialog.open()
+                onClicked: mainPage.openSettingsRequested()
             }
         }
 
