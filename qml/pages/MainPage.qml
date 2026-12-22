@@ -486,14 +486,6 @@ Item {
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
                         spacing: 10
-                        Rectangle {
-                            Layout.preferredWidth: 10
-                            Layout.preferredHeight: 10
-                            radius: 5
-                            Layout.alignment: Qt.AlignVCenter
-                            color: appController.psiphonRunning ? "#16a34a"
-                                 : (appController.usePsiphon ? "#d97706" : "#9ca3af")
-                        }
                         ColumnLayout {
                             spacing: 0
                             Layout.fillWidth: true

@@ -217,6 +217,8 @@ AppController::AppController(QObject *parent)
     const int wantRow = codeIdx >= 0 ? codeIdx : saved.regionIndex;
     if (wantRow >= 0 && wantRow < RegionCatalog::count())
         m_regionRow = wantRow;
+    else
+        m_regionRow = 0; // no country selected yet: default to the first one
     m_suppressConfigRestart = false;
 
     // Re-adopt a TUN pre-core left running by a previous session (crash/kill),

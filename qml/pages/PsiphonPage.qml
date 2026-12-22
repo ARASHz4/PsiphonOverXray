@@ -26,7 +26,7 @@ Item {
             Layout.fillWidth: true
             spacing: 12
             PButton { theme: psiphonPage.theme
-                text: (appController.language === "fa" ? "› " : "‹ ") + qsTr("Back")
+                text: "‹ " + qsTr("Back")
                 onClicked: psiphonPage.backRequested()
             }
             Text {

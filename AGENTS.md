@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.66** (branch `main`).
+exit region. Current version: **0.3.67** (branch `main`).
 
 ## Runtime flow
 
@@ -182,11 +182,9 @@ Everything is stored with `QSettings` (organization/name set in `main.cpp`):
 | `configLinks` | last fetched flat link list (legacy flat view) |
 | `selectedConfigIndex` | selected config index in the flat list |
 | `regionCode` | selected Psiphon region code (authoritative; not just an index) |
-| `usePsiphon` | whether the Psiphon switch is on |
+| `usePsiphon` / `tunMode` / `systemProxyMode` | session-only switches (Psiphon/TUN/system proxy): **not persisted** — always off after a fresh launch, kept only in memory during a run. The selected Psiphon country (`regionCode`, defaulting to the first country) IS persisted |
 | `language` | UI language (`fa` / `en`) |
 | `themeMode` | UI theme (`system` / `light` / `dark`, default system) |
-| `tunMode` | TUN mode on/off |
-| `systemProxyMode` | system-proxy switch on/off (independent of TUN; both may be on, applied on Connect when on) |
 | `tunEngine` | TUN engine (`singbox` / `tun2proxy`) |
 | `windowX/Y/Width/Height/Maximized` | main window geometry + maximized flag (QWindow has no saveGeometry; restored at startup, saved debounced on change and at quit; maximized keeps the last normal geometry) |
 

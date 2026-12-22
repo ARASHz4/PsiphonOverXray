@@ -22,9 +22,15 @@ AppSettingsData AppSettings::load() const
     d.regionIndex = settings.value(QString::fromLatin1(kKeyRegionIdx), 0).toInt();
     d.regionCode = settings.value(QString::fromLatin1(kKeyRegionCode)).toString();
     d.modeIndex = settings.value(QString::fromLatin1(kKeyModeIdx), 0).toInt();
-    d.usePsiphon = settings.value(QStringLiteral("usePsiphon"), true).toBool();
-    d.tunMode = settings.value(QStringLiteral("tunMode"), false).toBool();
-    d.systemProxyMode = settings.value(QStringLiteral("systemProxyMode"), true).toBool();
+    // Session-only switches (Psiphon/TUN/system proxy): always off on a
+    // fresh launch; drop any values persisted by older builds. Only the
+    // selected Psiphon country (regionCode above) is restored.
+    d.usePsiphon = false;
+    d.tunMode = false;
+    d.systemProxyMode = false;
+    settings.remove(QStringLiteral("usePsiphon"));
+    settings.remove(QStringLiteral("tunMode"));
+    settings.remove(QStringLiteral("systemProxyMode"));
     d.tunEngine = settings.value(QStringLiteral("tunEngine"), QStringLiteral("singbox")).toString();
     d.themeMode = settings.value(QStringLiteral("themeMode"), QStringLiteral("system")).toString();
     d.language = settings.value(QString::fromLatin1(kKeyLanguage), QStringLiteral("fa")).toString();
@@ -40,9 +46,7 @@ void AppSettings::save(const AppSettingsData &data) const
     settings.setValue(QString::fromLatin1(kKeyRegionIdx), data.regionIndex);
     settings.setValue(QString::fromLatin1(kKeyRegionCode), data.regionCode);
     settings.setValue(QString::fromLatin1(kKeyModeIdx), data.modeIndex);
-    settings.setValue(QStringLiteral("usePsiphon"), data.usePsiphon);
-    settings.setValue(QStringLiteral("tunMode"), data.tunMode);
-    settings.setValue(QStringLiteral("systemProxyMode"), data.systemProxyMode);
+    // usePsiphon/tunMode/systemProxyMode are session-only: not persisted.
     settings.setValue(QStringLiteral("tunEngine"), data.tunEngine);
     settings.setValue(QStringLiteral("themeMode"), data.themeMode);
     settings.setValue(QString::fromLatin1(kKeyLanguage), data.language);
@@ -85,26 +89,10 @@ void AppSettings::setLanguage(const QString &language) const
     settings.sync();
 }
 
-void AppSettings::setUsePsiphon(bool on) const
-{
-    QSettings settings;
-    settings.setValue(QStringLiteral("usePsiphon"), on);
-    settings.sync();
-}
-
-void AppSettings::setTunMode(bool on) const
-{
-    QSettings settings;
-    settings.setValue(QStringLiteral("tunMode"), on);
-    settings.sync();
-}
-
-void AppSettings::setSystemProxyMode(bool on) const
-{
-    QSettings settings;
-    settings.setValue(QStringLiteral("systemProxyMode"), on);
-    settings.sync();
-}
+// Session-only switches: kept in memory for the current run, never stored.
+void AppSettings::setUsePsiphon(bool on) const { Q_UNUSED(on) }
+void AppSettings::setTunMode(bool on) const { Q_UNUSED(on) }
+void AppSettings::setSystemProxyMode(bool on) const { Q_UNUSED(on) }
 
 void AppSettings::setTunEngine(const QString &engine) const
 {
