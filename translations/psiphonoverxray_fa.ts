@@ -1899,5 +1899,9 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Singapore</source>
       <translation>سنگاپور</translation>
     </message>
-  </context>
+      <message>
+      <source>Watchdog: restarting dropped connection parts...</source>
+      <translation>نگهبان اتصال: راه‌اندازی مجدد بخش‌های قطع‌شده...</translation>
+    </message>
+</context>
 </TS>

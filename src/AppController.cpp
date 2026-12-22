@@ -118,6 +118,7 @@ void installDockReopenSwizzle(AppController *target)
 } // namespace
 
 bool AppController::tunMode() const { return m_tun->mode(); }
+bool AppController::tunRunning() const { return m_proc && m_proc->tunRunning(); }
 QString AppController::tunEngine() const { return m_tun->engine(); }
 
 bool AppController::isXrayRunning() const
@@ -307,6 +308,7 @@ void AppController::saveWindowState()
 void AppController::shutdownCleanly()
 {
     saveWindowState();
+    m_wantConnected = false;
     m_quitting = true;
     m_proc->stopAll();
     m_tun->cleanupAfterStop();
@@ -649,6 +651,7 @@ void AppController::onRegionPingFinished(QNetworkReply *reply)
 void AppController::onPsiphonSwitchChanged(bool on)
 {
     m_usePsiphon = on;
+    m_wantPsiphon = on;
     m_settings.setUsePsiphon(on);
     if (on) {
         appendLog(trText("Psiphon on — pick a region."));
@@ -673,6 +676,28 @@ void AppController::updateStatus()
         beginSession();
     else if (!runningNow && m_sessionActive)
         endSession();
+    if (m_proc->psiphonRunning())
+        m_wantPsiphon = m_usePsiphon;
+    // Watchdog: if the user asked for a live session but a part (engine,
+    // Psiphon tunnel, TUN pre-core) died minutes later, restart it instead
+    // of leaving traffic blackholed or leaking outside the tunnel while
+    // the UI still claims "connected". Requires the gap to persist across
+    // two polls so intentional restarts (region/config switch) don't race.
+    if (m_wantConnected && !m_tunTransition && !m_watchdogCooling) {
+        const bool eng = m_proc->xrayRunning();
+        const bool psi = m_proc->psiphonRunning();
+        const bool tun = m_proc->tunRunning();
+        const bool missing = !eng || (m_wantPsiphon && !psi) || (m_tun->mode() && eng && !tun);
+        m_watchdogMisses = missing ? m_watchdogMisses + 1 : 0;
+        if (m_watchdogMisses >= 2) {
+            m_watchdogMisses = 0;
+            m_watchdogCooling = true;
+            QTimer::singleShot(5000, this, [this]() { m_watchdogCooling = false; });
+            restartDroppedParts();
+        }
+    } else {
+        m_watchdogMisses = 0;
+    }
     const bool xrayRunning = m_proc->xrayRunning();
     const bool psiphonRunning = m_proc->psiphonRunning();
     if (!psiphonRunning)
@@ -683,7 +708,8 @@ void AppController::updateStatus()
                             QString::number(m_activePsiphonRegion), QString::number(currentRegionRow()),
                             QString::number(selectedFlatIndex()), m_engineName,
                             languageToString(m_lang), QString::number(m_usePsiphon ? 1 : 0),
-                            QString::number(m_tun->mode() ? 1 : 0), m_tun->engine()}
+                            QString::number(m_tun->mode() ? 1 : 0),
+                            QString::number(m_proc->tunRunning() ? 1 : 0), m_tun->engine()}
                             .join(QLatin1Char('|'));
     if (key != m_lastUiStateKey) {
         m_lastUiStateKey = key;
@@ -714,6 +740,25 @@ void AppController::endSession()
     m_sessionActive = false;
     m_trafficTimer->stop();
     emit trafficChanged();
+}
+
+void AppController::restartDroppedParts()
+{
+    appendLog(trText("Watchdog: restarting dropped connection parts..."));
+    if (!m_proc->xrayRunning()) {
+        QString binName;
+        QStringList args;
+        if (writeCoreConfig(binName, args)) {
+            const QString bin = m_proc->findBinary(binName);
+            if (!bin.isEmpty())
+                m_proc->startEngine(bin, args);
+        }
+    }
+    if (m_proc->xrayRunning() && m_wantPsiphon && !m_proc->psiphonRunning())
+        startPsiphonForRegion(currentRegionRow());
+    if (m_tun->mode() && m_proc->xrayRunning() && !m_proc->tunRunning())
+        m_tun->startPreCore(m_usePsiphon && m_proc->psiphonRunning());
+    updateStatus();
 }
 
 void AppController::sampleTraffic()
@@ -1344,6 +1389,7 @@ void AppController::toggleConnection()
         return; // elevated TUN start/stop in progress (waits pump events)
     m_tunTransition = true;
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
+        m_wantConnected = false;
         appendLog(trText("Disconnecting..."));
         // Disconnecting also turns the TUN switch off (persisted), so the
         // next Connect starts in system-proxy mode instead of silently
@@ -1369,6 +1415,7 @@ void AppController::toggleConnection()
     } else if (m_proc->xrayRunning()) {
         applyProxy(true);
     }
+    m_wantConnected = isRunning();
     updateStatus();
     m_tunTransition = false;
 }

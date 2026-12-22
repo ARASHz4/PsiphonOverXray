@@ -597,12 +597,12 @@ Item {
             StatusPill { theme: mainFlick.theme
                 Layout.fillWidth: true
                 text: appController.tunMode
-                      ? (appController.running ? qsTr("TUN: on") : qsTr("TUN: off"))
+                      ? (appController.tunRunning ? qsTr("TUN: on") : qsTr("TUN: off"))
                       : (appController.proxyApplied
                       ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
                       : qsTr("System proxy: off"))
                 dotColor: appController.tunMode
-                      ? (appController.running ? "#16a34a" : "#9ca3af")
+                      ? (appController.tunRunning ? "#16a34a" : "#9ca3af")
                       : (appController.proxyApplied ? "#16a34a" : "#9ca3af")
             }
             StatusPill { theme: mainFlick.theme

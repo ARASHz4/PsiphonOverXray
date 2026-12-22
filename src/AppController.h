@@ -51,6 +51,7 @@ public:
     Q_PROPERTY(int appliedProxyPort READ appliedProxyPort NOTIFY uiStateChanged)
     Q_PROPERTY(bool usePsiphon READ usePsiphon WRITE setUsePsiphon NOTIFY uiStateChanged)
     Q_PROPERTY(bool tunMode READ tunMode WRITE setTunMode NOTIFY uiStateChanged)
+    Q_PROPERTY(bool tunRunning READ tunRunning NOTIFY uiStateChanged)
     Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY uiStateChanged)
     Q_PROPERTY(QString tunEngine READ tunEngine WRITE setTunEngine NOTIFY uiStateChanged)
     Q_PROPERTY(int activeRegionIndex READ activePsiphonRegion NOTIFY uiStateChanged)
@@ -76,6 +77,7 @@ public:
     bool usePsiphon() const { return m_usePsiphon; }
     Q_INVOKABLE void setUsePsiphon(bool on);
     bool tunMode() const;
+    bool tunRunning() const;
     Q_INVOKABLE void setTunMode(bool on);
     QString themeMode() const { return m_themeMode; }
     Q_INVOKABLE void setThemeMode(const QString &mode);
@@ -172,6 +174,7 @@ private:
     void applyProxy(bool enable);
     void beginSession();
     void endSession();
+    void restartDroppedParts();
     void sampleTraffic();
     void startNettopSample();
     void parseTrafficSample();
@@ -239,6 +242,10 @@ private:
     QSet<qint64> m_samplePids;
     QHash<qint64, QPair<quint64, quint64>> m_lastProcBytes;
     bool m_sampleFromXray = false; // last sample came from the Xray StatsService API
+    bool m_wantConnected = false;  // user asked for a live session (watchdog restarts dropped parts)
+    bool m_wantPsiphon = false;
+    bool m_watchdogCooling = false;
+    int m_watchdogMisses = 0;
     quint64 m_lastXrayDown = 0;
     quint64 m_lastXrayUp = 0;
 
