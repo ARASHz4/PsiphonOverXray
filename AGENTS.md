@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.70** (branch `main`).
+exit region. Current version: **0.3.71** (branch `main`).
 
 ## Runtime flow
 
@@ -43,6 +43,9 @@ qml/
     Card.qml               themed card surface
     StatusPill.qml         status pill
     ThemedDialog.qml       theme-colored modal dialog shell (default-property content)
+    SubscriptionDialog.qml "Add subscription" dialog (ThemedDialog-based)
+    SingleConfigDialog.qml "Single config" dialog (ThemedDialog-based)
+    SettingsDialog.qml     appearance / TUN engine / language dialog
 translations/
   psiphonoverxray_fa.ts    Persian translation (standard Qt Linguist)
 src/
@@ -63,6 +66,8 @@ src/
   SingBoxConfigBuilder.*   sing-box client config generation
   PsiphonConfigBuilder.*   Psiphon config from the official template
   PingManager.*            real-delay config ping (temp engine, probe, sequencing)
+  TrafficMonitor.*         live session byte counters (Xray StatsService API,
+                           nettop fallback; pure parsers unit-tested)
   ProcessManager.*         Xray / sing-box / Psiphon process lifecycle
   SystemProxy.*            macOS (networksetup) / Windows (registry) / Linux (gsettings)
   Language.h               language enum + i18n helpers
@@ -112,6 +117,11 @@ QT=<qt-prefix>
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT"
 cmake --build build -j 6
 ```
+
+Unit tests (`tests/test_core.cpp`, Qt Test, `CTest` target `core`): pure
+parsing/conversion logic only (region catalog, link conversion, session-only
+settings, traffic-sample parsers) — no network or child processes. Run with
+`ctest --test-dir build` after configuring.
 
 Helper binaries from `resources/` are copied into
 `PsiphonOverXray.app/Contents/Resources/` automatically. For a standalone
@@ -307,12 +317,14 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   on an admin account with system-wide-preferences sharing enabled this
   needs no password prompt. Only on authorization failure does it fall back
   to the elevated `osascript` shell.
-- **TUN mode** (persisted `tunMode`, QML switch under Connect) replaces the
-  system proxy. The switch is locked (dimmed/disabled) until the engine is
-  running; a stored on-state is preserved and applied by the next Connect.
-  Disconnecting, however, also turns the switch off (persisted), so the
-  next Connect always starts in system-proxy mode unless TUN is enabled
-  again after connecting.
+- **TUN mode** (`tunMode` is session-only like the other switches: never
+  persisted, always off on a fresh launch — see the Persistence table)
+  replaces the system proxy. The switch is locked (dimmed/disabled) until
+  the engine is running; enabling it mid-session rewrites the engine
+  config (bind injection) and restarts engine/Psiphon before the pre-core
+  starts (see below). Disconnecting also turns the switch off (in memory
+  only), so the next Connect always starts in system-proxy mode unless
+  TUN is enabled again after connecting.
   All traffic enters a `utun100` interface owned by a second,
   elevated sing-box "pre-core" (`tun-pre-config.json`), which forwards to a
   selector outbound — `engine` (main engine SOCKS 18080) or `psiphon`

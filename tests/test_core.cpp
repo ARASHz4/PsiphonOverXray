@@ -1,0 +1,171 @@
+#include <QtTest>
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSettings>
+#include <QTemporaryDir>
+
+#include "AppSettings.h"
+#include "LinkConverter.h"
+#include "RegionCatalog.h"
+#include "TrafficMonitor.h"
+
+class TestCore : public QObject {
+    Q_OBJECT
+
+private slots:
+    void regionCatalog()
+    {
+        QCOMPARE(RegionCatalog::count(), 25);
+        QCOMPARE(RegionCatalog::codeAt(0), QStringLiteral("US"));
+        QCOMPARE(RegionCatalog::codeAt(24), QStringLiteral("SG"));
+        QCOMPARE(RegionCatalog::indexOfCode(QStringLiteral("DE")), 1);
+        QCOMPARE(RegionCatalog::indexOfCode(QStringLiteral("XX")), -1);
+        QVERIFY(RegionCatalog::codeAt(-1).isEmpty());
+        QVERIFY(RegionCatalog::codeAt(25).isEmpty());
+        QCOMPARE(RegionCatalog::kPsiphonSocksPort, 1081);
+        QCOMPARE(RegionCatalog::kXraySocksPort, 18080);
+    }
+
+    void percentDecode()
+    {
+        QCOMPARE(LinkConverter::percentDecode(QStringLiteral("a%20b%2Fc")), QStringLiteral("a b/c"));
+        QCOMPARE(LinkConverter::percentDecode(QStringLiteral("plain")), QStringLiteral("plain"));
+    }
+
+    void vlessLink()
+    {
+        CoreEngine engine = CoreEngine::SingBox;
+        QJsonObject out;
+        QString error;
+        const bool ok = LinkConverter::buildOutbound(
+            QStringLiteral("vless://11111111-2222-3333-4444-555555555555@example.com:443"
+                           "?security=tls&sni=cdn.example.com&type=tcp#node"),
+            engine, out, error);
+        QVERIFY2(ok, qPrintable(error));
+        QCOMPARE(engine, CoreEngine::Xray);
+        QCOMPARE(out.value(QStringLiteral("protocol")).toString(), QStringLiteral("vless"));
+        const QJsonObject settings = out.value(QStringLiteral("settings")).toObject();
+        const QJsonObject vnext = settings.value(QStringLiteral("vnext")).toArray().at(0).toObject();
+        QCOMPARE(vnext.value(QStringLiteral("address")).toString(), QStringLiteral("example.com"));
+        QCOMPARE(vnext.value(QStringLiteral("port")).toInt(), 443);
+        // SNI workaround: hostname goes out as serverName, cert verified against SNI.
+        const QJsonObject tls = out.value(QStringLiteral("streamSettings"))
+                                    .toObject()
+                                    .value(QStringLiteral("tlsSettings"))
+                                    .toObject();
+        QCOMPARE(tls.value(QStringLiteral("serverName")).toString(), QStringLiteral("example.com"));
+        QCOMPARE(tls.value(QStringLiteral("verifyPeerCertByName")).toString(),
+                 QStringLiteral("cdn.example.com"));
+    }
+
+    void hy2LinkUsesSingBox()
+    {
+        CoreEngine engine = CoreEngine::Xray;
+        QJsonObject out;
+        QString error;
+        const bool ok = LinkConverter::buildOutbound(
+            QStringLiteral("hysteria2://secret@hy.example.com:8443?sni=hy.example.com#hy"),
+            engine, out, error);
+        QVERIFY2(ok, qPrintable(error));
+        QCOMPARE(engine, CoreEngine::SingBox);
+        QCOMPARE(out.value(QStringLiteral("type")).toString(), QStringLiteral("hysteria2"));
+        QCOMPARE(out.value(QStringLiteral("server")).toString(), QStringLiteral("hy.example.com"));
+        QCOMPARE(out.value(QStringLiteral("server_port")).toInt(), 8443);
+        QCOMPARE(out.value(QStringLiteral("password")).toString(), QStringLiteral("secret"));
+    }
+
+    void unknownSchemeFails()
+    {
+        CoreEngine engine = CoreEngine::Xray;
+        QJsonObject out;
+        QString error;
+        QVERIFY(!LinkConverter::buildOutbound(QStringLiteral("nosuch://host:1"), engine, out, error));
+        QVERIFY(!error.isEmpty());
+    }
+
+    void jsonOutboundPicksFirstNonDirect()
+    {
+        const QString text = QStringLiteral(
+            R"({"outbounds":[{"protocol":"freedom","tag":"direct"},)"
+            R"({"protocol":"vless","tag":"proxy","settings":{"vnext":[]}}]})");
+        CoreEngine engine = CoreEngine::SingBox;
+        QJsonObject out;
+        QString error;
+        QVERIFY2(LinkConverter::outboundFromJsonText(text, engine, out, error), qPrintable(error));
+        QCOMPARE(out.value(QStringLiteral("protocol")).toString(), QStringLiteral("vless"));
+    }
+
+    void sessionSwitchesNeverPersisted()
+    {
+        // Even values persisted by older builds must load as off (and be dropped).
+        QSettings settings;
+        settings.setValue(QStringLiteral("usePsiphon"), true);
+        settings.setValue(QStringLiteral("tunMode"), true);
+        settings.setValue(QStringLiteral("systemProxyMode"), true);
+        settings.setValue(QStringLiteral("regionCode"), QStringLiteral("DE"));
+        settings.sync();
+
+        AppSettings appSettings;
+        const AppSettingsData d = appSettings.load();
+        QVERIFY(!d.usePsiphon);
+        QVERIFY(!d.tunMode);
+        QVERIFY(!d.systemProxyMode);
+        QCOMPARE(d.regionCode, QStringLiteral("DE")); // selected country still persists
+        QVERIFY(!settings.contains(QStringLiteral("usePsiphon")));
+        QVERIFY(!settings.contains(QStringLiteral("tunMode")));
+        QVERIFY(!settings.contains(QStringLiteral("systemProxyMode")));
+    }
+
+    void xrayStatsParsing()
+    {
+        quint64 lastDown = 100, lastUp = 50, deltaIn = 0, deltaOut = 0;
+        const QByteArray json = R"({"stat":[
+            {"name":"inbound>>>socks>>>traffic>>>downlink","value":350},
+            {"name":"inbound>>>socks>>>traffic>>>uplink","value":90}]})";
+        QVERIFY(TrafficMonitor::parseXrayStats(json, lastDown, lastUp, deltaIn, deltaOut));
+        QCOMPARE(deltaIn, quint64(250));
+        QCOMPARE(deltaOut, quint64(40));
+        QCOMPARE(lastDown, quint64(350));
+
+        // Counter reset (engine restart): counts from zero again, never negative.
+        QVERIFY(TrafficMonitor::parseXrayStats(json, lastDown, lastUp, deltaIn, deltaOut));
+        QCOMPARE(deltaIn, quint64(0));
+        QCOMPARE(deltaOut, quint64(0));
+
+        QVERIFY(!TrafficMonitor::parseXrayStats(QByteArrayLiteral("{}"), lastDown, lastUp, deltaIn, deltaOut));
+    }
+
+    void nettopParsing()
+    {
+        QHash<qint64, QPair<quint64, quint64>> last{{123, {1000, 500}}};
+        const QSet<qint64> pids{123};
+        quint64 deltaIn = 0, deltaOut = 0;
+        const QString text = QStringLiteral(
+            "time  name.pid  bytes_in  bytes_out  x\n"
+            "12:00:01.000  xray.123  1600  700  0  0\n"
+            "12:00:01.000  other.999  9999  9999  0  0\n" // unwatched pid: ignored
+            "garbage line\n");
+        TrafficMonitor::parseNettopSample(text, pids, last, deltaIn, deltaOut);
+        QCOMPARE(deltaIn, quint64(600));
+        QCOMPARE(deltaOut, quint64(200));
+        QCOMPARE(last.value(123).first, quint64(1600));
+
+        // Counter reset (process restart): delta is the new counter itself.
+        TrafficMonitor::parseNettopSample(QStringLiteral("12:00:02.000  xray.123  10  20  0  0\n"), pids, last,
+                                          deltaIn, deltaOut);
+        QCOMPARE(deltaIn, quint64(10));
+        QCOMPARE(deltaOut, quint64(20));
+    }
+};
+
+int main(int argc, char *argv[])
+{
+    QCoreApplication::setOrganizationName(QStringLiteral("PsiphonOverXrayTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PsiphonOverXrayTest"));
+    QSettings().clear();
+    TestCore test;
+    return QTest::qExec(&test, argc, argv);
+}
+#include "test_core.moc"

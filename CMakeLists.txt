@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.70 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.71 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,7 +7,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools Quick)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools Quick Test)
 
 set(SOURCES
     src/AppController.cpp
@@ -39,6 +39,8 @@ set(SOURCES
     src/SystemProxy.h
     src/TunManager.cpp
     src/TunManager.h
+    src/TrafficMonitor.cpp
+    src/TrafficMonitor.h
 )
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/PsiphonOverXray.icns)
@@ -68,6 +70,22 @@ set_target_properties(PsiphonOverXray PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_ICON_FILE "PsiphonOverXray.icns"
 )
+
+# Unit tests (Qt Test): pure parsing/conversion logic, no network/processes.
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(PsiphonOverXrayTests
+        tests/test_core.cpp
+        src/RegionCatalog.cpp
+        src/LinkConverter.cpp
+        src/AppSettings.cpp
+        src/TrafficMonitor.cpp
+        src/ProcessManager.cpp
+    )
+    target_include_directories(PsiphonOverXrayTests PRIVATE src)
+    target_link_libraries(PsiphonOverXrayTests PRIVATE Qt6::Test Qt6::Network Qt6::Widgets)
+    add_test(NAME core COMMAND PsiphonOverXrayTests)
+endif()
 
 # Copy helper binaries (xray / psiphon-tunnel-core) into the app bundle if present
 foreach(bin xray sing-box psiphon-tunnel-core)

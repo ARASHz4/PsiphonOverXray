@@ -13,6 +13,7 @@
 #include "Language.h"
 #include "LinkConverter.h"
 #include "RegionCatalog.h"
+#include "TrafficMonitor.h"
 #include "Version.h"
 
 class QAction;
@@ -106,10 +107,10 @@ public:
     QVariantList configRows() const;
     QVariantList regionRows() const;
     bool isQuitting() const { return m_quitting; }
-    qint64 downloadTotalBytes() const { return static_cast<qint64>(m_downTotal); }
-    qint64 uploadTotalBytes() const { return static_cast<qint64>(m_upTotal); }
-    double downloadRate() const { return m_downRate; }
-    double uploadRate() const { return m_upRate; }
+    qint64 downloadTotalBytes() const { return m_traffic ? static_cast<qint64>(m_traffic->downloadTotal()) : 0; }
+    qint64 uploadTotalBytes() const { return m_traffic ? static_cast<qint64>(m_traffic->uploadTotal()) : 0; }
+    double downloadRate() const { return m_traffic ? m_traffic->downloadRate() : 0.0; }
+    double uploadRate() const { return m_traffic ? m_traffic->uploadRate() : 0.0; }
     void setQmlWindow(QQuickWindow *window) { m_qmlWindow = window; }
     bool restoreWindowState(QQuickWindow *window); // returns saved maximized flag
     void setQmlEngine(QQmlEngine *engine) { m_qmlEngine = engine; }
@@ -185,9 +186,6 @@ private:
     void beginSession();
     void endSession();
     void restartDroppedParts();
-    void sampleTraffic();
-    void startNettopSample();
-    void parseTrafficSample();
     void applyLanguage();
     void setLanguage(AppLanguage lang);
     void shutdownCleanly();
@@ -239,28 +237,13 @@ private:
     PingManager *m_pinger = nullptr;
     LibraryManager *m_library = nullptr;
 
-    // Live session traffic stats (hero card): nettop per-process counters
-    // for the engine + psiphon pids, delta-accumulated per session.
-    QProcess *m_trafficProc = nullptr;
-    QTimer *m_trafficTimer = nullptr;
-    bool m_sessionActive = false;
-    qint64 m_sessionStartMs = 0;
-    qint64 m_lastSampleMs = 0;
-    quint64 m_downTotal = 0;
-    quint64 m_upTotal = 0;
-    double m_downRate = 0.0;
-    double m_upRate = 0.0;
-    QSet<qint64> m_samplePids;
-    QHash<qint64, QPair<quint64, quint64>> m_lastProcBytes;
-    bool m_sampleFromXray = false; // last sample came from the Xray StatsService API
-    bool m_samplePrimed = false;   // first sample of a session only sets baselines
+    // Live session traffic stats (hero card) live in TrafficMonitor.
+    TrafficMonitor *m_traffic = nullptr;
     bool m_wantConnected = false;  // user asked for a live session (watchdog restarts dropped parts)
     bool m_psiphonConnecting = false; // psiphon process up, tunnel notice not yet received
     bool m_wantPsiphon = false;
     bool m_watchdogCooling = false;
     int m_watchdogMisses = 0;
-    quint64 m_lastXrayDown = 0;
-    quint64 m_lastXrayUp = 0;
 
     int m_activePsiphonRegion = -1;
     bool m_suppressRegionRestart = false;
