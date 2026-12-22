@@ -720,10 +720,13 @@ void AppController::sampleTraffic()
 {
     if (!m_sessionActive || !m_trafficProc || m_trafficProc->state() == QProcess::Running)
         return;
-    // Xray engine: native StatsService counters (exact inbound traffic).
-    // sing-box engine has no equivalent wired up, so fall back to nettop
-    // per-process counters for the engine/psiphon pids below.
-    if (m_engineName == QStringLiteral("xray")) {
+    // Prefer the Xray StatsService counters (exact inbound traffic). The
+    // engine binary is authoritative (m_engineName can be empty when the
+    // TUN pre-core was adopted from a previous session); when that query
+    // yields no counters we fall back to nettop in parseTrafficSample().
+    const bool useXray = m_proc->engineIsXray() || m_engineName == QStringLiteral("xray")
+                         || m_engineName.isEmpty();
+    if (useXray) {
         const QString bin = m_proc->findBinary(QStringLiteral("xray"));
         if (!bin.isEmpty()) {
             m_sampleFromXray = true;
@@ -733,6 +736,11 @@ void AppController::sampleTraffic()
             return;
         }
     }
+    startNettopSample();
+}
+
+void AppController::startNettopSample()
+{
     m_sampleFromXray = false;
     m_samplePids.clear();
     for (qint64 pid : {m_proc->xrayPid(), m_proc->psiphonPid()}) {
@@ -761,6 +769,7 @@ void AppController::parseTrafficSample()
     quint64 deltaOut = 0;
     if (m_sampleFromXray) {
         const QJsonDocument doc = QJsonDocument::fromJson(m_trafficProc->readAllStandardOutput());
+        bool found = false;
         for (const QJsonValue &v : doc.object().value(QStringLiteral("stat")).toArray()) {
             const QJsonObject o = v.toObject();
             const QString name = o.value(QStringLiteral("name")).toString();
@@ -768,10 +777,18 @@ void AppController::parseTrafficSample()
             if (name == QStringLiteral("inbound>>>socks>>>traffic>>>downlink")) {
                 deltaIn = cur >= m_lastXrayDown ? cur - m_lastXrayDown : cur;
                 m_lastXrayDown = cur;
+                found = true;
             } else if (name == QStringLiteral("inbound>>>socks>>>traffic>>>uplink")) {
                 deltaOut = cur >= m_lastXrayUp ? cur - m_lastXrayUp : cur;
                 m_lastXrayUp = cur;
+                found = true;
             }
+        }
+        if (!found) {
+            // No StatsService on that port (sing-box engine or not yet up):
+            // fall back to nettop for this tick instead of staying at zero.
+            startNettopSample();
+            return;
         }
         m_downTotal += deltaIn;
         m_upTotal += deltaOut;

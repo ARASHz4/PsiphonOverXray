@@ -43,6 +43,7 @@ public:
     bool tunRunning() const;
     qint64 tunPid() const { return m_tunChildPid > 0 ? m_tunChildPid : m_tunPid; }
     qint64 xrayPid() const;    // main engine pid (xray or sing-box), -1 when stopped
+    bool engineIsXray() const; // main engine process was launched from the xray binary
     qint64 psiphonPid() const; // psiphon-tunnel-core pid, -1 when stopped
     void adoptTunPid(qint64 pid);
 

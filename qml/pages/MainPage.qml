@@ -114,11 +114,11 @@ Item {
                     onTriggered: heroColumn.elapsedSec++
                 }
                 function fmtBytes(b) {
-                    if (b < 1024)
-                        return Math.round(b) + " B"
+                    if (!b || b < 1024)
+                        return Math.round(b || 0) + " B"
                     var units = ["KB", "MB", "GB", "TB"]
                     var v = b / 1024
-                    var i = -1
+                    var i = 0
                     while (v >= 1024 && i < units.length - 1) {
                         v /= 1024
                         i++

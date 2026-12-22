@@ -173,6 +173,7 @@ private:
     void beginSession();
     void endSession();
     void sampleTraffic();
+    void startNettopSample();
     void parseTrafficSample();
     void applyLanguage();
     void setLanguage(AppLanguage lang);

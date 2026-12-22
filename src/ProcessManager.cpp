@@ -223,6 +223,11 @@ qint64 ProcessManager::psiphonPid() const
     return m_psiphon->state() == QProcess::Running ? m_psiphon->processId() : -1;
 }
 
+bool ProcessManager::engineIsXray() const
+{
+    return QFileInfo(m_xray->program()).fileName() == QStringLiteral("xray");
+}
+
 bool ProcessManager::xrayRunning() const
 {
     // The TUN pre-core counts as part of the engine: tunnel traffic flows
