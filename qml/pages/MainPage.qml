@@ -707,40 +707,6 @@ Item {
             }
         }
 
-        // Status pills
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            StatusPill { theme: mainFlick.theme
-                Layout.fillWidth: true
-                text: appController.xrayRunning
-                      ? qsTr("Engine: on (%1)").arg(appController.engineName)
-                      : qsTr("Engine: off")
-                dotColor: appController.xrayRunning ? "#16a34a" : "#9ca3af"
-            }
-            StatusPill { theme: mainFlick.theme
-                Layout.fillWidth: true
-                text: appController.tunMode
-                      ? (appController.tunRunning ? qsTr("TUN: on") : qsTr("TUN: off"))
-                      : (appController.proxyApplied
-                      ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
-                      : qsTr("System proxy: off"))
-                dotColor: appController.tunMode
-                      ? (appController.tunRunning ? "#16a34a" : "#9ca3af")
-                      : (appController.proxyApplied ? "#16a34a" : "#9ca3af")
-            }
-            StatusPill { theme: mainFlick.theme
-                Layout.fillWidth: true
-                text: !appController.usePsiphon
-                      ? qsTr("Psiphon: off")
-                      : (appController.psiphonRunning
-                         ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                         : qsTr("Psiphon: ready — pick a country"))
-                dotColor: !appController.usePsiphon ? "#9ca3af"
-                          : (appController.psiphonRunning ? "#16a34a" : "#d97706")
-            }
-        }
-
     }
     }
 

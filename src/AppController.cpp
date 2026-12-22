@@ -1139,6 +1139,14 @@ void AppController::onConnectedRegion(const QString &code)
         m_psiphonConnecting = false;
         updateStatus();
     }
+    // Self-heal the displayed active country from the tunnel's own notice
+    // (restarts via other paths may have left it unset after the brief
+    // psiphon-stop window reset it in updateStatus()).
+    const int codeIdx = RegionCatalog::indexOfCode(code);
+    if (codeIdx >= 0 && m_activePsiphonRegion != codeIdx) {
+        m_activePsiphonRegion = codeIdx;
+        updateStatus();
+    }
     if (!m_usePsiphon || m_regionPingInProgress)
         return;
     const int active = m_activePsiphonRegion;
@@ -1179,17 +1187,8 @@ void AppController::onConfigChanged()
     appendLog(trText("Engine restarted with the new config."));
 
     // Re-establish Psiphon tunnels through the new outbound as well.
-    if (m_proc->psiphonRunning()) {
-        const int ridx = currentRegionRow();
-        const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
-        if (!psiphonBin.isEmpty()) {
-            const QString base = regionDir(ridx);
-            QDir().mkpath(base);
-            const QString pcfg = base + QStringLiteral("/psiphon.config");
-            if (writePsiphonConfigFile(ridx, pcfg))
-                m_proc->restartPsiphon(psiphonBin, pcfg, base);
-        }
-    }
+    if (m_proc->psiphonRunning())
+        startPsiphonForRegion(currentRegionRow());
     updateStatus();
 }
 
@@ -1313,17 +1312,8 @@ void AppController::setTunMode(bool on)
                 } else {
                     m_proc->restartEngine(bin, args);
                     restarted = m_proc->xrayRunning();
-                    if (restarted && m_proc->psiphonRunning()) {
-                        const int ridx = currentRegionRow();
-                        const QString psiphonBin = m_proc->findBinary(QStringLiteral("psiphon-tunnel-core"));
-                        if (!psiphonBin.isEmpty()) {
-                            const QString base = regionDir(ridx);
-                            QDir().mkpath(base);
-                            const QString pcfg = base + QStringLiteral("/psiphon.config");
-                            if (writePsiphonConfigFile(ridx, pcfg))
-                                m_proc->restartPsiphon(psiphonBin, pcfg, base);
-                        }
-                    }
+                    if (restarted && m_proc->psiphonRunning())
+                        startPsiphonForRegion(currentRegionRow());
                 }
             }
             if (!restarted || !m_tun->startPreCore(m_usePsiphon && m_proc->psiphonRunning())) {
