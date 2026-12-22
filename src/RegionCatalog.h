@@ -17,4 +17,5 @@ public:
     static constexpr int kPsiphonHttpPort = 8081;
     static constexpr int kXraySocksPort = 18080;
     static constexpr int kTunApiPort = 19090; // sing-box TUN pre-core control API (outbound selector)
+    static constexpr int kXrayApiPort = 10085; // Xray StatsService API (dokodemo-door inbound)
 };

@@ -237,6 +237,9 @@ private:
     double m_upRate = 0.0;
     QSet<qint64> m_samplePids;
     QHash<qint64, QPair<quint64, quint64>> m_lastProcBytes;
+    bool m_sampleFromXray = false; // last sample came from the Xray StatsService API
+    quint64 m_lastXrayDown = 0;
+    quint64 m_lastXrayUp = 0;
 
     int m_activePsiphonRegion = -1;
     bool m_suppressRegionRestart = false;

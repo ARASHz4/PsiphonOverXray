@@ -28,7 +28,7 @@ Item {
         anchors.top: parent.top
         anchors.margins: 18
         height: Math.max(implicitHeight, mainFlick.height - 36)
-        spacing: 14
+        spacing: 12
 
         // Header
         RowLayout {
@@ -89,14 +89,14 @@ Item {
             // anchored content, so size it from the column explicitly;
             // otherwise the card collapses and the power button lands
             // on top of the header.
-            implicitHeight: heroColumn.implicitHeight + 36
+            implicitHeight: heroColumn.implicitHeight + 24
             ColumnLayout {
                 id: heroColumn
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 18
-                spacing: 8
+                anchors.margins: 12
+                spacing: 6
                 property int elapsedSec: 0
                 property bool wasRunning: false
                 Connections {
@@ -155,8 +155,8 @@ Item {
                 }
                 Item {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 156
-                    Layout.preferredHeight: 156
+                    Layout.preferredWidth: 140
+                    Layout.preferredHeight: 122
                     Rectangle {
                         id: pulseRing
                         anchors.centerIn: parent
@@ -173,7 +173,7 @@ Item {
                         running: appController.running
                         loops: Animation.Infinite
                         ParallelAnimation {
-                            NumberAnimation { target: pulseRing; property: "scale"; from: 1.0; to: 1.4; duration: 1600; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: pulseRing; property: "scale"; from: 1.0; to: 1.25; duration: 1600; easing.type: Easing.OutCubic }
                             NumberAnimation { target: pulseRing; property: "opacity"; from: 0.45; to: 0.0; duration: 1600; easing.type: Easing.OutCubic }
                         }
                         PropertyAction { target: pulseRing; property: "scale"; value: 1.0 }
@@ -312,14 +312,14 @@ Item {
         // Tunnel card: TUN switch + Psiphon region entry point.
         Card { theme: mainFlick.theme
             Layout.fillWidth: true
-            implicitHeight: tunnelColumn.implicitHeight + 28
+            implicitHeight: tunnelColumn.implicitHeight + 24
             ColumnLayout {
                 id: tunnelColumn
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 8
+                anchors.margins: 12
+                spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
@@ -440,7 +440,7 @@ Item {
         // Configs card
         Card { theme: mainFlick.theme
             Layout.fillWidth: true
-            Layout.minimumHeight: 235
+            Layout.minimumHeight: 180
             Layout.fillHeight: true
             ColumnLayout {
                 anchors.fill: parent

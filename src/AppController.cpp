@@ -702,6 +702,8 @@ void AppController::beginSession()
     m_downRate = 0.0;
     m_upRate = 0.0;
     m_lastProcBytes.clear();
+    m_lastXrayDown = 0;
+    m_lastXrayUp = 0;
     m_trafficTimer->start();
     sampleTraffic();
     emit trafficChanged();
@@ -718,6 +720,20 @@ void AppController::sampleTraffic()
 {
     if (!m_sessionActive || !m_trafficProc || m_trafficProc->state() == QProcess::Running)
         return;
+    // Xray engine: native StatsService counters (exact inbound traffic).
+    // sing-box engine has no equivalent wired up, so fall back to nettop
+    // per-process counters for the engine/psiphon pids below.
+    if (m_engineName == QStringLiteral("xray")) {
+        const QString bin = m_proc->findBinary(QStringLiteral("xray"));
+        if (!bin.isEmpty()) {
+            m_sampleFromXray = true;
+            m_trafficProc->start(bin, {QStringLiteral("api"), QStringLiteral("statsquery"),
+                                       QStringLiteral("--server=127.0.0.1:%1").arg(RegionCatalog::kXrayApiPort),
+                                       QStringLiteral("-pattern"), QStringLiteral("inbound>>>socks>>>")});
+            return;
+        }
+    }
+    m_sampleFromXray = false;
     m_samplePids.clear();
     for (qint64 pid : {m_proc->xrayPid(), m_proc->psiphonPid()}) {
         if (pid > 0)
@@ -731,9 +747,10 @@ void AppController::sampleTraffic()
     m_trafficProc->start(QStringLiteral("/usr/bin/nettop"), args);
 }
 
-// nettop -P rows: "<time> <name>.<pid> <bytes_in> <bytes_out> ..." with
-// cumulative per-process counters. Accumulate positive deltas per pid
-// (a pid restart resets its counters, which then count from zero again).
+// Xray path: StatsService JSON counters (cumulative since engine start).
+// nettop path (sing-box): "<time> <name>.<pid> <bytes_in> <bytes_out> ..."
+// cumulative per-process counters. Both accumulate positive deltas (an
+// engine restart resets its counters, which then count from zero again).
 void AppController::parseTrafficSample()
 {
     if (!m_sessionActive || m_trafficProc->exitStatus() != QProcess::NormalExit)
@@ -742,6 +759,30 @@ void AppController::parseTrafficSample()
     const double dt = static_cast<double>(now - m_lastSampleMs) / 1000.0;
     quint64 deltaIn = 0;
     quint64 deltaOut = 0;
+    if (m_sampleFromXray) {
+        const QJsonDocument doc = QJsonDocument::fromJson(m_trafficProc->readAllStandardOutput());
+        for (const QJsonValue &v : doc.object().value(QStringLiteral("stat")).toArray()) {
+            const QJsonObject o = v.toObject();
+            const QString name = o.value(QStringLiteral("name")).toString();
+            const quint64 cur = static_cast<quint64>(o.value(QStringLiteral("value")).toDouble());
+            if (name == QStringLiteral("inbound>>>socks>>>traffic>>>downlink")) {
+                deltaIn = cur >= m_lastXrayDown ? cur - m_lastXrayDown : cur;
+                m_lastXrayDown = cur;
+            } else if (name == QStringLiteral("inbound>>>socks>>>traffic>>>uplink")) {
+                deltaOut = cur >= m_lastXrayUp ? cur - m_lastXrayUp : cur;
+                m_lastXrayUp = cur;
+            }
+        }
+        m_downTotal += deltaIn;
+        m_upTotal += deltaOut;
+        if (dt > 0.1) {
+            m_downRate = m_downRate * 0.5 + static_cast<double>(deltaIn) / dt * 0.5;
+            m_upRate = m_upRate * 0.5 + static_cast<double>(deltaOut) / dt * 0.5;
+        }
+        m_lastSampleMs = now;
+        emit trafficChanged();
+        return;
+    }
     const QStringList lines = QString::fromUtf8(m_trafficProc->readAllStandardOutput()).split(QLatin1Char('\n'));
     for (const QString &line : lines) {
         const QStringList tok = line.simplified().split(QLatin1Char(' '));
@@ -1090,7 +1131,7 @@ bool AppController::writeCoreConfig(QString &binaryName, QStringList &args)
     const QString path = supportDir() + (sing ? QStringLiteral("/singbox-config.json")
                                               : QStringLiteral("/xray-config.json"));
     const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort)
-                                 : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort);
+                                 : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, true);
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         emit errorOccurred(trText("Cannot write engine config"));
