@@ -11,7 +11,7 @@ Window {
     height: 760
     minimumWidth: 640
     minimumHeight: 480
-    title: "PsiphonOverXray"
+    title: qsTr("PsiphonOverXray")
     color: bgColor
 
     // Standard Qt RTL recipe: QT_LAYOUT_DIRECTION in the QGuiApplication

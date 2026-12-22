@@ -404,6 +404,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
   <context>
     <name>main</name>
     <message>
+      <source>PsiphonOverXray</source>
+      <translation>سایفون روی اکس‌ری</translation>
+    </message>
+    <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
       <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
     </message>
@@ -641,6 +645,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
   </context>
   <context>
     <name>MainPage</name>
+    <message>
+      <source>PsiphonOverXray</source>
+      <translation>سایفون روی اکس‌ری</translation>
+    </message>
     <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
       <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>

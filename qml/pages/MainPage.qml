@@ -34,27 +34,12 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
-            Image {
-                source: "qrc:/icons/PsiphonOverXray.svg"
-                // Inside a Layout, width/height are ignored and the SVG's
-                // implicit size (1024) takes over, pushing the rest of the
-                // UI off-theme. Constrain via Layout properties instead.
-                Layout.preferredWidth: 44
-                Layout.preferredHeight: 44
-                Layout.maximumWidth: 44
-                Layout.maximumHeight: 44
-                sourceSize.width: 88
-                sourceSize.height: 88
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                Layout.alignment: Qt.AlignVCenter
-            }
             ColumnLayout {
                 spacing: 1
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Text {
-                    text: qsTr("PsiphonOverXray — Psiphon over Xray")
+                    text: qsTr("PsiphonOverXray")
                     color: theme.textColor
                     font.pointSize: 17
                     font.bold: true
