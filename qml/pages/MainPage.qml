@@ -394,15 +394,6 @@ Item {
                                 onClicked: appController.setTunMode(!appController.tunMode)
                             }
                         }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: appController.tunRunning ? qsTr("TUN: on") : qsTr("TUN: off")
-                            color: theme.subTextColor
-                            font.pointSize: 11
-                        }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -450,19 +441,11 @@ Item {
                                 onClicked: appController.setSystemProxyMode(!appController.systemProxyMode)
                             }
                         }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: appController.proxyApplied ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort) : qsTr("System proxy: off")
-                            color: theme.subTextColor
-                            font.pointSize: 11
-                        }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
+                        opacity: appController.running ? 1.0 : 0.55
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.fillWidth: true
@@ -500,25 +483,10 @@ Item {
                                 id: pSwitchMainMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                enabled: true
+                                enabled: appController.running
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                 onClicked: appController.setUsePsiphon(!appController.usePsiphon)
                             }
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: {
-                                if (appController.psiphonConnecting)
-                                    return qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
-                                if (appController.psiphonRunning)
-                                    return qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                                return appController.usePsiphon ? qsTr("Psiphon: ready — pick a country") : qsTr("Psiphon: off")
-                            }
-                            color: theme.subTextColor
-                            font.pointSize: 11
                         }
                     }
                 }
@@ -526,9 +494,12 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
                     color: theme.cardBorder
+                    visible: appController.usePsiphon
                 }
                 // Country tile: clicking it opens the country picker page.
+                // Hidden while the Psiphon switch is off.
                 Rectangle {
+                    visible: appController.usePsiphon
                     Layout.fillWidth: true
                     Layout.preferredHeight: 52
                     radius: 10
