@@ -220,8 +220,10 @@ private:
     QAction *m_psiphonAction = nullptr;
     bool m_quitting = false;
     bool m_proxyApplied = false;
-    bool m_usePsiphon = true;
-    bool m_useSystemProxy = true;
+    // Session-only switches: always off on a fresh launch, never persisted
+    // (they are not part of AppSettingsData).
+    bool m_usePsiphon = false;
+    bool m_useSystemProxy = false;
     TunManager *m_tun = nullptr;
     bool m_tunTransition = false; // reentrancy guard while elevated TUN start/stop waits pump events
     QString m_themeMode = QStringLiteral("system");

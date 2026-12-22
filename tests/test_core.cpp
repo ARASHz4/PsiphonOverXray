@@ -99,7 +99,9 @@ private slots:
 
     void sessionSwitchesNeverPersisted()
     {
-        // Even values persisted by older builds must load as off (and be dropped).
+        // The Psiphon/TUN/system-proxy switches are session-only: they are
+        // not part of AppSettingsData at all. Legacy keys persisted by older
+        // builds must be dropped on load and never recreated by save().
         QSettings settings;
         settings.setValue(QStringLiteral("usePsiphon"), true);
         settings.setValue(QStringLiteral("tunMode"), true);
@@ -109,13 +111,18 @@ private slots:
 
         AppSettings appSettings;
         const AppSettingsData d = appSettings.load();
-        QVERIFY(!d.usePsiphon);
-        QVERIFY(!d.tunMode);
-        QVERIFY(!d.systemProxyMode);
         QCOMPARE(d.regionCode, QStringLiteral("DE")); // selected country still persists
         QVERIFY(!settings.contains(QStringLiteral("usePsiphon")));
         QVERIFY(!settings.contains(QStringLiteral("tunMode")));
         QVERIFY(!settings.contains(QStringLiteral("systemProxyMode")));
+
+        AppSettingsData out;
+        out.regionCode = QStringLiteral("FR");
+        appSettings.save(out);
+        QVERIFY(!settings.contains(QStringLiteral("usePsiphon")));
+        QVERIFY(!settings.contains(QStringLiteral("tunMode")));
+        QVERIFY(!settings.contains(QStringLiteral("systemProxyMode")));
+        QCOMPARE(settings.value(QStringLiteral("regionCode")).toString(), QStringLiteral("FR"));
     }
 
     void xrayStatsParsing()

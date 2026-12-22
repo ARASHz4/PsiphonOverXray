@@ -141,10 +141,12 @@ AppController::AppController(QObject *parent)
     connect(m_library, &LibraryManager::changed, this, [this]() { updateStatus(); });
     const AppSettingsData saved = m_settings.load();
     m_lang = languageFromString(saved.language);
-    m_usePsiphon = saved.usePsiphon;
-    m_useSystemProxy = saved.systemProxyMode;
+    // Session-only switches (Psiphon/TUN/system proxy) always start off;
+    // they are not restored from settings.
+    m_usePsiphon = false;
+    m_useSystemProxy = false;
     m_tun = new TunManager(m_proc, supportDir(), this);
-    m_tun->setMode(saved.tunMode);
+    m_tun->setMode(false);
     m_tun->setEngine(saved.tunEngine);
     connect(m_tun, &TunManager::logLine, this, &AppController::appendLog);
     connect(m_tun, &TunManager::errorOccurred, this, &AppController::errorOccurred);
@@ -459,7 +461,6 @@ void AppController::saveAllSettings()
     d.regionIndex = currentRegionRow();
     d.regionCode = RegionCatalog::codeAt(currentRegionRow());
     d.modeIndex = 0;
-    d.tunMode = m_tun->mode();
     d.tunEngine = m_tun->engine();
     d.themeMode = m_themeMode;
     d.language = languageToString(m_lang);
@@ -658,7 +659,6 @@ void AppController::onPsiphonSwitchChanged(bool on)
 {
     m_usePsiphon = on;
     m_wantPsiphon = on;
-    m_settings.setUsePsiphon(on);
     if (on) {
         appendLog(trText("Psiphon on — pick a country."));
         if (m_proc->xrayRunning())
@@ -1151,7 +1151,6 @@ void AppController::setTunMode(bool on)
         return;
     m_tunTransition = true;
     m_tun->setMode(on);
-    m_settings.setTunMode(on);
     if (on) {
         appendLog(trText("TUN mode on."));
         if (m_proc->xrayRunning() && !m_proc->tunRunning()) {
@@ -1177,7 +1176,6 @@ void AppController::setTunMode(bool on)
                 // Roll back: never leave the user on a direct connection
                 // with the system proxy removed and no tunnel.
                 m_tun->setMode(false);
-                m_settings.setTunMode(false);
                 if (m_proc->tunRunning())
                     m_tun->stopPreCore();
                 if (m_useSystemProxy && m_proc->xrayRunning() && !m_proxyApplied)
@@ -1201,7 +1199,6 @@ void AppController::setSystemProxyMode(bool on)
     if (m_useSystemProxy == on)
         return;
     m_useSystemProxy = on;
-    m_settings.setSystemProxyMode(on);
     if (on) {
         if (m_proc->xrayRunning())
             applyProxy(true);
@@ -1284,12 +1281,12 @@ void AppController::toggleConnection()
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
         m_wantConnected = false;
         appendLog(trText("Disconnecting..."));
-        // Disconnecting also turns the TUN switch off (persisted), so the
-        // next Connect starts in system-proxy mode instead of silently
-        // re-enabling the tunnel.
+        // Disconnecting also turns the TUN switch off (in memory only;
+        // session switches are never persisted), so the next Connect
+        // starts in system-proxy mode instead of silently re-enabling
+        // the tunnel.
         if (m_tun->mode()) {
             m_tun->setMode(false);
-            m_settings.setTunMode(false);
         }
         m_psiphonConnecting = false;
         m_proc->stopAll();

@@ -11,11 +11,11 @@ struct AppSettingsData {
     int regionIndex = 0;
     QString regionCode;
     int modeIndex = 0; // legacy (unused since mode selector removal)
-    // Session-only switches: never restored on launch (always off after a
-    // fresh start); only the selected Psiphon country (regionCode) persists.
-    bool usePsiphon = false;
-    bool tunMode = false;
-    bool systemProxyMode = false; // independent of TUN; both may be on
+    // NOTE: the Psiphon / TUN / system-proxy switches are session-only by
+    // design and are deliberately NOT represented here: they are never
+    // persisted, always start off on a fresh launch, and live only in
+    // AppController/TunManager memory. Only the selected Psiphon country
+    // (regionCode above) persists.
     QString tunEngine = QStringLiteral("singbox"); // singbox | tun2proxy
     QString themeMode = QStringLiteral("system"); // system | light | dark
     QString language = QStringLiteral("fa");
@@ -30,9 +30,7 @@ public:
     void setSelectedConfigIndex(int index) const;
     void setRegion(int index, const QString &code) const;
     void setModeIndex(int index) const;
-    void setUsePsiphon(bool on) const;
-    void setTunMode(bool on) const;
-    void setSystemProxyMode(bool on) const;
+    // No setters for the session-only switches: they are never stored.
     void setTunEngine(const QString &engine) const;
     void setThemeMode(const QString &mode) const;
     void setLanguage(const QString &language) const;
