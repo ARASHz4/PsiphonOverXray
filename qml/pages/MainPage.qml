@@ -347,54 +347,178 @@ Item {
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
-                    opacity: appController.running ? 1.0 : 0.55
-                    Text {
-                        text: qsTr("TUN mode")
-                        color: theme.textColor
-                        font.pointSize: 13
-                        font.bold: true
-                        Layout.minimumWidth: 0
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        text: appController.running
-                              ? qsTr("All system traffic — needs admin approval once")
-                              : qsTr("Connect first, then enable TUN")
-                        color: theme.subTextColor
-                        font.pointSize: 11
+                    spacing: 8
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
-                    Item {
-                        id: tunSwitch
-                        implicitWidth: 54
-                        implicitHeight: 30
-                        Layout.alignment: Qt.AlignVCenter
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 15
-                            color: appController.tunMode
-                                   ? (tunMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                   : (theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
-                                                     : (tunMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                        spacing: 4
+                        opacity: appController.running ? 1.0 : 0.55
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            Layout.minimumWidth: 0
+                            text: qsTr("TUN mode")
+                            color: theme.textColor
+                            font.pointSize: 13
+                            font.bold: true
+                        }
+                        Item {
+                            id: tunSwitch
+                            implicitWidth: 54
+                            implicitHeight: 30
+                            Layout.alignment: Qt.AlignHCenter
                             Rectangle {
-                                width: 24
-                                height: 24
-                                radius: 12
-                                y: 3
-                                x: (appController.tunMode !== (appController.language === "fa")) ? parent.width - 27 : 3
-                                color: "white"
-                                Behavior on x { NumberAnimation { duration: 160 } }
+                                anchors.fill: parent
+                                radius: 15
+                                color: appController.tunMode
+                                       ? (tunMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                                       : (theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
+                                                         : (tunMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                                Rectangle {
+                                    width: 24
+                                    height: 24
+                                    radius: 12
+                                    y: 3
+                                    x: (appController.tunMode !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                    color: "white"
+                                    Behavior on x { NumberAnimation { duration: 160 } }
+                                }
+                            }
+                            MouseArea {
+                                id: tunMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: appController.running
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: appController.setTunMode(!appController.tunMode)
                             }
                         }
-                        MouseArea {
-                            id: tunMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: appController.running
-                            cursorShape: appController.running ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: appController.setTunMode(!appController.tunMode)
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: appController.tunRunning ? qsTr("TUN: on") : qsTr("TUN: off")
+                            color: theme.subTextColor
+                            font.pointSize: 11
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        opacity: appController.running ? 1.0 : 0.55
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            Layout.minimumWidth: 0
+                            text: qsTr("System proxy")
+                            color: theme.textColor
+                            font.pointSize: 13
+                            font.bold: true
+                        }
+                        Item {
+                            id: proxySwitch
+                            implicitWidth: 54
+                            implicitHeight: 30
+                            Layout.alignment: Qt.AlignHCenter
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 15
+                                color: appController.systemProxyMode
+                                       ? (proxyMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                                       : (theme.darkMode ? (proxyMouse.containsMouse ? "#4b5563" : "#374151")
+                                                         : (proxyMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                                Rectangle {
+                                    width: 24
+                                    height: 24
+                                    radius: 12
+                                    y: 3
+                                    x: (appController.systemProxyMode !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                    color: "white"
+                                    Behavior on x { NumberAnimation { duration: 160 } }
+                                }
+                            }
+                            MouseArea {
+                                id: proxyMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: appController.running
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: appController.setSystemProxyMode(!appController.systemProxyMode)
+                            }
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: appController.proxyApplied ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort) : qsTr("System proxy: off")
+                            color: theme.subTextColor
+                            font.pointSize: 11
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            Layout.minimumWidth: 0
+                            text: qsTr("Psiphon")
+                            color: theme.textColor
+                            font.pointSize: 13
+                            font.bold: true
+                        }
+                        Item {
+                            id: pSwitchMain
+                            implicitWidth: 54
+                            implicitHeight: 30
+                            Layout.alignment: Qt.AlignHCenter
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 15
+                                color: appController.usePsiphon
+                                       ? (pSwitchMainMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                                       : (theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
+                                                         : (pSwitchMainMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                                Rectangle {
+                                    width: 24
+                                    height: 24
+                                    radius: 12
+                                    y: 3
+                                    x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                    color: "white"
+                                    Behavior on x { NumberAnimation { duration: 160 } }
+                                }
+                            }
+                            MouseArea {
+                                id: pSwitchMainMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: true
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: appController.setUsePsiphon(!appController.usePsiphon)
+                            }
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: {
+                                if (appController.psiphonConnecting)
+                                    return qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
+                                if (appController.psiphonRunning)
+                                    return qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                                return appController.usePsiphon ? qsTr("Psiphon: ready — pick a country") : qsTr("Psiphon: off")
+                            }
+                            color: theme.subTextColor
+                            font.pointSize: 11
                         }
                     }
                 }
@@ -403,71 +527,10 @@ Item {
                     Layout.preferredHeight: 1
                     color: theme.cardBorder
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-                    opacity: appController.running ? 1.0 : 0.55
-                    Text {
-                        text: qsTr("System proxy")
-                        color: theme.textColor
-                        font.pointSize: 13
-                        font.bold: true
-                        Layout.minimumWidth: 0
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        text: appController.proxyApplied
-                              ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
-                              : qsTr("System proxy: off")
-                        color: theme.subTextColor
-                        font.pointSize: 11
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
-                    Item {
-                        id: proxySwitch
-                        implicitWidth: 54
-                        implicitHeight: 30
-                        Layout.alignment: Qt.AlignVCenter
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 15
-                            color: appController.systemProxyMode
-                                   ? (proxyMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                   : (theme.darkMode ? (proxyMouse.containsMouse ? "#4b5563" : "#374151")
-                                                     : (proxyMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                            Rectangle {
-                                width: 24
-                                height: 24
-                                radius: 12
-                                y: 3
-                                x: (appController.systemProxyMode !== (appController.language === "fa")) ? parent.width - 27 : 3
-                                color: "white"
-                                Behavior on x { NumberAnimation { duration: 160 } }
-                            }
-                        }
-                        MouseArea {
-                            id: proxyMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: appController.running
-                            cursorShape: appController.running ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: appController.setSystemProxyMode(!appController.systemProxyMode)
-                        }
-                    }
-                }
+                // Country tile: clicking it opens the country picker page.
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: theme.cardBorder
-                }
-                // Single Psiphon tile: clicking the tile opens region
-                // selection; clicking the switch itself toggles Psiphon.
-                // The tile MouseArea is declared first (below the row) so
-                // the switch MouseArea inside the row wins over it.
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 56
+                    Layout.preferredHeight: 52
                     radius: 10
                     opacity: appController.running ? 1.0 : 0.55
                     color: (pTileMouse.containsMouse && appController.running
@@ -490,7 +553,7 @@ Item {
                             spacing: 0
                             Layout.fillWidth: true
                             Text {
-                                text: qsTr("Psiphon")
+                                text: qsTr("Psiphon country")
                                 color: theme.textColor
                                 font.pointSize: 13
                                 font.bold: true
@@ -503,8 +566,6 @@ Item {
                                         return qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
                                     if (appController.psiphonRunning)
                                         return qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                                    if (!appController.usePsiphon)
-                                        return qsTr("Psiphon: off")
                                     var idx = appController.selectedRegionIndex
                                     if (idx < 0 || idx >= appController.regions.length)
                                         return qsTr("Psiphon: ready — pick a country")
@@ -523,36 +584,6 @@ Item {
                             color: theme.subTextColor
                             font.pointSize: 20
                             font.bold: true
-                        }
-                        Item {
-                            id: pSwitchMain
-                            implicitWidth: 54
-                            implicitHeight: 30
-                            Layout.alignment: Qt.AlignVCenter
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 15
-                                color: appController.usePsiphon
-                                       ? (pSwitchMainMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                       : (theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
-                                                         : (pSwitchMainMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                                Rectangle {
-                                    width: 24
-                                    height: 24
-                                    radius: 12
-                                    y: 3
-                                    x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
-                                    color: "white"
-                                    Behavior on x { NumberAnimation { duration: 160 } }
-                                }
-                            }
-                            MouseArea {
-                                id: pSwitchMainMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: appController.setUsePsiphon(!appController.usePsiphon)
-                            }
                         }
                     }
                 }
