@@ -43,8 +43,8 @@
       <translation>پینگ همه</translation>
     </message>
     <message>
-      <source>Ping selected region</source>
-      <translation>پینگ ریجن انتخاب‌شده</translation>
+      <source>Ping selected country</source>
+      <translation>پینگ کشور انتخاب‌شده</translation>
     </message>
     <message>
       <source>Config</source>
@@ -56,11 +56,11 @@
     </message>
     <message>
       <source>Region</source>
-      <translation>ریجن</translation>
+      <translation>کشور</translation>
     </message>
     <message>
-      <source>Psiphon region:</source>
-      <translation>ریجن سایفون:</translation>
+      <source>Psiphon country:</source>
+      <translation>کشور سایفون:</translation>
     </message>
     <message>
       <source>Psiphon</source>
@@ -119,8 +119,8 @@
       <translation>تست پینگ در حال انجام است.</translation>
     </message>
     <message>
-      <source>Testing region %1 ...</source>
-      <translation>در حال تست ریجن %1 ...</translation>
+      <source>Testing country %1 ...</source>
+      <translation>در حال تست کشور %1 ...</translation>
     </message>
     <message>
       <source>%1 ms</source>
@@ -135,16 +135,16 @@
       <translation>ناموفق</translation>
     </message>
     <message>
-      <source>Ping region %1: %2</source>
-      <translation>پینگ ریجن %1: %2</translation>
+      <source>Ping country %1: %2</source>
+      <translation>پینگ کشور %1: %2</translation>
     </message>
     <message>
-      <source>Ping this region</source>
-      <translation>پینگ این ریجن</translation>
+      <source>Ping this country</source>
+      <translation>پینگ این کشور</translation>
     </message>
     <message>
-      <source>Psiphon on — pick a region.</source>
-      <translation>سایفون روشن شد — ریجن را انتخاب کن.</translation>
+      <source>Psiphon on — pick a country.</source>
+      <translation>سایفون روشن شد — کشور را انتخاب کن.</translation>
     </message>
     <message>
       <source>Psiphon off — direct engine output.</source>
@@ -213,8 +213,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>سایفون: روشن (%1)</translation>
     </message>
     <message>
-      <source>Psiphon: ready — pick a region</source>
-      <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+      <source>Psiphon: ready — pick a country</source>
+      <translation>سایفون: آماده — کشور انتخاب کن</translation>
     </message>
     <message>
       <source>Select a config from the list first.</source>
@@ -329,8 +329,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>خطا در دریافت اشتراک: %1</translation>
     </message>
     <message>
-      <source>✅ Psiphon connected — egress region: %1</source>
-      <translation>✅ اتصال سایفون برقرار شد — ریجن خروجی: %1</translation>
+      <source>✅ Psiphon connected — egress country: %1</source>
+      <translation>✅ اتصال سایفون برقرار شد — کشور خروجی: %1</translation>
     </message>
     <message>
       <source>Engine config changed — applying new config...</source>
@@ -381,8 +381,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>موتور شروع نشد</translation>
     </message>
     <message>
-      <source>Engine connected — now pick a Psiphon region from the list.</source>
-      <translation>موتور وصل شد — حالا ریجن سایفون را از لیست انتخاب کن.</translation>
+      <source>Engine connected — now pick a Psiphon country from the list.</source>
+      <translation>موتور وصل شد — حالا کشور سایفون را از لیست انتخاب کن.</translation>
     </message>
     <message>
       <source>System proxy on (Wi-Fi → 127.0.0.1:%1)</source>
@@ -460,28 +460,28 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>اتصال</translation>
     </message>
     <message>
-      <source>Psiphon region</source>
-      <translation>ریجن سایفون</translation>
+      <source>Psiphon country</source>
+      <translation>کشور سایفون</translation>
     </message>
     <message>
       <source>Psiphon</source>
       <translation>سایفون</translation>
     </message>
     <message>
-      <source>Ping this region</source>
-      <translation>پینگ این ریجن</translation>
+      <source>Ping this country</source>
+      <translation>پینگ این کشور</translation>
     </message>
     <message>
-      <source>Ping selected region</source>
-      <translation>پینگ ریجن انتخاب‌شده</translation>
+      <source>Ping selected country</source>
+      <translation>پینگ کشور انتخاب‌شده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
       <translation>سایفون: روشن (%1)</translation>
     </message>
     <message>
-      <source>Psiphon: ready — pick a region</source>
-      <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+      <source>Psiphon: ready — pick a country</source>
+      <translation>سایفون: آماده — کشور انتخاب کن</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
@@ -556,8 +556,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>TUN: خاموش</translation>
     </message>
     <message>
-      <source>Connect first, then pick a region</source>
-      <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
+      <source>Connect first, then pick a country</source>
+      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
@@ -698,28 +698,28 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>اتصال</translation>
     </message>
     <message>
-      <source>Psiphon region</source>
-      <translation>ریجن سایفون</translation>
+      <source>Psiphon country</source>
+      <translation>کشور سایفون</translation>
     </message>
     <message>
       <source>Psiphon</source>
       <translation>سایفون</translation>
     </message>
     <message>
-      <source>Ping this region</source>
-      <translation>پینگ این ریجن</translation>
+      <source>Ping this country</source>
+      <translation>پینگ این کشور</translation>
     </message>
     <message>
-      <source>Ping selected region</source>
-      <translation>پینگ ریجن انتخاب‌شده</translation>
+      <source>Ping selected country</source>
+      <translation>پینگ کشور انتخاب‌شده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
       <translation>سایفون: روشن (%1)</translation>
     </message>
     <message>
-      <source>Psiphon: ready — pick a region</source>
-      <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+      <source>Psiphon: ready — pick a country</source>
+      <translation>سایفون: آماده — کشور انتخاب کن</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
@@ -794,8 +794,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>TUN: خاموش</translation>
     </message>
     <message>
-      <source>Connect first, then pick a region</source>
-      <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
+      <source>Connect first, then pick a country</source>
+      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
@@ -965,28 +965,28 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>اتصال</translation>
     </message>
     <message>
-      <source>Psiphon region</source>
-      <translation>ریجن سایفون</translation>
+      <source>Psiphon country</source>
+      <translation>کشور سایفون</translation>
     </message>
     <message>
       <source>Psiphon</source>
       <translation>سایفون</translation>
     </message>
     <message>
-      <source>Ping this region</source>
-      <translation>پینگ این ریجن</translation>
+      <source>Ping this country</source>
+      <translation>پینگ این کشور</translation>
     </message>
     <message>
-      <source>Ping selected region</source>
-      <translation>پینگ ریجن انتخاب‌شده</translation>
+      <source>Ping selected country</source>
+      <translation>پینگ کشور انتخاب‌شده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
       <translation>سایفون: روشن (%1)</translation>
     </message>
     <message>
-      <source>Psiphon: ready — pick a region</source>
-      <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+      <source>Psiphon: ready — pick a country</source>
+      <translation>سایفون: آماده — کشور انتخاب کن</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
@@ -1061,8 +1061,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>TUN: خاموش</translation>
     </message>
     <message>
-      <source>Connect first, then pick a region</source>
-      <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
+      <source>Connect first, then pick a country</source>
+      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
@@ -1204,28 +1204,28 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>اتصال</translation>
     </message>
     <message>
-      <source>Psiphon region</source>
-      <translation>ریجن سایفون</translation>
+      <source>Psiphon country</source>
+      <translation>کشور سایفون</translation>
     </message>
     <message>
       <source>Psiphon</source>
       <translation>سایفون</translation>
     </message>
     <message>
-      <source>Ping this region</source>
-      <translation>پینگ این ریجن</translation>
+      <source>Ping this country</source>
+      <translation>پینگ این کشور</translation>
     </message>
     <message>
-      <source>Ping selected region</source>
-      <translation>پینگ ریجن انتخاب‌شده</translation>
+      <source>Ping selected country</source>
+      <translation>پینگ کشور انتخاب‌شده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
       <translation>سایفون: روشن (%1)</translation>
     </message>
     <message>
-      <source>Psiphon: ready — pick a region</source>
-      <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+      <source>Psiphon: ready — pick a country</source>
+      <translation>سایفون: آماده — کشور انتخاب کن</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
@@ -1300,8 +1300,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>TUN: خاموش</translation>
     </message>
     <message>
-      <source>Connect first, then pick a region</source>
-      <translation>اول وصل شو، بعد ریجن انتخاب کن</translation>
+      <source>Connect first, then pick a country</source>
+      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
@@ -1423,8 +1423,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>پینگ همه</translation>
     </message>
     <message>
-      <source>Ping selected region</source>
-      <translation>پینگ ریجن انتخاب‌شده</translation>
+      <source>Ping selected country</source>
+      <translation>پینگ کشور انتخاب‌شده</translation>
     </message>
     <message>
       <source>Config</source>
@@ -1436,11 +1436,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Region</source>
-      <translation>ریجن</translation>
+      <translation>کشور</translation>
     </message>
     <message>
-      <source>Psiphon region:</source>
-      <translation>ریجن سایفون:</translation>
+      <source>Psiphon country:</source>
+      <translation>کشور سایفون:</translation>
     </message>
     <message>
       <source>Psiphon</source>
@@ -1499,8 +1499,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>تست پینگ در حال انجام است.</translation>
     </message>
     <message>
-      <source>Testing region %1 ...</source>
-      <translation>در حال تست ریجن %1 ...</translation>
+      <source>Testing country %1 ...</source>
+      <translation>در حال تست کشور %1 ...</translation>
     </message>
     <message>
       <source>%1 ms</source>
@@ -1515,16 +1515,16 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>ناموفق</translation>
     </message>
     <message>
-      <source>Ping region %1: %2</source>
-      <translation>پینگ ریجن %1: %2</translation>
+      <source>Ping country %1: %2</source>
+      <translation>پینگ کشور %1: %2</translation>
     </message>
     <message>
-      <source>Ping this region</source>
-      <translation>پینگ این ریجن</translation>
+      <source>Ping this country</source>
+      <translation>پینگ این کشور</translation>
     </message>
     <message>
-      <source>Psiphon on — pick a region.</source>
-      <translation>سایفون روشن شد — ریجن را انتخاب کن.</translation>
+      <source>Psiphon on — pick a country.</source>
+      <translation>سایفون روشن شد — کشور را انتخاب کن.</translation>
     </message>
     <message>
       <source>Psiphon off — direct engine output.</source>
@@ -1593,8 +1593,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>سایفون: روشن (%1)</translation>
     </message>
     <message>
-      <source>Psiphon: ready — pick a region</source>
-      <translation>سایفون: آماده — ریجن انتخاب کن</translation>
+      <source>Psiphon: ready — pick a country</source>
+      <translation>سایفون: آماده — کشور انتخاب کن</translation>
     </message>
     <message>
       <source>Select a config from the list first.</source>
@@ -1709,8 +1709,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>خطا در دریافت اشتراک: %1</translation>
     </message>
     <message>
-      <source>✅ Psiphon connected — egress region: %1</source>
-      <translation>✅ اتصال سایفون برقرار شد — ریجن خروجی: %1</translation>
+      <source>✅ Psiphon connected — egress country: %1</source>
+      <translation>✅ اتصال سایفون برقرار شد — کشور خروجی: %1</translation>
     </message>
     <message>
       <source>Engine config changed — applying new config...</source>
@@ -1761,8 +1761,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>موتور شروع نشد</translation>
     </message>
     <message>
-      <source>Engine connected — now pick a Psiphon region from the list.</source>
-      <translation>موتور وصل شد — حالا ریجن سایفون را از لیست انتخاب کن.</translation>
+      <source>Engine connected — now pick a Psiphon country from the list.</source>
+      <translation>موتور وصل شد — حالا کشور سایفون را از لیست انتخاب کن.</translation>
     </message>
     <message>
       <source>System proxy on (Wi-Fi → 127.0.0.1:%1)</source>

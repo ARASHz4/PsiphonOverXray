@@ -334,7 +334,7 @@ Item {
             }
         }
 
-        // Tunnel card: TUN switch + Psiphon region entry point.
+        // Tunnel card: TUN switch + Psiphon country entry point.
         Card { theme: mainFlick.theme
             Layout.fillWidth: true
             implicitHeight: tunnelColumn.implicitHeight + 24
@@ -461,72 +461,26 @@ Item {
                     Layout.preferredHeight: 1
                     color: theme.cardBorder
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-                    Text {
-                        text: qsTr("Psiphon")
-                        color: theme.textColor
-                        font.pointSize: 13
-                        font.bold: true
-                        Layout.minimumWidth: 0
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        text: appController.psiphonConnecting
-                              ? qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
-                              : (appController.psiphonRunning
-                                 ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                                 : (appController.usePsiphon ? qsTr("Psiphon: ready — pick a region")
-                                                             : qsTr("Psiphon: off")))
-                        color: theme.subTextColor
-                        font.pointSize: 11
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
-                    Item {
-                        id: pSwitchMain
-                        implicitWidth: 54
-                        implicitHeight: 30
-                        Layout.alignment: Qt.AlignVCenter
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 15
-                            color: appController.usePsiphon
-                                   ? (pSwitchMainMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                   : (theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
-                                                     : (pSwitchMainMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                            Rectangle {
-                                width: 24
-                                height: 24
-                                radius: 12
-                                y: 3
-                                x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
-                                color: "white"
-                                Behavior on x { NumberAnimation { duration: 160 } }
-                            }
-                        }
-                        MouseArea {
-                            id: pSwitchMainMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: appController.setUsePsiphon(!appController.usePsiphon)
-                        }
-                    }
-                }
+                // Single Psiphon tile: clicking the tile opens region
+                // selection; clicking the switch itself toggles Psiphon.
+                // The tile MouseArea is declared first (below the row) so
+                // the switch MouseArea inside the row wins over it.
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: theme.cardBorder
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 52
+                    Layout.preferredHeight: 56
                     radius: 10
                     opacity: appController.running ? 1.0 : 0.55
-                    color: (pRowMouse.containsMouse && appController.running)
+                    color: (pTileMouse.containsMouse && appController.running
+                            && !appController.psiphonConnecting)
                            ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"
+                    MouseArea {
+                        id: pTileMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: appController.running && !appController.psiphonConnecting
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: mainPage.openPsiphonRequested()
+                    }
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
@@ -544,21 +498,30 @@ Item {
                             spacing: 0
                             Layout.fillWidth: true
                             Text {
-                                text: qsTr("Psiphon region")
+                                text: qsTr("Psiphon")
                                 color: theme.textColor
                                 font.pointSize: 13
                                 font.bold: true
+                                Layout.minimumWidth: 0
+                                elide: Text.ElideRight
                             }
                             Text {
                                 text: {
+                                    if (appController.psiphonConnecting)
+                                        return qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
+                                    if (appController.psiphonRunning)
+                                        return qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                                    if (!appController.usePsiphon)
+                                        return qsTr("Psiphon: off")
                                     var idx = appController.selectedRegionIndex
                                     if (idx < 0 || idx >= appController.regions.length)
-                                        return ""
+                                        return qsTr("Psiphon: ready — pick a country")
                                     var r = appController.regions[idx]
                                     return r.flag + " " + r.name + " (" + r.code + ")"
                                 }
                                 color: theme.subTextColor
                                 font.pointSize: 11
+                                Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
                         }
@@ -569,14 +532,36 @@ Item {
                             font.pointSize: 20
                             font.bold: true
                         }
-                    }
-                    MouseArea {
-                        id: pRowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: appController.running && !appController.psiphonConnecting
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: mainPage.openPsiphonRequested()
+                        Item {
+                            id: pSwitchMain
+                            implicitWidth: 54
+                            implicitHeight: 30
+                            Layout.alignment: Qt.AlignVCenter
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 15
+                                color: appController.usePsiphon
+                                       ? (pSwitchMainMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                                       : (theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
+                                                         : (pSwitchMainMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                                Rectangle {
+                                    width: 24
+                                    height: 24
+                                    radius: 12
+                                    y: 3
+                                    x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                    color: "white"
+                                    Behavior on x { NumberAnimation { duration: 160 } }
+                                }
+                            }
+                            MouseArea {
+                                id: pSwitchMainMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: appController.setUsePsiphon(!appController.usePsiphon)
+                            }
+                        }
                     }
                 }
             }
@@ -756,7 +741,7 @@ Item {
                       ? qsTr("Psiphon: off")
                       : (appController.psiphonRunning
                          ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                         : qsTr("Psiphon: ready — pick a region"))
+                         : qsTr("Psiphon: ready — pick a country"))
                 dotColor: !appController.usePsiphon ? "#9ca3af"
                           : (appController.psiphonRunning ? "#16a34a" : "#d97706")
             }

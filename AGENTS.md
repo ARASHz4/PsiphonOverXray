@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.65** (branch `feat/vpn-ui-redesign`).
+exit region. Current version: **0.3.66** (branch `main`).
 
 ## Runtime flow
 
@@ -125,7 +125,7 @@ chmod +x build/PsiphonOverXray.app/Contents/Resources/{xray,sing-box,psiphon-tun
 codesign --force --deep -s - build/PsiphonOverXray.app
 ```
 
-## QML UI (0.3.0, branch `feat/qml-ui`)
+## QML UI (0.3.0, on `main`)
 
 - The main UI is `qml/main.qml` (Qt Quick Controls): automatic light/dark
   theme from the system palette, top-to-bottom flow — configs → Connect →

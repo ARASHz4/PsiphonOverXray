@@ -71,7 +71,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Text {
-                    text: qsTr("Psiphon region")
+                    text: qsTr("Psiphon country")
                     color: theme.textColor
                     font.pointSize: 15
                     font.bold: true
@@ -137,7 +137,7 @@ Item {
                         Menu {
                             id: regionMenu
                             MenuItem {
-                                text: qsTr("Ping this region")
+                                text: qsTr("Ping this country")
                                 onTriggered: appController.pingRegion(model.index)
                             }
                         }
@@ -148,7 +148,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 8
                 PButton { theme: psiphonPage.theme
-                    text: qsTr("Ping selected region")
+                    text: qsTr("Ping selected country")
                     enabled: appController.usePsiphon && appController.xrayRunning && !appController.psiphonConnecting
                     onClicked: appController.pingRegion(appController.selectedRegionIndex)
                 }
@@ -158,8 +158,8 @@ Item {
                           : (appController.psiphonRunning
                              ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
                              : (!appController.running
-                                ? qsTr("Connect first, then pick a region")
-                                : qsTr("Psiphon: ready — pick a region")))
+                                ? qsTr("Connect first, then pick a country")
+                                : qsTr("Psiphon: ready — pick a country")))
                     color: theme.subTextColor
                     font.pointSize: 12
                 }

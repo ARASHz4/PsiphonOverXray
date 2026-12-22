@@ -593,7 +593,7 @@ void AppController::pingRegionRow(int row)
     m_regionPingColors[row] = QStringLiteral("#2563eb");
     emit uiStateChanged();
     m_regionPingRestore = m_proc->psiphonRunning() ? m_activePsiphonRegion : -1;
-    appendLog(trText("Testing region %1 ...").arg(RegionCatalog::codeAt(row)));
+    appendLog(trText("Testing country %1 ...").arg(RegionCatalog::codeAt(row)));
 
     m_regionRow = row;
     bool justStarted = false;
@@ -639,7 +639,7 @@ void AppController::onRegionPingFinished(QNetworkReply *reply)
         m_regionPingTexts[row] = result;
         m_regionPingColors[row] = (ok ? pingColorForMs(ms) : QColor(220, 38, 38)).name();
         emit uiStateChanged();
-        appendLog(trText("Ping region %1: %2")
+        appendLog(trText("Ping country %1: %2")
                       .arg(RegionCatalog::codeAt(row), result));
     }
     m_regionPingInProgress = false;
@@ -661,7 +661,7 @@ void AppController::onPsiphonSwitchChanged(bool on)
     m_wantPsiphon = on;
     m_settings.setUsePsiphon(on);
     if (on) {
-        appendLog(trText("Psiphon on — pick a region."));
+        appendLog(trText("Psiphon on — pick a country."));
         if (m_proc->xrayRunning())
             startPsiphonForRegion(currentRegionRow());
     } else {
@@ -1131,7 +1131,7 @@ void AppController::onFetchFailed(const QString &message)
 
 void AppController::onConnectedRegion(const QString &code)
 {
-    appendLog(trText("✅ Psiphon connected — egress region: %1")
+    appendLog(trText("✅ Psiphon connected — egress country: %1")
                   .arg(code));
     if (m_psiphonConnecting) {
         m_psiphonConnecting = false;
@@ -1399,7 +1399,7 @@ void AppController::startAll()
     if (m_usePsiphon && currentRegionRow() >= 0)
         startPsiphonForRegion(currentRegionRow());
 
-    appendLog(trText("Engine connected — now pick a Psiphon region from the list."));
+    appendLog(trText("Engine connected — now pick a Psiphon country from the list."));
     updateStatus();
 }
 
