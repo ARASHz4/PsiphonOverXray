@@ -26,7 +26,7 @@ Item {
             Layout.fillWidth: true
             spacing: 12
             PButton { theme: psiphonPage.theme
-                text: qsTr("‹ Back")
+                text: (appController.language === "fa" ? "› " : "‹ ") + qsTr("Back")
                 onClicked: psiphonPage.backRequested()
             }
             Text {
@@ -34,6 +34,28 @@ Item {
                 color: theme.textColor
                 font.pointSize: 18
                 font.bold: true
+            }
+            Canvas {
+                visible: appController.psiphonConnecting
+                Layout.preferredWidth: 26
+                Layout.preferredHeight: 26
+                Layout.alignment: Qt.AlignVCenter
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    ctx.strokeStyle = theme.accent
+                    ctx.lineWidth = 3
+                    ctx.lineCap = "round"
+                    ctx.beginPath()
+                    ctx.arc(width / 2, height / 2, width / 2 - 3, 0, 4.2)
+                    ctx.stroke()
+                }
+                Component.onCompleted: requestPaint()
+                RotationAnimation on rotation {
+                    from: 0; to: 360; duration: 900
+                    loops: Animation.Infinite
+                    running: visible
+                }
             }
         }
     // Psiphon section
@@ -54,46 +76,9 @@ Item {
                     font.pointSize: 15
                     font.bold: true
                 }
+                // (Psiphon on/off switch lives on the main page; this page
+                // is only for picking the region.)
                 Item { Layout.fillWidth: true }
-                // Psiphon on/off switch
-                Item {
-                    id: pSwitch
-                    implicitWidth: 54
-                    implicitHeight: 30
-                    Layout.alignment: Qt.AlignVCenter
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 15
-                        color: appController.usePsiphon
-                               ? (pSwitchMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                               : (theme.darkMode ? (pSwitchMouse.containsMouse ? "#4b5563" : "#374151")
-                                                 : (pSwitchMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                        Rectangle {
-                            width: 24
-                            height: 24
-                            radius: 12
-                            y: 3
-                            x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
-                            color: "white"
-                            Behavior on x { NumberAnimation { duration: 160 } }
-                        }
-                    }
-                    Text {
-                        text: qsTr("Psiphon")
-                        color: theme.subTextColor
-                        font.pointSize: 12
-                        anchors.right: parent.left
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    MouseArea {
-                        id: pSwitchMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: appController.setUsePsiphon(!appController.usePsiphon)
-                    }
-                }
             }
             ListView {
                 id: regionList
@@ -102,7 +87,7 @@ Item {
                 clip: true
                 // Region picking only makes sense once the engine is up:
                 // locked until Connect, like the widget UI has always been.
-                enabled: appController.usePsiphon && appController.running
+                enabled: appController.usePsiphon && appController.running && !appController.psiphonConnecting
                 model: appController.regions
                 delegate: Rectangle {
                     required property var model
@@ -142,7 +127,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        enabled: appController.usePsiphon && appController.running
+                        enabled: appController.usePsiphon && appController.running && !appController.psiphonConnecting
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton)
                                 regionMenu.popup()
@@ -164,15 +149,17 @@ Item {
                 spacing: 8
                 PButton { theme: psiphonPage.theme
                     text: qsTr("Ping selected region")
-                    enabled: appController.usePsiphon && appController.xrayRunning
+                    enabled: appController.usePsiphon && appController.xrayRunning && !appController.psiphonConnecting
                     onClicked: appController.pingRegion(appController.selectedRegionIndex)
                 }
                 Text {
-                    text: appController.psiphonRunning
-                          ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                          : (!appController.running
-                             ? qsTr("Connect first, then pick a region")
-                             : qsTr("Psiphon: ready — pick a region"))
+                    text: appController.psiphonConnecting
+                          ? qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
+                          : (appController.psiphonRunning
+                             ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                             : (!appController.running
+                                ? qsTr("Connect first, then pick a region")
+                                : qsTr("Psiphon: ready — pick a region")))
                     color: theme.subTextColor
                     font.pointSize: 12
                 }

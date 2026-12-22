@@ -13,6 +13,7 @@ struct AppSettingsData {
     int modeIndex = 0; // legacy (unused since mode selector removal)
     bool usePsiphon = true;
     bool tunMode = false;
+    bool systemProxyMode = true; // independent of TUN; both may be on
     QString tunEngine = QStringLiteral("singbox"); // singbox | tun2proxy
     QString themeMode = QStringLiteral("system"); // system | light | dark
     QString language = QStringLiteral("fa");
@@ -29,6 +30,7 @@ public:
     void setModeIndex(int index) const;
     void setUsePsiphon(bool on) const;
     void setTunMode(bool on) const;
+    void setSystemProxyMode(bool on) const;
     void setTunEngine(const QString &engine) const;
     void setThemeMode(const QString &mode) const;
     void setLanguage(const QString &language) const;

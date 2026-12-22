@@ -143,12 +143,14 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    text: appController.psiphonRunning
-                          ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                          : (appController.running
-                             ? qsTr("Engine: on (%1)").arg(appController.engineName)
-                             : (theme.hasSelectedConfig ? qsTr("Ready to connect")
-                                                        : qsTr("Add a config to get started")))
+                    text: appController.psiphonConnecting
+                          ? qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
+                          : (appController.psiphonRunning
+                             ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                             : (appController.running
+                                ? qsTr("Engine: on (%1)").arg(appController.engineName)
+                                : (theme.hasSelectedConfig ? qsTr("Ready to connect")
+                                                           : qsTr("Add a config to get started"))))
                     color: theme.subTextColor
                     font.pointSize: 13
                     horizontalAlignment: Text.AlignHCenter
@@ -222,11 +224,34 @@ Item {
                                 ctx.stroke()
                             }
                         }
+                        Canvas {
+                            anchors.centerIn: parent
+                            width: 76
+                            height: 76
+                            visible: appController.psiphonConnecting
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.reset()
+                                ctx.strokeStyle = "white"
+                                ctx.lineWidth = 5
+                                ctx.lineCap = "round"
+                                ctx.beginPath()
+                                ctx.arc(width / 2, height / 2, width / 2 - 4, 0, 4.2)
+                                ctx.stroke()
+                            }
+                            Component.onCompleted: requestPaint()
+                            RotationAnimation on rotation {
+                                from: 0; to: 360; duration: 900
+                                loops: Animation.Infinite
+                                running: visible
+                            }
+                        }
                         MouseArea {
                             id: powerMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            enabled: appController.running || theme.hasSelectedConfig
+                            enabled: (appController.running || theme.hasSelectedConfig)
+                                     && !appController.psiphonConnecting
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: appController.toggleConnect()
                         }
@@ -378,6 +403,123 @@ Item {
                     Layout.preferredHeight: 1
                     color: theme.cardBorder
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    opacity: appController.running ? 1.0 : 0.55
+                    Text {
+                        text: qsTr("System proxy")
+                        color: theme.textColor
+                        font.pointSize: 13
+                        font.bold: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        text: appController.proxyApplied
+                              ? qsTr("System proxy: on (%1)").arg(appController.appliedProxyPort)
+                              : qsTr("System proxy: off")
+                        color: theme.subTextColor
+                        font.pointSize: 11
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                    Item {
+                        id: proxySwitch
+                        implicitWidth: 54
+                        implicitHeight: 30
+                        Layout.alignment: Qt.AlignVCenter
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 15
+                            color: appController.systemProxyMode
+                                   ? (proxyMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                                   : (theme.darkMode ? (proxyMouse.containsMouse ? "#4b5563" : "#374151")
+                                                     : (proxyMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                            Rectangle {
+                                width: 24
+                                height: 24
+                                radius: 12
+                                y: 3
+                                x: (appController.systemProxyMode !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                color: "white"
+                                Behavior on x { NumberAnimation { duration: 160 } }
+                            }
+                        }
+                        MouseArea {
+                            id: proxyMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: appController.running
+                            cursorShape: appController.running ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: appController.setSystemProxyMode(!appController.systemProxyMode)
+                        }
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: theme.cardBorder
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text {
+                        text: qsTr("Psiphon")
+                        color: theme.textColor
+                        font.pointSize: 13
+                        font.bold: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        text: appController.psiphonConnecting
+                              ? qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
+                              : (appController.psiphonRunning
+                                 ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
+                                 : (appController.usePsiphon ? qsTr("Psiphon: ready — pick a region")
+                                                             : qsTr("Psiphon: off")))
+                        color: theme.subTextColor
+                        font.pointSize: 11
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                    Item {
+                        id: pSwitchMain
+                        implicitWidth: 54
+                        implicitHeight: 30
+                        Layout.alignment: Qt.AlignVCenter
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 15
+                            color: appController.usePsiphon
+                                   ? (pSwitchMainMouse.containsMouse ? "#3b82f6" : "#2563eb")
+                                   : (theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
+                                                     : (pSwitchMainMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+                            Rectangle {
+                                width: 24
+                                height: 24
+                                radius: 12
+                                y: 3
+                                x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                color: "white"
+                                Behavior on x { NumberAnimation { duration: 160 } }
+                            }
+                        }
+                        MouseArea {
+                            id: pSwitchMainMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: appController.setUsePsiphon(!appController.usePsiphon)
+                        }
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: theme.cardBorder
+                }
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 52
@@ -408,18 +550,21 @@ Item {
                                 font.bold: true
                             }
                             Text {
-                                text: appController.psiphonRunning
-                                      ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                                      : (appController.usePsiphon ? qsTr("Psiphon: ready — pick a region")
-                                                                  : qsTr("Psiphon: off"))
+                                text: {
+                                    var idx = appController.selectedRegionIndex
+                                    if (idx < 0 || idx >= appController.regions.length)
+                                        return ""
+                                    var r = appController.regions[idx]
+                                    return r.flag + " " + r.name + " (" + r.code + ")"
+                                }
                                 color: theme.subTextColor
                                 font.pointSize: 11
                                 elide: Text.ElideRight
                             }
                         }
                         Text {
-                            text: "›"
-                            visible: appController.running
+                            text: appController.language === "fa" ? "‹" : "›"
+                            visible: appController.running && !appController.psiphonConnecting
                             color: theme.subTextColor
                             font.pointSize: 20
                             font.bold: true
@@ -429,7 +574,7 @@ Item {
                         id: pRowMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: appController.running
+                        enabled: appController.running && !appController.psiphonConnecting
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: mainPage.openPsiphonRequested()
                     }

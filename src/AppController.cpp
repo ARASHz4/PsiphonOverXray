@@ -141,6 +141,7 @@ AppController::AppController(QObject *parent)
     const AppSettingsData saved = m_settings.load();
     m_lang = languageFromString(saved.language);
     m_usePsiphon = saved.usePsiphon;
+    m_useSystemProxy = saved.systemProxyMode;
     m_tun = new TunManager(m_proc, supportDir(), this);
     m_tun->setMode(saved.tunMode);
     m_tun->setEngine(saved.tunEngine);
@@ -549,8 +550,14 @@ bool AppController::startPsiphonForRegion(int index)
     m_proc->restartPsiphon(bin, cfg, base);
     if (m_proc->psiphonRunning()) {
         m_activePsiphonRegion = index;
+        m_wantPsiphon = true;
+        m_psiphonConnecting = true; // until the ConnectedServerRegion notice (or timeout)
         applyTunSelector(true); // TUN traffic now exits via Psiphon
         QTimer::singleShot(20000, this, [this, index]() {
+            if (m_activePsiphonRegion == index && m_psiphonConnecting) {
+                m_psiphonConnecting = false;
+                updateStatus();
+            }
             if (m_usePsiphon && m_proc->psiphonRunning() && m_activePsiphonRegion == index &&
                 !m_regionPingInProgress && m_autoPingedRegion != index) {
                 m_autoPingedRegion = index;
@@ -658,6 +665,7 @@ void AppController::onPsiphonSwitchChanged(bool on)
         if (m_proc->xrayRunning())
             startPsiphonForRegion(currentRegionRow());
     } else {
+        m_psiphonConnecting = false;
         m_proc->stopPsiphon();
         m_activePsiphonRegion = -1;
         m_autoPingedRegion = -1;
@@ -708,8 +716,10 @@ void AppController::updateStatus()
                             QString::number(m_activePsiphonRegion), QString::number(currentRegionRow()),
                             QString::number(selectedFlatIndex()), m_engineName,
                             languageToString(m_lang), QString::number(m_usePsiphon ? 1 : 0),
+                            QString::number(m_useSystemProxy ? 1 : 0),
                             QString::number(m_tun->mode() ? 1 : 0),
-                            QString::number(m_proc->tunRunning() ? 1 : 0), m_tun->engine()}
+                            QString::number(m_proc->tunRunning() ? 1 : 0),
+                            QString::number(m_psiphonConnecting ? 1 : 0), m_tun->engine()}
                             .join(QLatin1Char('|'));
     if (key != m_lastUiStateKey) {
         m_lastUiStateKey = key;
@@ -730,6 +740,7 @@ void AppController::beginSession()
     m_lastProcBytes.clear();
     m_lastXrayDown = 0;
     m_lastXrayUp = 0;
+    m_samplePrimed = false;
     m_trafficTimer->start();
     sampleTraffic();
     emit trafficChanged();
@@ -835,6 +846,11 @@ void AppController::parseTrafficSample()
             startNettopSample();
             return;
         }
+        if (!m_samplePrimed) { // first sample sets the baseline only
+            m_samplePrimed = true;
+            deltaIn = 0;
+            deltaOut = 0;
+        }
         m_downTotal += deltaIn;
         m_upTotal += deltaOut;
         if (dt > 0.1) {
@@ -867,6 +883,11 @@ void AppController::parseTrafficSample()
         deltaIn += curIn >= last.first ? curIn - last.first : curIn;
         deltaOut += curOut >= last.second ? curOut - last.second : curOut;
         m_lastProcBytes[pid] = {curIn, curOut};
+    }
+    if (!m_samplePrimed) { // first sample sets the baseline only
+        m_samplePrimed = true;
+        deltaIn = 0;
+        deltaOut = 0;
     }
     m_downTotal += deltaIn;
     m_upTotal += deltaOut;
@@ -1112,6 +1133,10 @@ void AppController::onConnectedRegion(const QString &code)
 {
     appendLog(trText("✅ Psiphon connected — egress region: %1")
                   .arg(code));
+    if (m_psiphonConnecting) {
+        m_psiphonConnecting = false;
+        updateStatus();
+    }
     if (!m_usePsiphon || m_regionPingInProgress)
         return;
     const int active = m_activePsiphonRegion;
@@ -1271,8 +1296,6 @@ void AppController::setTunMode(bool on)
     m_settings.setTunMode(on);
     if (on) {
         appendLog(trText("TUN mode on."));
-        if (m_proxyApplied)
-            applyProxy(false);
         if (m_proc->xrayRunning() && !m_proc->tunRunning()) {
             // Live switch: the running engine was started without the TUN
             // interface bind, so its egress would loop through the utun.
@@ -1308,22 +1331,35 @@ void AppController::setTunMode(bool on)
                 m_settings.setTunMode(false);
                 if (m_proc->tunRunning())
                     m_tun->stopPreCore();
-                if (m_proc->xrayRunning() && !m_proxyApplied)
+                if (m_useSystemProxy && m_proc->xrayRunning() && !m_proxyApplied)
                     applyProxy(true);
                 emit errorOccurred(trText("Failed to enable TUN; reverted to system proxy."));
             }
         }
     } else {
-        appendLog(trText("TUN mode off — back to system proxy."));
+        appendLog(trText("TUN mode off."));
         if (m_proc->tunRunning())
             m_tun->stopPreCore();
         m_tun->cleanupAfterStop();
-        if (m_proc->xrayRunning() && !m_proxyApplied)
-            applyProxy(true);
     }
     m_tunTransition = false;
     updateStatus();
     emit uiStateChanged();
+}
+
+void AppController::setSystemProxyMode(bool on)
+{
+    if (m_useSystemProxy == on)
+        return;
+    m_useSystemProxy = on;
+    m_settings.setSystemProxyMode(on);
+    if (on) {
+        if (m_proc->xrayRunning())
+            applyProxy(true);
+    } else if (m_proxyApplied) {
+        applyProxy(false);
+    }
+    updateStatus();
 }
 
 void AppController::startAll()
@@ -1357,6 +1393,12 @@ void AppController::startAll()
         return;
     }
 
+    // Reconnect Psiphon to the previously selected region when it was on
+    // before Disconnect (usePsiphon is persisted); the user no longer has
+    // to re-pick the region after every reconnect.
+    if (m_usePsiphon && currentRegionRow() >= 0)
+        startPsiphonForRegion(currentRegionRow());
+
     appendLog(trText("Engine connected — now pick a Psiphon region from the list."));
     updateStatus();
 }
@@ -1387,6 +1429,8 @@ void AppController::toggleConnection()
 {
     if (m_tunTransition)
         return; // elevated TUN start/stop in progress (waits pump events)
+    if (m_psiphonConnecting)
+        return; // tunnel handshake in progress: ignore toggle spam until it settles
     m_tunTransition = true;
     if (m_proc->xrayRunning() || m_proc->psiphonRunning()) {
         m_wantConnected = false;
@@ -1398,6 +1442,7 @@ void AppController::toggleConnection()
             m_tun->setMode(false);
             m_settings.setTunMode(false);
         }
+        m_psiphonConnecting = false;
         m_proc->stopAll();
         QFile::remove(supportDir() + QStringLiteral("/tun.pid"));
         m_tun->cleanupAfterStop();
@@ -1409,12 +1454,10 @@ void AppController::toggleConnection()
         return;
     }
     startAll();
-    if (m_tun->mode()) {
-        if (m_proxyApplied)
-            applyProxy(false); // TUN replaces the system proxy; never both
-    } else if (m_proc->xrayRunning()) {
+    // System proxy is independent of TUN: apply it whenever its switch is
+    // on (both may run at the same time; TUN captures all traffic anyway).
+    if (m_useSystemProxy && m_proc->xrayRunning())
         applyProxy(true);
-    }
     m_wantConnected = isRunning();
     updateStatus();
     m_tunTransition = false;
@@ -1645,6 +1688,8 @@ void AppController::setUsePsiphon(bool on)
 
 void AppController::selectRegion(int index)
 {
+    if (m_psiphonConnecting)
+        return; // handshake in progress: ignore region-switch spam
     if (index >= 0 && index < RegionCatalog::count()) {
         m_regionRow = index;
         onRegionChanged(index);

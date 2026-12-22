@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.64** (branch `feat/vpn-ui-redesign`).
+exit region. Current version: **0.3.65** (branch `feat/vpn-ui-redesign`).
 
 ## Runtime flow
 
@@ -186,6 +186,7 @@ Everything is stored with `QSettings` (organization/name set in `main.cpp`):
 | `language` | UI language (`fa` / `en`) |
 | `themeMode` | UI theme (`system` / `light` / `dark`, default system) |
 | `tunMode` | TUN mode on/off |
+| `systemProxyMode` | system-proxy switch on/off (independent of TUN; both may be on, applied on Connect when on) |
 | `tunEngine` | TUN engine (`singbox` / `tun2proxy`) |
 | `windowX/Y/Width/Height/Maximized` | main window geometry + maximized flag (QWindow has no saveGeometry; restored at startup, saved debounced on change and at quit; maximized keeps the last normal geometry) |
 

@@ -51,7 +51,9 @@ public:
     Q_PROPERTY(int appliedProxyPort READ appliedProxyPort NOTIFY uiStateChanged)
     Q_PROPERTY(bool usePsiphon READ usePsiphon WRITE setUsePsiphon NOTIFY uiStateChanged)
     Q_PROPERTY(bool tunMode READ tunMode WRITE setTunMode NOTIFY uiStateChanged)
+    Q_PROPERTY(bool systemProxyMode READ systemProxyMode WRITE setSystemProxyMode NOTIFY uiStateChanged)
     Q_PROPERTY(bool tunRunning READ tunRunning NOTIFY uiStateChanged)
+    Q_PROPERTY(bool psiphonConnecting READ psiphonConnecting NOTIFY uiStateChanged)
     Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY uiStateChanged)
     Q_PROPERTY(QString tunEngine READ tunEngine WRITE setTunEngine NOTIFY uiStateChanged)
     Q_PROPERTY(int activeRegionIndex READ activePsiphonRegion NOTIFY uiStateChanged)
@@ -77,8 +79,11 @@ public:
     bool usePsiphon() const { return m_usePsiphon; }
     Q_INVOKABLE void setUsePsiphon(bool on);
     bool tunMode() const;
+    bool systemProxyMode() const { return m_useSystemProxy; }
     bool tunRunning() const;
+    bool psiphonConnecting() const { return m_psiphonConnecting; }
     Q_INVOKABLE void setTunMode(bool on);
+    Q_INVOKABLE void setSystemProxyMode(bool on);
     QString themeMode() const { return m_themeMode; }
     Q_INVOKABLE void setThemeMode(const QString &mode);
     QString tunEngine() const;
@@ -86,7 +91,12 @@ public:
     int activePsiphonRegion() const { return m_activePsiphonRegion; }
     QString activeRegionCode() const
     {
-        return m_activePsiphonRegion >= 0 ? RegionCatalog::codeAt(m_activePsiphonRegion) : QString();
+        if (m_activePsiphonRegion >= 0)
+            return RegionCatalog::codeAt(m_activePsiphonRegion);
+        // While connecting, the target region is the selected row.
+        return (m_psiphonConnecting && currentRegionRow() >= 0)
+                   ? RegionCatalog::codeAt(currentRegionRow())
+                   : QString();
     }
     int currentRegionRow() const;
     QString engineNameText() const { return m_engineName.isEmpty() ? QStringLiteral("Xray") : m_engineName; }
@@ -213,6 +223,7 @@ private:
     bool m_quitting = false;
     bool m_proxyApplied = false;
     bool m_usePsiphon = true;
+    bool m_useSystemProxy = true;
     TunManager *m_tun = nullptr;
     bool m_tunTransition = false; // reentrancy guard while elevated TUN start/stop waits pump events
     QString m_themeMode = QStringLiteral("system");
@@ -242,7 +253,9 @@ private:
     QSet<qint64> m_samplePids;
     QHash<qint64, QPair<quint64, quint64>> m_lastProcBytes;
     bool m_sampleFromXray = false; // last sample came from the Xray StatsService API
+    bool m_samplePrimed = false;   // first sample of a session only sets baselines
     bool m_wantConnected = false;  // user asked for a live session (watchdog restarts dropped parts)
+    bool m_psiphonConnecting = false; // psiphon process up, tunnel notice not yet received
     bool m_wantPsiphon = false;
     bool m_watchdogCooling = false;
     int m_watchdogMisses = 0;

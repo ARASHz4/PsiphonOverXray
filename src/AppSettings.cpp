@@ -24,6 +24,7 @@ AppSettingsData AppSettings::load() const
     d.modeIndex = settings.value(QString::fromLatin1(kKeyModeIdx), 0).toInt();
     d.usePsiphon = settings.value(QStringLiteral("usePsiphon"), true).toBool();
     d.tunMode = settings.value(QStringLiteral("tunMode"), false).toBool();
+    d.systemProxyMode = settings.value(QStringLiteral("systemProxyMode"), true).toBool();
     d.tunEngine = settings.value(QStringLiteral("tunEngine"), QStringLiteral("singbox")).toString();
     d.themeMode = settings.value(QStringLiteral("themeMode"), QStringLiteral("system")).toString();
     d.language = settings.value(QString::fromLatin1(kKeyLanguage), QStringLiteral("fa")).toString();
@@ -41,6 +42,7 @@ void AppSettings::save(const AppSettingsData &data) const
     settings.setValue(QString::fromLatin1(kKeyModeIdx), data.modeIndex);
     settings.setValue(QStringLiteral("usePsiphon"), data.usePsiphon);
     settings.setValue(QStringLiteral("tunMode"), data.tunMode);
+    settings.setValue(QStringLiteral("systemProxyMode"), data.systemProxyMode);
     settings.setValue(QStringLiteral("tunEngine"), data.tunEngine);
     settings.setValue(QStringLiteral("themeMode"), data.themeMode);
     settings.setValue(QString::fromLatin1(kKeyLanguage), data.language);
@@ -94,6 +96,13 @@ void AppSettings::setTunMode(bool on) const
 {
     QSettings settings;
     settings.setValue(QStringLiteral("tunMode"), on);
+    settings.sync();
+}
+
+void AppSettings::setSystemProxyMode(bool on) const
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("systemProxyMode"), on);
     settings.sync();
 }
 

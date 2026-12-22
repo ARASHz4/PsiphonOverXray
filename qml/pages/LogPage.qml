@@ -25,7 +25,7 @@ Item {
             Layout.fillWidth: true
             spacing: 12
             PButton { theme: logPage.theme
-                text: qsTr("‹ Back")
+                text: (appController.language === "fa" ? "› " : "‹ ") + qsTr("Back")
                 onClicked: logPage.backRequested()
             }
             Text {

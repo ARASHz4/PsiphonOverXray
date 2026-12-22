@@ -897,6 +897,14 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Upload</source>
       <translation>آپلود</translation>
     </message>
+    <message>
+      <source>Connecting to Psiphon (%1)...</source>
+      <translation>در حال اتصال به سایفون (%1)...</translation>
+    </message>
+    <message>
+      <source>System proxy</source>
+      <translation>پروکسی سیستم</translation>
+    </message>
 </context>
   <context>
     <name>PsiphonPage</name>
@@ -1128,7 +1136,15 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Persian</source>
       <translation>فارسی</translation>
     </message>
-  </context>
+      <message>
+      <source>Connecting to Psiphon (%1)...</source>
+      <translation>در حال اتصال به سایفون (%1)...</translation>
+    </message>
+    <message>
+      <source>Back</source>
+      <translation>بازگشت</translation>
+    </message>
+</context>
   <context>
     <name>LogPage</name>
     <message>
@@ -1359,7 +1375,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Persian</source>
       <translation>فارسی</translation>
     </message>
-  </context>
+      <message>
+      <source>Back</source>
+      <translation>بازگشت</translation>
+    </message>
+</context>
   <context>
     <name>TunManager</name>
     <message>
@@ -1902,6 +1922,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <message>
       <source>Watchdog: restarting dropped connection parts...</source>
       <translation>نگهبان اتصال: راه‌اندازی مجدد بخش‌های قطع‌شده...</translation>
+    </message>
+    <message>
+      <source>TUN mode off.</source>
+      <translation>حالت TUN خاموش شد.</translation>
     </message>
 </context>
 </TS>
