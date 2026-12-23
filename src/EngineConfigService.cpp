@@ -4,6 +4,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QHostAddress>
+#include <QHostInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -69,14 +70,60 @@ QString EngineConfigService::trText(const char *en) const
     return QCoreApplication::translate("AppController", en);
 }
 
-QString EngineConfigService::resolveHostViaDoh(const QString &host)
+namespace {
+bool isFakePoolIpv4(const QString &data)
+{
+    const QStringList parts = data.split(QLatin1Char('.'));
+    return parts.size() == 4 && parts.at(0) == QStringLiteral("198")
+           && (parts.at(1) == QStringLiteral("18") || parts.at(1) == QStringLiteral("19"));
+}
+bool isUsableIpv4(const QString &data)
+{
+    QHostAddress addr(data);
+    return !addr.isNull() && addr.protocol() == QAbstractSocket::IPv4Protocol && !isFakePoolIpv4(data);
+}
+} // namespace
+
+QString EngineConfigService::resolveHostToIpv4(const QString &host)
 {
     const auto cached = m_resolvedHosts.constFind(host);
     if (cached != m_resolvedHosts.constEnd())
         return cached.value();
 
-    // JSON DoH needs an explicit Accept header (1.1.1.1 returns an empty/
-    // wire-format body without it); Google's endpoint is the fallback.
+    // 1) System resolver first: at config-build time it is healthy in every
+    // app flow (no tunnel yet, sing-box hijack active, or plain router DNS)
+    // — except when tun2proxy is already active, where it hands out fake
+    // pool IPs that isUsableIpv4 rejects.
+    {
+        QEventLoop loop;
+        QTimer timer;
+        timer.setSingleShot(true);
+        timer.setInterval(6000);
+        QString ip;
+        const int id = QHostInfo::lookupHost(host, this, [&loop, &ip](const QHostInfo &info) {
+            for (const QHostAddress &addr : info.addresses()) {
+                if (addr.protocol() == QAbstractSocket::IPv4Protocol && isUsableIpv4(addr.toString())) {
+                    ip = addr.toString();
+                    break;
+                }
+            }
+            loop.quit();
+        });
+        Q_UNUSED(id);
+        connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+        timer.start();
+        loop.exec();
+        if (!ip.isEmpty()) {
+            emit logLine(trText("Pinned server %1 -> %2").arg(host, ip));
+            m_resolvedHosts.insert(host, ip);
+            return ip;
+        }
+    }
+
+    // 2) Direct DoH fallback (system resolver poisoned by an active
+    // tun2proxy). JSON DoH needs an explicit Accept header (1.1.1.1 returns
+    // an empty/wire-format body without it); Google's endpoint is the second
+    // fallback. Both are IP-literal HTTPS, so they need no resolution.
     const QStringList endpoints{
         QStringLiteral("https://1.1.1.1/dns-query?name=%1&type=A"),
         QStringLiteral("https://8.8.8.8/resolve?name=%1&type=A")};
@@ -102,16 +149,9 @@ QString EngineConfigService::resolveHostViaDoh(const QString &host)
             const QJsonArray answers = doc.object().value(QStringLiteral("Answer")).toArray();
             for (const QJsonValue &v : std::as_const(answers)) {
                 const QString data = v.toObject().value(QStringLiteral("data")).toString();
-                QHostAddress addr(data);
-                // Accept only a real IPv4 answer; never a tun2proxy fake-pool IP.
-                if (!addr.isNull() && addr.protocol() == QAbstractSocket::IPv4Protocol) {
-                    const QStringList parts = data.split(QLatin1Char('.'));
-                    const bool fakePool = parts.size() == 4 && parts.at(0) == QStringLiteral("198")
-                                          && (parts.at(1) == QStringLiteral("18") || parts.at(1) == QStringLiteral("19"));
-                    if (!fakePool) {
-                        ip = data;
-                        break;
-                    }
+                if (isUsableIpv4(data)) {
+                    ip = data;
+                    break;
                 }
             }
         }
@@ -119,8 +159,12 @@ QString EngineConfigService::resolveHostViaDoh(const QString &host)
         if (!ip.isEmpty())
             break;
     }
-    if (!ip.isEmpty())
+    if (!ip.isEmpty()) {
+        emit logLine(trText("Pinned server %1 -> %2").arg(host, ip));
         m_resolvedHosts.insert(host, ip);
+    } else {
+        emit logLine(trText("Server pinning failed for %1; keeping hostname").arg(host));
+    }
     return ip;
 }
 
@@ -133,7 +177,7 @@ void EngineConfigService::pinOutboundServerAddress(QJsonObject &outbound, bool s
     if (sing) {
         host = outbound.value(QStringLiteral("server")).toString();
         if (!host.isEmpty() && QHostAddress(host).protocol() != QAbstractSocket::IPv4Protocol) {
-            const QString ip = resolveHostViaDoh(host);
+            const QString ip = resolveHostToIpv4(host);
             if (!ip.isEmpty())
                 outbound.insert(QStringLiteral("server"), ip);
         }
@@ -143,7 +187,7 @@ void EngineConfigService::pinOutboundServerAddress(QJsonObject &outbound, bool s
         host = settings.value(QStringLiteral("address")).toString();
         if (QHostAddress(host).protocol() == QAbstractSocket::IPv4Protocol)
             return;
-        const QString ip = resolveHostViaDoh(host);
+        const QString ip = resolveHostToIpv4(host);
         if (!ip.isEmpty()) {
             settings.insert(QStringLiteral("address"), ip);
             outbound.insert(QStringLiteral("settings"), settings);
@@ -158,7 +202,7 @@ void EngineConfigService::pinOutboundServerAddress(QJsonObject &outbound, bool s
         host = first.value(QStringLiteral("address")).toString();
         if (host.isEmpty() || QHostAddress(host).protocol() == QAbstractSocket::IPv4Protocol)
             return;
-        const QString ip = resolveHostViaDoh(host);
+        const QString ip = resolveHostToIpv4(host);
         if (!ip.isEmpty()) {
             first.insert(QStringLiteral("address"), ip);
             entries[0] = first;

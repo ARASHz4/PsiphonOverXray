@@ -1955,6 +1955,14 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>TUN mode off.</source>
       <translation>حالت TUN خاموش شد.</translation>
     </message>
+    <message>
+      <source>Pinned server %1 -&gt; %2</source>
+      <translation>سرور %1 پین شد -&gt; %2</translation>
+    </message>
+    <message>
+      <source>Server pinning failed for %1; keeping hostname</source>
+      <translation>پین کردن سرور %1 ناموفق بود؛ هاست نگه داشته شد</translation>
+    </message>
 </context>
   <context>
     <name>SubscriptionDialog</name>

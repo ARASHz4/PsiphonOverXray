@@ -48,7 +48,7 @@ private:
     // system resolver hands out fake 198.18.x.x addresses; an engine that
     // resolves its own server through it dials a fake IP and stalls.
     void pinOutboundServerAddress(QJsonObject &outbound, bool sing);
-    QString resolveHostViaDoh(const QString &host);
+    QString resolveHostToIpv4(const QString &host);
 
     LibraryManager *m_library = nullptr;
     ProcessManager *m_proc = nullptr;
