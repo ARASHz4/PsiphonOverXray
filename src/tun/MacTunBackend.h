@@ -24,9 +24,12 @@ public:
     void applyInterfaceDns() override;
     void removeInterfaceDns() override;
     void restoreLegacyDns(bool allowElevatedFallback) override;
+    void snapshotSystemDns() override;
+    void restoreSystemDnsSnapshot() override;
     QString foreignTunInterface() const override;
 
 private:
     QString tunDnsServiceName() const;
     QString tunDnsBackupPath() const;
+    QString dnsSnapshotPath() const;
 };

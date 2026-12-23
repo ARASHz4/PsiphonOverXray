@@ -307,6 +307,7 @@ bool MacTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, con
         return true;
     clearTun();
     waitTunIfaceFree(QStringLiteral("utun100"));
+    snapshotSystemDns(); // before --setup rewrites the service DNS
     // --setup is required with root: without it tun2proxy creates the
     // interface but never installs routes, so nothing enters the tunnel.
     const QStringList tunArgs{QStringLiteral("--setup"),
@@ -421,13 +422,16 @@ void MacTunBackend::stopTun()
             m_state->proc->kill();
             waitWithEvents(*m_state->proc, 2000);
         }
+        restoreSystemDnsSnapshot();
         clearTun();
         emitStateChanged();
         return;
     }
     const qint64 pid = (m_state->childPid > 0 ? m_state->childPid : m_state->pid);
-    if (pid <= 0)
+    if (pid <= 0) {
+        restoreSystemDnsSnapshot();
         return;
+    }
     // Password-less kill when the sudoers helper is installed.
     {
         QProcess proc;
@@ -438,6 +442,7 @@ void MacTunBackend::stopTun()
         if (ok) {
             for (int i = 0; i < 8 && pidAlive(pid); ++i)
                 sleepWithEvents(250);
+            restoreSystemDnsSnapshot();
             clearTun();
             emitStateChanged();
             return;
@@ -452,6 +457,7 @@ void MacTunBackend::stopTun()
         runElevatedCapture(QStringLiteral("kill -9 %1").arg(pid), out, error);
         sleepWithEvents(300);
     }
+    restoreSystemDnsSnapshot();
     clearTun();
     emitStateChanged();
 }
@@ -653,6 +659,11 @@ QString MacTunBackend::tunDnsBackupPath() const
     return m_supportDir + QStringLiteral("/tun-dns-backup.txt");
 }
 
+QString MacTunBackend::dnsSnapshotPath() const
+{
+    return m_supportDir + QStringLiteral("/tun-dns-snapshot.txt");
+}
+
 static bool runSudoNetworksetupDns(const QStringList &args)
 {
     QProcess proc;
@@ -672,6 +683,60 @@ static bool runSudoScutil(const QString &script)
     proc.closeWriteChannel();
     return proc.waitForFinished(5000) && proc.exitCode() == 0;
 }
+
+void MacTunBackend::snapshotSystemDns()
+{
+    // Record the Wi-Fi service DNS exactly as it was before tun2proxy
+    // --setup rewrites it: "auto" (DHCP, nothing set) or the explicit list.
+    // tun2proxy's own restore cannot distinguish the two (the state store
+    // shows effective servers either way) and turns Automatic into an
+    // explicit static entry — a DNS the user never set.
+    if (m_supportDir.isEmpty() || QFile::exists(dnsSnapshotPath()))
+        return; // keep the original snapshot from before the tunnel
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/sbin/networksetup"),
+               {QStringLiteral("-getdnsservers"), tunDnsServiceName()});
+    if (!proc.waitForStarted(3000) || !proc.waitForFinished(5000))
+        return;
+    const QString out = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+    QString content;
+    if (out.contains(QStringLiteral("There aren't any DNS Servers"))) {
+        content = QStringLiteral("auto\n");
+    } else {
+        content = QStringLiteral("explicit\n");
+        for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
+            content += line.trimmed() + QLatin1Char('\n');
+    }
+    QFile f(dnsSnapshotPath());
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        f.write(content.toUtf8());
+}
+
+void MacTunBackend::restoreSystemDnsSnapshot()
+{
+    QFile f(dnsSnapshotPath());
+    if (!f.open(QIODevice::ReadOnly))
+        return;
+    const QStringList lines = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    f.close();
+    if (lines.isEmpty())
+        return;
+    QStringList args{QStringLiteral("-setdnsservers"), tunDnsServiceName()};
+    if (lines.at(0) == QStringLiteral("auto")) {
+        args.append(QStringLiteral("Empty")); // back to DHCP-provided servers
+    } else {
+        for (int i = 1; i < lines.size(); ++i)
+            args.append(lines.at(i).trimmed());
+    }
+    if (runSudoNetworksetupDns(args)) {
+        QFile::remove(dnsSnapshotPath());
+        logLineTun(trTun("System DNS restored."));
+    } else {
+        // Keep the snapshot: startup recovery retries on next launch.
+        logLineTun(trTun("Could not restore system DNS."));
+    }
+}
+
 void MacTunBackend::applyInterfaceDns()
 {
     // Per-interface DNS on the tunnel interface itself (dynamic store):

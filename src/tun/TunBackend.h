@@ -63,6 +63,12 @@ public:
     virtual void applyInterfaceDns() = 0;
     virtual void removeInterfaceDns() = 0;
     virtual void restoreLegacyDns(bool allowElevatedFallback) = 0;
+    // tun2proxy --setup rewrites the Wi-Fi service DNS (and /etc/resolv.conf)
+    // and restores it imperfectly (DHCP-automatic becomes explicit). The
+    // macOS backend snapshots the exact pre-tunnel service DNS before
+    // launch and restores it on stop/startup-recovery. No-ops elsewhere.
+    virtual void snapshotSystemDns() {}
+    virtual void restoreSystemDnsSnapshot() {}
     // Name of a foreign utun/tun owning the default route, or empty.
     virtual QString foreignTunInterface() const = 0;
 

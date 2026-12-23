@@ -472,6 +472,11 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   a forced real resolver (`dns.servers: ["1.1.1.1"]` / sing-box udp
   1.1.1.1) so the engine does not resolve its server hostname through
   tun2proxy's fake-IP DNS and then dial a 198.18.x.x address itself.
+  `--setup` also rewrites the Wi-Fi service DNS (and resolv.conf) and
+  restores it imperfectly (DHCP-automatic becomes an explicit static
+  entry), so the macOS backend snapshots the exact pre-tunnel service
+  DNS (auto vs explicit list, persisted in `tun-dns-snapshot.txt`) before
+  launch and restores it on stop/startup-recovery.
   Psiphon toggles restart it since it
   has no runtime selector). Same macOS scoped-resolver limitation
   applies to tun2proxy's virtual DNS — it only sees queries actually

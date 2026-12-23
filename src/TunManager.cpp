@@ -69,6 +69,8 @@ void TunManager::cleanupAfterStop()
 {
     removeInterfaceDns();
     restoreLegacyDns(true);
+    if (m_backend)
+        m_backend->restoreSystemDnsSnapshot();
 }
 
 void TunManager::recoverOnStartup()
@@ -76,6 +78,8 @@ void TunManager::recoverOnStartup()
     if (!m_proc->tunRunning()) {
         restoreLegacyDns(false);
         removeInterfaceDns();
+        if (m_backend)
+            m_backend->restoreSystemDnsSnapshot();
     }
 }
 
