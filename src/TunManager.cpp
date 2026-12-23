@@ -67,9 +67,9 @@ void TunManager::setMode(bool on)
 
 void TunManager::setEngine(const QString &engine)
 {
-    const QString normalized = (engine == QStringLiteral("tun2proxy") || engine == QStringLiteral("xray"))
+    const QString normalized = (engine == QStringLiteral("singbox") || engine == QStringLiteral("xray"))
                                    ? engine
-                                   : QStringLiteral("singbox");
+                                   : QStringLiteral("tun2proxy");
     if (m_engine == normalized)
         return;
     m_engine = normalized;

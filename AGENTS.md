@@ -467,7 +467,8 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   macOS `networksetup`/`route`, Linux `ip route show default`,
   Windows `Get-NetRoute` InterfaceAlias.
 - **Tunnel engine choice** (Settings, persisted `tunEngine`):
-  `singbox` (default, selector-based pre-core above), `tun2proxy`, or
+  `tun2proxy` (default, first option in Settings), `singbox`
+  (selector-based pre-core above), or
   `xray` (its own TUN inbound as pre-core: XrayTunnel generates a
   utun100 config with explicit private CIDRs -> direct, everything else
   -> engine/Psiphon SOCKS chosen at config generation, so Psiphon

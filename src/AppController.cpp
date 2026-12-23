@@ -704,9 +704,9 @@ void AppController::applyTunSelector(bool restartTun2Proxy)
 
 void AppController::setTunEngine(const QString &engine)
 {
-    const QString normalized = (engine == QStringLiteral("tun2proxy") || engine == QStringLiteral("xray"))
+    const QString normalized = (engine == QStringLiteral("singbox") || engine == QStringLiteral("xray"))
                                    ? engine
-                                   : QStringLiteral("singbox");
+                                   : QStringLiteral("tun2proxy");
     if (m_tun->engine() == normalized || m_tunTransition)
         return;
     const QString old = m_tun->engine();

@@ -16,7 +16,7 @@ struct AppSettingsData {
     // persisted, always start off on a fresh launch, and live only in
     // AppController/TunManager memory. Only the selected Psiphon country
     // (regionCode above) persists.
-    QString tunEngine = QStringLiteral("singbox"); // singbox | tun2proxy
+    QString tunEngine = QStringLiteral("tun2proxy"); // tun2proxy (default) | singbox | xray
     QString themeMode = QStringLiteral("system"); // system | light | dark
     QString language = QStringLiteral("fa");
 };

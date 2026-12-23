@@ -58,7 +58,7 @@ private:
     ProcessManager *m_proc = nullptr;
     QString m_supportDir;
     bool m_mode = false;
-    QString m_engine = QStringLiteral("singbox"); // singbox | tun2proxy
+    QString m_engine = QStringLiteral("tun2proxy"); // tun2proxy (default) | singbox | xray
     TunBackend *m_backend = nullptr;
     bool m_ownsBackend = false;
     SingBoxTunnel *m_singBoxEngine = nullptr;

@@ -28,7 +28,7 @@ AppSettingsData AppSettings::load() const
     settings.remove(QStringLiteral("usePsiphon"));
     settings.remove(QStringLiteral("tunMode"));
     settings.remove(QStringLiteral("systemProxyMode"));
-    d.tunEngine = settings.value(QStringLiteral("tunEngine"), QStringLiteral("singbox")).toString();
+    d.tunEngine = settings.value(QStringLiteral("tunEngine"), QStringLiteral("tun2proxy")).toString();
     d.themeMode = settings.value(QStringLiteral("themeMode"), QStringLiteral("system")).toString();
     d.language = settings.value(QString::fromLatin1(kKeyLanguage), QStringLiteral("fa")).toString();
     return d;

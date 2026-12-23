@@ -43,14 +43,14 @@ ThemedDialog {
             Layout.fillWidth: true
         }
         PButton { theme: dlg.theme
-            text: "sing-box"
-            primary: appController.tunEngine === "singbox"
-            onClicked: appController.setTunEngine("singbox")
-        }
-        PButton { theme: dlg.theme
             text: "tun2proxy"
             primary: appController.tunEngine === "tun2proxy"
             onClicked: appController.setTunEngine("tun2proxy")
+        }
+        PButton { theme: dlg.theme
+            text: "sing-box"
+            primary: appController.tunEngine === "singbox"
+            onClicked: appController.setTunEngine("singbox")
         }
         PButton { theme: dlg.theme
             text: "Xray"
