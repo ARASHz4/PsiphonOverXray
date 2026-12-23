@@ -60,7 +60,9 @@ src/
   TrayManager.*            tray icon/menu (strings supplied by AppController)
   WindowStateManager.*     main-window geometry persist/restore (debounced)
   DockReopen.*             macOS Dock-click reopen swizzle (no-op elsewhere)
-  LogBuffer.h              in-memory log text behind the logText property
+  LogBuffer.h              log text behind the logText property, mirrored to
+                           app.log in the support dir (appended with a session
+                           header, rotated at ~2MB, truncated by Clear)
   LibraryManager.*         config library state (entries/links/selection/ping
                            texts/collapsed groups) + JSON persistence
   TunManager.*             TUN mode/engine state, pre-core lifecycle

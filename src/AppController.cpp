@@ -76,6 +76,7 @@ AppController::AppController(QObject *parent)
       m_proc(new ProcessManager(this))
 {
     m_log = new LogBuffer(this);
+    m_log->setFilePath(supportDir() + QStringLiteral("/app.log"));
     connect(m_log, &LogBuffer::changed, this, &AppController::logChanged);
     m_windowState = new WindowStateManager(&m_settings, this);
 
