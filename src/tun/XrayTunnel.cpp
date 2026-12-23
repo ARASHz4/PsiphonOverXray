@@ -15,9 +15,14 @@ QJsonObject buildXrayTunConfig(bool psiphonActive, const QString &bindInterface)
     QJsonObject tun;
     tun.insert(QStringLiteral("name"), QStringLiteral("utun100"));
     tun.insert(QStringLiteral("mtu"), 1500);
-    tun.insert(QStringLiteral("gateway"), QJsonArray{QStringLiteral("172.28.0.1/30")});
+    tun.insert(QStringLiteral("gateway"),
+               QJsonArray{QStringLiteral("172.28.0.1/30"), QStringLiteral("fdfe:dcba:9876::1/126")});
     tun.insert(QStringLiteral("dns"), QJsonArray{QStringLiteral("172.28.0.2")});
-    tun.insert(QStringLiteral("autoSystemRoutingTable"), QJsonArray{QStringLiteral("0.0.0.0/0")});
+    // Capture IPv6 too (like the sing-box pre-core): with only 0.0.0.0/0,
+    // v6 traffic exits via en0 and IP/DNS checks that prefer v6 show the
+    // real address even though v4 is fully tunnelled.
+    tun.insert(QStringLiteral("autoSystemRoutingTable"),
+               QJsonArray{QStringLiteral("0.0.0.0/0"), QStringLiteral("::/0")});
     tun.insert(QStringLiteral("autoOutboundConnection"), true);
 
     QJsonObject sniffing;
