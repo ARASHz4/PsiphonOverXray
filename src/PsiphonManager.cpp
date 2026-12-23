@@ -74,8 +74,10 @@ void PsiphonManager::onRegionChanged(int index)
 
 void PsiphonManager::selectRegion(int index)
 {
-    if (m_connecting)
-        return; // handshake in progress: ignore region-switch spam
+    // Deliberately allowed while a previous tunnel is still connecting:
+    // startForRegion's restart is async (latest pending request wins in
+    // ProcessManager), so switching country mid-handshake just retargets
+    // the tunnel. Rapid clicking therefore cannot wedge the process.
     if (index >= 0 && index < RegionCatalog::count()) {
         m_regionRow = index;
         onRegionChanged(index);

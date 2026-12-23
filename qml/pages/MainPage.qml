@@ -489,14 +489,15 @@ Item {
                     Layout.preferredHeight: 52
                     radius: 10
                     opacity: appController.running ? 1.0 : 0.55
-                    color: (pTileMouse.containsMouse && appController.running
-                            && !appController.psiphonConnecting)
+                    // Openable even while a tunnel is still connecting:
+                    // picking another country then retargets the tunnel.
+                    color: (pTileMouse.containsMouse && appController.running)
                            ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"
                     MouseArea {
                         id: pTileMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: appController.running && !appController.psiphonConnecting
+                        enabled: appController.running
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: mainPage.openPsiphonRequested()
                     }
@@ -536,7 +537,7 @@ Item {
                         }
                         Text {
                             text: appController.language === "fa" ? "‹" : "›"
-                            visible: appController.running && !appController.psiphonConnecting
+                            visible: appController.running
                             color: theme.subTextColor
                             font.pointSize: 20
                             font.bold: true

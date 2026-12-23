@@ -86,8 +86,9 @@ Item {
                 Layout.fillHeight: true
                 clip: true
                 // Region picking only makes sense once the engine is up:
-                // locked until Connect, like the widget UI has always been.
-                enabled: appController.usePsiphon && appController.running && !appController.psiphonConnecting
+                // locked until Connect. While a previous tunnel is still
+                // connecting, picking another country retargets it.
+                enabled: appController.usePsiphon && appController.running
                 model: appController.regions
                 delegate: Rectangle {
                     required property var model
@@ -127,7 +128,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        enabled: appController.usePsiphon && appController.running && !appController.psiphonConnecting
+                        enabled: appController.usePsiphon && appController.running
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton)
                                 regionMenu.popup()
