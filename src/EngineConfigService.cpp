@@ -1,12 +1,20 @@
 #include "EngineConfigService.h"
 
 #include <QCoreApplication>
+#include <QEventLoop>
 #include <QFile>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkProxy>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QProcess>
 #include <QThread>
+#include <QTimer>
+#include <QUrl>
 
 #include "LibraryManager.h"
 #include "LinkConverter.h"
@@ -61,6 +69,98 @@ QString EngineConfigService::trText(const char *en) const
     return QCoreApplication::translate("AppController", en);
 }
 
+QString EngineConfigService::resolveHostViaDoh(const QString &host)
+{
+    const auto cached = m_resolvedHosts.constFind(host);
+    if (cached != m_resolvedHosts.constEnd())
+        return cached.value();
+
+    QNetworkAccessManager nam(this);
+    nam.setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
+    QNetworkRequest req(QUrl(QStringLiteral("https://1.1.1.1/dns-query?name=%1&type=A")
+                                 .arg(QString::fromUtf8(QUrl::toPercentEncoding(host)))));
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/dns-json"));
+    req.setTransferTimeout(5000);
+    QNetworkReply *reply = nam.get(req);
+    QEventLoop loop;
+    QTimer timer;
+    timer.setSingleShot(true);
+    timer.setInterval(6000);
+    connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timer.start();
+    loop.exec();
+
+    QString ip;
+    if (reply->error() == QNetworkReply::NoError) {
+        const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+        const QJsonArray answers = doc.object().value(QStringLiteral("Answer")).toArray();
+        for (const QJsonValue &v : std::as_const(answers)) {
+            const QString data = v.toObject().value(QStringLiteral("data")).toString();
+            QHostAddress addr(data);
+            // Accept only a real IPv4 answer; never a tun2proxy fake-pool IP.
+            if (addr.protocol() == QAbstractSocket::IPv4Protocol) {
+                const QStringList parts = data.split(QLatin1Char('.'));
+                const bool fakePool = parts.size() == 4 && parts.at(0) == QStringLiteral("198")
+                                      && (parts.at(1) == QStringLiteral("18") || parts.at(1) == QStringLiteral("19"));
+                if (!fakePool) {
+                    ip = data;
+                    break;
+                }
+            }
+        }
+    }
+    reply->deleteLater();
+    if (!ip.isEmpty())
+        m_resolvedHosts.insert(host, ip);
+    return ip;
+}
+
+void EngineConfigService::pinOutboundServerAddress(QJsonObject &outbound, bool sing)
+{
+    // Locate the server host field for this outbound shape and pin it to a
+    // resolved IPv4 literal when it is a domain name.
+    QString host;
+    QJsonObject settings = outbound.value(QStringLiteral("settings")).toObject();
+    if (sing) {
+        host = outbound.value(QStringLiteral("server")).toString();
+        if (!host.isEmpty() && QHostAddress(host).protocol() != QAbstractSocket::IPv4Protocol) {
+            const QString ip = resolveHostViaDoh(host);
+            if (!ip.isEmpty())
+                outbound.insert(QStringLiteral("server"), ip);
+        }
+        return;
+    }
+    if (!settings.value(QStringLiteral("address")).toString().isEmpty()) {
+        host = settings.value(QStringLiteral("address")).toString();
+        if (QHostAddress(host).protocol() == QAbstractSocket::IPv4Protocol)
+            return;
+        const QString ip = resolveHostViaDoh(host);
+        if (!ip.isEmpty()) {
+            settings.insert(QStringLiteral("address"), ip);
+            outbound.insert(QStringLiteral("settings"), settings);
+        }
+        return;
+    }
+    for (const QString &key : {QStringLiteral("vnext"), QStringLiteral("servers")}) {
+        QJsonArray entries = settings.value(key).toArray();
+        if (entries.isEmpty())
+            continue;
+        QJsonObject first = entries.first().toObject();
+        host = first.value(QStringLiteral("address")).toString();
+        if (host.isEmpty() || QHostAddress(host).protocol() == QAbstractSocket::IPv4Protocol)
+            return;
+        const QString ip = resolveHostViaDoh(host);
+        if (!ip.isEmpty()) {
+            first.insert(QStringLiteral("address"), ip);
+            entries[0] = first;
+            settings.insert(key, entries);
+            outbound.insert(QStringLiteral("settings"), settings);
+        }
+        return;
+    }
+}
+
 bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args, bool validate)
 {
     const int idx = m_library->selectedFlat();
@@ -83,6 +183,7 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
     }
     if (m_tun->mode())
         m_tun->injectBind(outbound, engine);
+    pinOutboundServerAddress(outbound, engine == CoreEngine::SingBox);
 
     const bool sing = engine == CoreEngine::SingBox;
     const QString path = m_supportDir + (sing ? QStringLiteral("/singbox-config.json")
@@ -180,6 +281,7 @@ bool EngineConfigService::buildPingEngineConfig(int row, int port, QString &bina
     }
     if (m_tun->mode())
         m_tun->injectBind(outbound, engine);
+    pinOutboundServerAddress(outbound, engine == CoreEngine::SingBox);
     const bool sing = engine == CoreEngine::SingBox;
     // Per-port config file: parallel ping jobs must not overwrite each
     // other's config while its engine is starting.

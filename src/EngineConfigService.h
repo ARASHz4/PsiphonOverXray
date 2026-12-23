@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QJsonObject>
+#include <QMap>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -41,10 +43,17 @@ signals:
 
 private:
     QString trText(const char *en) const;
+    // Replaces the outbound server hostname with a resolved IPv4 literal
+    // (via DoH to 1.1.1.1, cached per hostname). In tun2proxy mode the
+    // system resolver hands out fake 198.18.x.x addresses; an engine that
+    // resolves its own server through it dials a fake IP and stalls.
+    void pinOutboundServerAddress(QJsonObject &outbound, bool sing);
+    QString resolveHostViaDoh(const QString &host);
 
     LibraryManager *m_library = nullptr;
     ProcessManager *m_proc = nullptr;
     TunManager *m_tun = nullptr;
     TrafficMonitor *m_traffic = nullptr;
     QString m_supportDir;
+    QMap<QString, QString> m_resolvedHosts;
 };
