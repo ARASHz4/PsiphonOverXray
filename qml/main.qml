@@ -9,7 +9,10 @@ Window {
     visible: false
     width: 980
     height: 760
-    minimumWidth: 640
+    // Verified by rendering at narrow widths: layout stays intact down
+    // to 360 (header title elides, switch labels/stats still fit); below
+    // ~340 the switch labels start to clip.
+    minimumWidth: 360
     minimumHeight: 480
     title: qsTr("PsiphonOverXray")
     color: bgColor

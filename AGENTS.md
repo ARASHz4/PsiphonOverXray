@@ -184,7 +184,9 @@ codesign --force --deep -s - build/PsiphonOverXray.app
   (appearance + language) live in a modal `Dialog` opened from the header
   ⚙ button; theme is a `themeMode` property (`system` follows the palette).
   The main page is wrapped in a `Flickable` with a vertical `ScrollBar`
-  (window minimum is 640×480 so overflow scrolls instead of clipping);
+  (window minimum is 360×480 — verified by offscreen renders down to
+  360px wide with layout intact, switch labels clip below ~340&#8202;; overflow
+  scrolls instead of clipping);
   the log lives on its own full-window page (`logPage`, same overlay
   pattern as `psiphonPage`) with a Clear button (`clearLog()`). All
   dialogs are custom `ThemedDialog` overlay cards and all input surfaces
