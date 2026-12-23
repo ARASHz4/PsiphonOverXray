@@ -6,8 +6,8 @@
 #                           [--allow-missing-helpers] [--launch-test]
 #
 # Environment overrides:
-#   QT_PREFIX   Qt installation prefix (default: the SDK path on this machine,
-#               else found from qmake/moc on PATH)
+#   QT_PREFIX   Qt installation prefix (default: derived from qmake on PATH;
+#               this machine's SDK path is only a fallback)
 #   BUILD_DIR   build directory (default: ./build)
 #   BUILD_TYPE  CMake build type (default: Release)
 #   JOBS        parallel jobs (default: sysctl/nproc, fallback 4)
@@ -53,15 +53,18 @@ case "$OS" in
 esac
 
 # --- Locate Qt / CMake -----------------------------------------------------
+# Priority: $QT_PREFIX env, then qmake on PATH (the normal case: ~/.zshrc
+# already exports the Qt bin dir), then this machine's known SDK path as a
+# fallback for non-interactive shells that never sourced .zshrc.
 if [ -z "${QT_PREFIX:-}" ]; then
-    if [ -d "<qt-prefix>" ]; then
-        QT_PREFIX="<qt-prefix>"
-    elif command -v qmake6 >/dev/null 2>&1; then
+    if command -v qmake6 >/dev/null 2>&1; then
         QT_PREFIX="$(dirname "$(dirname "$(command -v qmake6)")")"
     elif command -v qmake >/dev/null 2>&1; then
         QT_PREFIX="$(dirname "$(dirname "$(command -v qmake)")")"
+    elif [ -d "<qt-prefix>" ]; then
+        QT_PREFIX="<qt-prefix>"
     else
-        echo "Qt not found. Set QT_PREFIX to your Qt installation prefix." >&2
+        echo "Qt not found on PATH. Add its bin dir to PATH or set QT_PREFIX." >&2
         exit 1
     fi
 fi
