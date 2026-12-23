@@ -1808,6 +1808,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Tunnel interface DNS set (%1).</source>
       <translation>DNS اینترفیس تونل تنظیم شد (%1).</translation>
     </message>
+    <message>
+      <source>Could not restore default route.</source>
+      <translation>بازگردانی مسیر پیش‌فرض ناموفق بود.</translation>
+    </message>
 </context>
   <context>
     <name>AppController</name>

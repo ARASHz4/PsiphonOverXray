@@ -462,21 +462,25 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   `singbox` (default, selector-based pre-core above) or `tun2proxy`
   (needs a `tun2proxy` binary — named exactly `tun2proxy` in
   `resources/`, copied into the bundle by CMake/the deploy script, or on
-  PATH via Homebrew — launched as `--setup --tun utun100
+  PATH via Homebrew — launched as `--tun utun100
   --proxy socks5://127.0.0.1:<engine|psiphon port>
-  --dns virtual --dns-addr 1.1.1.1`; `--setup` is mandatory with root or
-  routes are never installed and nothing enters the tunnel. Verified
-  against tun2proxy 0.8.10 CLI. In tun2proxy mode the per-interface DNS
-  is `198.18.0.1` (inside the virtual pool; the sing-box address
-  `172.28.0.2` is outside it and goes unanswered) and engine configs get
-  a forced real resolver (`dns.servers: ["1.1.1.1"]` / sing-box udp
-  1.1.1.1) so the engine does not resolve its server hostname through
-  tun2proxy's fake-IP DNS and then dial a 198.18.x.x address itself.
-  `--setup` also rewrites the Wi-Fi service DNS (and resolv.conf) and
-  restores it imperfectly (DHCP-automatic becomes an explicit static
-  entry), so the macOS backend snapshots the exact pre-tunnel service
-  DNS (auto vs explicit list, persisted in `tun-dns-snapshot.txt`) before
-  launch and restores it on stop/startup-recovery.
+  --dns virtual --dns-addr 1.1.1.1` (macOS: deliberately WITHOUT
+  `--setup` since 0.3.104 — `--setup` rewrites the Wi-Fi service DNS and
+  /etc/resolv.conf and restores them imperfectly, turning DHCP-automatic
+  into an explicit static entry; instead the macOS backend installs the
+  default route via the tunnel gateway itself with sudo `route`
+  (sudoers rule added in helper stamp `-rm2`), keeps the original
+  gateway as a scoped `-ifscope` default for bound sockets, and restores
+  the exact original default route on stop. No scoped DNS is set for
+  tun2proxy either: its virtual DNS intercepts port-53 traffic routed
+  into the tunnel and answers fake-pool IPs, while the engine-side
+  lookups are covered by the forced real resolver and server-IP pinning
+  below. Linux still uses `--setup`.) Verified against tun2proxy 0.8.10
+  CLI; end-to-end (curl through tun2proxy -> engine -> site) verified
+  in a clean test. Engine configs get a forced real resolver
+  (`dns.servers: ["1.1.1.1"]` / sing-box udp 1.1.1.1) so the engine does
+  not resolve its server hostname through tun2proxy's fake-IP DNS and
+  then dial a 198.18.x.x address itself.
   Psiphon toggles restart it since it
   has no runtime selector). Same macOS scoped-resolver limitation
   applies to tun2proxy's virtual DNS — it only sees queries actually

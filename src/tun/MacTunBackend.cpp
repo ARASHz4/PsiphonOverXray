@@ -138,7 +138,7 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     // The stamp carries a suffix revision so older installs (whose sudoers
     // lacks the quit-time rm rule) mismatch once and get rebuilt.
     if (installedVersion.isEmpty()
-        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm1"))
+        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm2"))
         return false;
     // Probe the exact sudo entry this binary will use.
     if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
@@ -307,11 +307,11 @@ bool MacTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, con
         return true;
     clearTun();
     waitTunIfaceFree(QStringLiteral("utun100"));
-    snapshotSystemDns(); // before --setup rewrites the service DNS
-    // --setup is required with root: without it tun2proxy creates the
-    // interface but never installs routes, so nothing enters the tunnel.
-    const QStringList tunArgs{QStringLiteral("--setup"),
-                              QStringLiteral("--tun"), QStringLiteral("utun100"),
+    // Launched WITHOUT --setup on purpose: --setup rewrites the Wi-Fi
+    // service DNS and /etc/resolv.conf. The app installs the default
+    // route itself (setupTunRoutes below) and restores it on stop, so
+    // system DNS is never touched in tun2proxy mode.
+    const QStringList tunArgs{QStringLiteral("--tun"), QStringLiteral("utun100"),
                               QStringLiteral("--proxy"), QStringLiteral("socks5://127.0.0.1:%1").arg(socksPort),
                               QStringLiteral("--dns"), QStringLiteral("virtual"),
                               QStringLiteral("--dns-addr"), QStringLiteral("1.1.1.1")};
@@ -335,6 +335,12 @@ bool MacTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, con
         if (m_state->proc->state() != QProcess::Running) {
             clearTun();
             error = QStringLiteral("tun2proxy (sudo) exited immediately — see the Log page.");
+            return false;
+        }
+        if (!setupTunRoutes(error)) {
+            m_state->proc->terminate();
+            waitWithEvents(*m_state->proc, 3000);
+            clearTun();
             return false;
         }
         m_state->timer->start(1000);
@@ -408,6 +414,12 @@ bool MacTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, con
         error = QStringLiteral("tun2proxy exited immediately — see tun-core.log.");
         return false;
     }
+    if (!setupTunRoutes(error)) {
+        QString out, killError;
+        runElevatedCapture(QStringLiteral("kill %1").arg(pid), out, killError);
+        clearTun();
+        return false;
+    }
     m_state->timer->start(1000);
     emitStateChanged();
     return true;
@@ -422,6 +434,7 @@ void MacTunBackend::stopTun()
             m_state->proc->kill();
             waitWithEvents(*m_state->proc, 2000);
         }
+        removeTunRoutes();
         restoreSystemDnsSnapshot();
         clearTun();
         emitStateChanged();
@@ -429,6 +442,7 @@ void MacTunBackend::stopTun()
     }
     const qint64 pid = (m_state->childPid > 0 ? m_state->childPid : m_state->pid);
     if (pid <= 0) {
+        removeTunRoutes();
         restoreSystemDnsSnapshot();
         return;
     }
@@ -442,7 +456,8 @@ void MacTunBackend::stopTun()
         if (ok) {
             for (int i = 0; i < 8 && pidAlive(pid); ++i)
                 sleepWithEvents(250);
-            restoreSystemDnsSnapshot();
+            removeTunRoutes();
+        restoreSystemDnsSnapshot();
             clearTun();
             emitStateChanged();
             return;
@@ -457,7 +472,8 @@ void MacTunBackend::stopTun()
         runElevatedCapture(QStringLiteral("kill -9 %1").arg(pid), out, error);
         sleepWithEvents(300);
     }
-    restoreSystemDnsSnapshot();
+    removeTunRoutes();
+        restoreSystemDnsSnapshot();
     clearTun();
     emitStateChanged();
 }
@@ -523,6 +539,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
     // deletes the helper copy + stamps on clean quit (removeInstalledHelper).
     const QString sudoers =
         QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, /bin/kill *, "
+                       "/sbin/route *, "
                        "/usr/sbin/scutil, "
                        "/usr/sbin/networksetup -setdnsservers *, "
                        "/usr/sbin/networksetup -getdnsservers *, "
@@ -542,7 +559,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7; "
                        "(grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local 2>/dev/null) || true")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
-                 shellQuote(version + QStringLiteral("-rm1")), shellQuote(versionFileFor(bundledBinary)),
+                 shellQuote(version + QStringLiteral("-rm2")), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
     if (installAttempted)
@@ -735,6 +752,124 @@ void MacTunBackend::restoreSystemDnsSnapshot()
         // Keep the snapshot: startup recovery retries on next launch.
         logLineTun(trTun("Could not restore system DNS."));
     }
+}
+
+bool MacTunBackend::runRouteSequence(const QList<QStringList> &commands, int firstRequiredIndex)
+{
+    // Prefer password-less sudo route (helper sudoers rule); fall back to
+    // one elevated shell for the whole sequence (single prompt).
+    QProcess probe;
+    probe.start(QStringLiteral("/usr/bin/sudo"),
+                {QStringLiteral("-n"), QStringLiteral("/sbin/route"), QStringLiteral("-n"),
+                 QStringLiteral("get"), QStringLiteral("default")});
+    const bool sudoOk = probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
+    if (sudoOk) {
+        for (int i = 0; i < commands.size(); ++i) {
+            QProcess proc;
+            QStringList args{QStringLiteral("-n"), QStringLiteral("/sbin/route")};
+            args += commands.at(i);
+            proc.start(QStringLiteral("/usr/bin/sudo"), args);
+            const bool ok = proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+            if (!ok && i >= firstRequiredIndex)
+                return false;
+        }
+        return true;
+    }
+    // Deletes separated by ';', required adds chained by '&&'.
+    QString shell;
+    for (int i = 0; i < commands.size(); ++i) {
+        QStringList tokens{QStringLiteral("route")};
+        tokens += commands.at(i);
+        QStringList quoted;
+        for (const QString &tok : tokens)
+            quoted.append(shellQuote(tok));
+        if (i > 0)
+            shell += (i >= firstRequiredIndex) ? QStringLiteral(" && ") : QStringLiteral("; ");
+        shell += quoted.join(QLatin1Char(' '));
+        if (i < firstRequiredIndex)
+            shell += QStringLiteral(" 2>/dev/null");
+    }
+    QString out, error;
+    return runElevatedCapture(shell, out, error);
+}
+
+bool MacTunBackend::setupTunRoutes(QString &error)
+{
+    if (m_routesInstalled)
+        return true;
+    // Original default gateway/interface (read-only, no sudo needed).
+    QString origGw;
+    QString origIface;
+    {
+        QProcess proc;
+        proc.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
+        if (proc.waitForFinished(5000)) {
+            const QString out = QString::fromUtf8(proc.readAllStandardOutput());
+            static const QRegularExpression gwRe(QStringLiteral("gateway:\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
+            static const QRegularExpression ifRe(QStringLiteral("interface:\\s*(\\S+)"));
+            const auto gm = gwRe.match(out);
+            const auto im = ifRe.match(out);
+            if (gm.hasMatch())
+                origGw = gm.captured(1);
+            if (im.hasMatch())
+                origIface = im.captured(1);
+        }
+    }
+    if (origGw.isEmpty() || origIface.isEmpty()) {
+        error = QStringLiteral("Cannot determine default gateway/interface for TUN routes.");
+        return false;
+    }
+    // Tunnel gateway = peer address of utun100 (assigned by tun2proxy).
+    QString tunGw;
+    for (int i = 0; i < 20 && tunGw.isEmpty(); ++i) {
+        QProcess proc;
+        proc.start(QStringLiteral("/sbin/ifconfig"), {QStringLiteral("utun100")});
+        if (proc.waitForFinished(2000) && proc.exitCode() == 0) {
+            static const QRegularExpression peerRe(QStringLiteral("-->\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
+            const auto m = peerRe.match(QString::fromUtf8(proc.readAllStandardOutput()));
+            if (m.hasMatch())
+                tunGw = m.captured(1);
+        }
+        if (tunGw.isEmpty())
+            sleepWithEvents(250);
+    }
+    if (tunGw.isEmpty()) {
+        error = QStringLiteral("tun2proxy interface did not come up.");
+        return false;
+    }
+    m_routesOrigGateway = origGw;
+    m_routesOrigIface = origIface;
+    m_routesInstalled = true;
+    const QList<QStringList> seq{
+        {QStringLiteral("delete"), QStringLiteral("default")},
+        {QStringLiteral("delete"), QStringLiteral("default"), QStringLiteral("-ifscope"), origIface},
+        {QStringLiteral("add"), QStringLiteral("default"), tunGw},
+        {QStringLiteral("add"), QStringLiteral("default"), origGw, QStringLiteral("-ifscope"), origIface},
+    };
+    if (!runRouteSequence(seq, 2)) {
+        removeTunRoutes();
+        error = QStringLiteral("Failed to install TUN routes.");
+        return false;
+    }
+    return true;
+}
+
+bool MacTunBackend::removeTunRoutes()
+{
+    if (!m_routesInstalled)
+        return true;
+    const QList<QStringList> seq{
+        {QStringLiteral("delete"), QStringLiteral("default")},
+        {QStringLiteral("delete"), QStringLiteral("default"), QStringLiteral("-ifscope"), m_routesOrigIface},
+        {QStringLiteral("add"), QStringLiteral("default"), m_routesOrigGateway},
+    };
+    const bool ok = runRouteSequence(seq, 2);
+    if (ok) {
+        m_routesInstalled = false;
+    } else {
+        logLineTun(trTun("Could not restore default route."));
+    }
+    return ok;
 }
 
 void MacTunBackend::applyInterfaceDns()

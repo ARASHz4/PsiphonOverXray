@@ -32,4 +32,13 @@ private:
     QString tunDnsServiceName() const;
     QString tunDnsBackupPath() const;
     QString dnsSnapshotPath() const;
+    // Default-route management for tun2proxy (launched without --setup so
+    // it never rewrites the Wi-Fi service DNS / /etc/resolv.conf): the app
+    // installs the tunnel default route itself and restores the original.
+    bool setupTunRoutes(QString &error);
+    bool removeTunRoutes();
+    bool runRouteSequence(const QList<QStringList> &commands, int firstRequiredIndex);
+    QString m_routesOrigGateway;
+    QString m_routesOrigIface;
+    bool m_routesInstalled = false;
 };

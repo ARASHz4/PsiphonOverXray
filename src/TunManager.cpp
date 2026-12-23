@@ -116,14 +116,17 @@ void TunManager::applyInterfaceDns()
 {
     if (!m_backend)
         return;
-    // The DNS address depends on the tunnel engine: the sing-box
-    // pre-core hijacks port 53 at its tunnel address (172.28.0.2);
-    // tun2proxy's virtual DNS only answers queries destined inside its
-    // pool 198.18.0.0/15, so pointing the resolver at 172.28.0.2 there
-    // leaves DNS completely dead (no site resolves).
-    m_backend->setDnsServerAddress(m_engine == QStringLiteral("tun2proxy")
-                                       ? QStringLiteral("198.18.0.1")
-                                       : QStringLiteral("172.28.0.2"));
+    // tun2proxy mode must not touch system DNS in any form: no scoped
+    // per-interface DNS either. Its virtual DNS intercepts port-53 traffic
+    // routed into the tunnel (default route installed by the backend) and
+    // answers with fake-pool IPs, so client resolution works without
+    // pointing the resolver anywhere. (The engine-side forced resolver and
+    // server-IP pinning handle the engine's own lookups.)
+    if (m_engine == QStringLiteral("tun2proxy"))
+        return;
+    // sing-box pre-core hijacks port 53 at its tunnel address (172.28.0.2);
+    // point the scoped resolver there so queries enter the tunnel.
+    m_backend->setDnsServerAddress(QStringLiteral("172.28.0.2"));
     m_backend->applyInterfaceDns();
 }
 
