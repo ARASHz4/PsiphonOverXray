@@ -18,9 +18,20 @@ void LibraryManager::setPingSuffix(int row, const QString &text)
 {
     if (row < 0 || row >= m_links.size())
         return;
-    if (row >= m_pingSuffixes.size())
-        m_pingSuffixes.resize(m_links.size());
-    m_pingSuffixes[row] = text;
+    setPingSuffixForPayload(m_links.at(row), text);
+}
+
+void LibraryManager::setPingSuffixForPayload(const QString &payload, const QString &text)
+{
+    if (!payload.isEmpty())
+        m_pingByPayload.insert(payload, text);
+}
+
+QString LibraryManager::pingSuffixForFlat(int flat) const
+{
+    if (flat < 0 || flat >= m_links.size())
+        return QString();
+    return m_pingByPayload.value(m_links.at(flat));
 }
 
 void LibraryManager::toggleCollapsed(int entryIndex)
@@ -46,7 +57,10 @@ void LibraryManager::rebuild(int restoreFlatIndex)
             m_links.append(e.payload);
         }
     }
-    m_pingSuffixes.assign(m_links.size(), QString());
+    // Ping results intentionally survive rebuilds: they are keyed by
+    // payload (see pingSuffixForFlat), so deletions/additions/updates
+    // keep each remaining config's own result instead of clearing all
+    // of them or shifting them onto the wrong rows.
     m_selectedFlat = (restoreFlatIndex >= 0 && restoreFlatIndex < m_links.size()) ? restoreFlatIndex : -1;
     emit changed();
 }

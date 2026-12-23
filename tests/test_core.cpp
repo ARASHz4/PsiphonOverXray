@@ -7,6 +7,7 @@
 #include <QTemporaryDir>
 
 #include "AppSettings.h"
+#include "LibraryManager.h"
 #include "LinkConverter.h"
 #include "RegionCatalog.h"
 #include "TrafficMonitor.h"
@@ -86,6 +87,43 @@ private slots:
         QCOMPARE(settings.value(QStringLiteral("address")).toString(), QStringLiteral("example.com"));
         QCOMPARE(settings.value(QStringLiteral("port")).toInt(), 443);
         QCOMPARE(settings.value(QStringLiteral("id")).toString(), QStringLiteral("11111111-2222-3333-4444-555555555555"));
+    }
+
+    void pingSurvivesDeletion()
+    {
+        // Ping results are keyed by config payload, not flat index: after
+        // deleting a config (and the rebuild AppController performs),
+        // each remaining config keeps its own result.
+        AppSettingsData saved;
+        saved.configLinks = {QStringLiteral("vless://a@example.com:443#aaa"),
+                             QStringLiteral("vless://b@example.com:443#bbb"),
+                             QStringLiteral("vless://c@example.com:443#ccc")};
+        LibraryManager lib;
+        lib.load(saved);
+        QCOMPARE(lib.links().size(), 3);
+        lib.setPingSuffix(0, QStringLiteral("111 ms"));
+        lib.setPingSuffix(1, QStringLiteral("222 ms"));
+        lib.setPingSuffix(2, QStringLiteral("Timeout"));
+
+        QVERIFY(lib.removeConfigAtFlat(0));
+        lib.rebuild(-1);
+        QCOMPARE(lib.links().size(), 2);
+        QCOMPARE(lib.pingSuffixForFlat(0), QStringLiteral("222 ms"));
+        QCOMPARE(lib.pingSuffixForFlat(1), QStringLiteral("Timeout"));
+
+        // Deleting a whole subscription entry likewise keeps survivors.
+        LibraryManager::Entry sub;
+        sub.isSubscription = true;
+        sub.url = QStringLiteral("https://example.com/sub");
+        sub.links = {QStringLiteral("vless://x@example.com:443#xxx")};
+        lib.appendEntry(sub);
+        lib.rebuild(-1);
+        lib.setPingSuffix(2, QStringLiteral("333 ms"));
+        QVERIFY(lib.removeEntry(2));
+        lib.rebuild(-1);
+        QCOMPARE(lib.links().size(), 2);
+        QCOMPARE(lib.pingSuffixForFlat(0), QStringLiteral("222 ms"));
+        QCOMPARE(lib.pingSuffixForFlat(1), QStringLiteral("Timeout"));
     }
 
     void hy2LinkUsesSingBox()

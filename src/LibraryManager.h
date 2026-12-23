@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QMap>
 #include <QObject>
 #include <QSet>
 #include <QStringList>
@@ -27,8 +28,11 @@ public:
     const QStringList &links() const { return m_links; }
     int selectedFlat() const { return m_selectedFlat; }
     void setSelectedFlat(int flat) { m_selectedFlat = flat; }
-    const QStringList &pingSuffixes() const { return m_pingSuffixes; }
+    // Ping results are keyed by config payload (not flat index) so they
+    // survive deletions/rebuilds and follow their config when rows shift.
+    QString pingSuffixForFlat(int flat) const;
     void setPingSuffix(int row, const QString &text);
+    void setPingSuffixForPayload(const QString &payload, const QString &text);
 
     bool isCollapsed(const Entry &entry) const { return m_collapsedSubUrls.contains(entry.url); }
     void toggleCollapsed(int entryIndex);
@@ -53,6 +57,6 @@ private:
     QList<Entry> m_entries;
     QStringList m_links;
     int m_selectedFlat = -1;
-    QStringList m_pingSuffixes;
+    QMap<QString, QString> m_pingByPayload;
     QSet<QString> m_collapsedSubUrls;
 };

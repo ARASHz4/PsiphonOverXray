@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QMap>
 #include <QObject>
 #include <QStringList>
 #include <QSystemTrayIcon>
@@ -206,6 +207,10 @@ private:
 
     PingManager *m_pinger = nullptr;
     LibraryManager *m_library = nullptr;
+    // Payload captured when a config ping starts, keyed by row: if the
+    // library changes while the ping runs, the result still lands on the
+    // config that was actually pinged (results are payload-keyed).
+    QMap<int, QString> m_pingPayloadByRow;
     TrafficMonitor *m_traffic = nullptr;
     bool m_wantConnected = false;  // user asked for a live session (watchdog restarts dropped parts)
     bool m_watchdogCooling = false;

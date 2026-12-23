@@ -496,6 +496,8 @@ void AppController::pingAll()
 
 void AppController::setConfigPingText(int row, const QString &text)
 {
+    if (row >= 0 && row < m_library->links().size())
+        m_pingPayloadByRow.insert(row, m_library->links().at(row));
     m_library->setPingSuffix(row, text);
     // The QML model is configRows (NOTIFY uiStateChanged): without this the
     // per-row ping text is computed but never shown in the QML ping column.
@@ -511,7 +513,13 @@ void AppController::onPingRowFinished(int row, bool ok, bool timedOut, qint64 ms
 {
     const QString result = ok ? trText("%1 ms").arg(ms)
                               : (timedOut ? trText("Timeout") : trText("Failed"));
-    setConfigPingText(row, result);
+    const QString payload = m_pingPayloadByRow.take(row);
+    if (!payload.isEmpty()) {
+        m_library->setPingSuffixForPayload(payload, result);
+        emit uiStateChanged();
+    } else {
+        setConfigPingText(row, result);
+    }
     appendLog(trText("Ping %1: %2").arg(row + 1).arg(result));
 }
 
@@ -920,7 +928,7 @@ QVariantList AppController::configRows() const
             rows.append(g);
             for (const QString &link : entry.links) {
                 QVariantMap m;
-                const QString suffix = flat < m_library->pingSuffixes().size() ? m_library->pingSuffixes().at(flat) : QString();
+                const QString suffix = m_library->pingSuffixForFlat(flat);
                 m.insert(QStringLiteral("name"), displayNameForEntry(link));
                 m.insert(QStringLiteral("isGroup"), false);
                 m.insert(QStringLiteral("collapsed"), false);
@@ -936,7 +944,7 @@ QVariantList AppController::configRows() const
             }
         } else {
             QVariantMap m;
-            const QString suffix = flat < m_library->pingSuffixes().size() ? m_library->pingSuffixes().at(flat) : QString();
+            const QString suffix = m_library->pingSuffixForFlat(flat);
             m.insert(QStringLiteral("name"), displayNameForEntry(entry.payload));
             m.insert(QStringLiteral("isGroup"), false);
             m.insert(QStringLiteral("collapsed"), false);
