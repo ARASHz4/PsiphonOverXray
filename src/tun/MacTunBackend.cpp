@@ -317,7 +317,11 @@ bool MacTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, con
     const QStringList tunArgs{QStringLiteral("--tun"), QStringLiteral("utun100"),
                               QStringLiteral("--proxy"), QStringLiteral("socks5://127.0.0.1:%1").arg(socksPort),
                               QStringLiteral("--dns"), QStringLiteral("virtual"),
-                              QStringLiteral("--dns-addr"), QStringLiteral("1.1.1.1")};
+                              QStringLiteral("--dns-addr"), QStringLiteral("1.1.1.1"),
+                              // warn, not info: at default verbosity tun2proxy logs
+                              // every session; its stdout is a QProcess pipe here
+                              // and the flood stalls the UI thread / pipe reads.
+                              QStringLiteral("--verbosity"), QStringLiteral("warn")};
     if (tunSudoReadyFor(binaryPath)) {
         m_state->proc->setProperty("tunLogPath", logPath);
         QStringList args{QStringLiteral("-n"), installedPathFor(binaryPath)};

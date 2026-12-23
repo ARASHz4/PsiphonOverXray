@@ -127,7 +127,8 @@ bool LinuxTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, c
                               QStringLiteral("--tun"), QStringLiteral("utun100"),
                               QStringLiteral("--proxy"), QStringLiteral("socks5://127.0.0.1:%1").arg(socksPort),
                               QStringLiteral("--dns"), QStringLiteral("virtual"),
-                              QStringLiteral("--dns-addr"), QStringLiteral("1.1.1.1")};
+                              QStringLiteral("--dns-addr"), QStringLiteral("1.1.1.1"),
+                              QStringLiteral("--verbosity"), QStringLiteral("warn")};
     QString program;
     QStringList target{binaryPath};
     target += tunArgs;
