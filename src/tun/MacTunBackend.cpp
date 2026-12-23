@@ -138,7 +138,7 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     // The stamp carries a suffix revision so older installs (whose sudoers
     // lacks the quit-time rm rule) mismatch once and get rebuilt.
     if (installedVersion.isEmpty()
-        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm4"))
+        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm6"))
         return false;
     // Probe the exact sudo entry this binary will use.
     if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
@@ -545,7 +545,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
     // The rm rule has NO wildcards and an exact argument list: it only ever
     // deletes the helper copy + stamps on clean quit (removeInstalledHelper).
     const QString sudoers =
-        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, %2/xray run *, %2/xray version, /bin/kill *, "
+        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, %2/xray run *, %2/xray version, /bin/kill *, /sbin/pfctl -F states, "
                        "/sbin/route *, "
                        "/usr/sbin/scutil, "
                        "/usr/sbin/networksetup -setdnsservers *, "
@@ -566,7 +566,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7; "
                        "(grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local 2>/dev/null) || true")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
-                 shellQuote(version + QStringLiteral("-rm4")), shellQuote(versionFileFor(bundledBinary)),
+                 shellQuote(version + QStringLiteral("-rm6")), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
     if (installAttempted)
@@ -579,23 +579,6 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
     }
     emitOutput(QStringLiteral("Password-less TUN helper installed (one-time setup)."));
     return true;
-}
-bool MacTunBackend::ensurePamTid(QString &error)
-{
-    {
-        QFile pam(QStringLiteral("/etc/pam.d/sudo_local"));
-        if (pam.open(QIODevice::ReadOnly) && pam.readAll().contains("pam_tid"))
-            return true;
-    }
-    const QString shell =
-        QStringLiteral("touch /etc/pam.d/sudo_local && "
-                       "(grep -q pam_tid /etc/pam.d/sudo_local || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local)");
-    QString out;
-    if (!runElevatedCapture(shell, out, error))
-        return false;
-    emitOutput(QStringLiteral("Touch ID for sudo enabled (pam_tid)."));
-    return true;
-    return false;
 }
 void MacTunBackend::removeInstalledHelper()
 {
@@ -708,34 +691,6 @@ static bool runSudoScutil(const QString &script)
     proc.write(script.toUtf8());
     proc.closeWriteChannel();
     return proc.waitForFinished(5000) && proc.exitCode() == 0;
-}
-
-void MacTunBackend::snapshotSystemDns()
-{
-    // Record the Wi-Fi service DNS exactly as it was before tun2proxy
-    // --setup rewrites it: "auto" (DHCP, nothing set) or the explicit list.
-    // tun2proxy's own restore cannot distinguish the two (the state store
-    // shows effective servers either way) and turns Automatic into an
-    // explicit static entry — a DNS the user never set.
-    if (m_supportDir.isEmpty() || QFile::exists(dnsSnapshotPath()))
-        return; // keep the original snapshot from before the tunnel
-    QProcess proc;
-    proc.start(QStringLiteral("/usr/sbin/networksetup"),
-               {QStringLiteral("-getdnsservers"), tunDnsServiceName()});
-    if (!proc.waitForStarted(3000) || !proc.waitForFinished(5000))
-        return;
-    const QString out = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
-    QString content;
-    if (out.contains(QStringLiteral("There aren't any DNS Servers"))) {
-        content = QStringLiteral("auto\n");
-    } else {
-        content = QStringLiteral("explicit\n");
-        for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
-            content += line.trimmed() + QLatin1Char('\n');
-    }
-    QFile f(dnsSnapshotPath());
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
-        f.write(content.toUtf8());
 }
 
 void MacTunBackend::restoreSystemDnsSnapshot()
@@ -895,6 +850,61 @@ bool MacTunBackend::removeTunRoutes()
     return ok;
 }
 
+void MacTunBackend::flushConnectionStates()
+{
+    // Reset pre-existing flows so apps abandon direct connections made
+    // before the tunnel and reconnect through it (established sockets do
+    // not migrate when routes change; browsers would otherwise keep
+    // showing the old direct IP until their pooled connections expire).
+    QProcess proc;
+    proc.start(QStringLiteral("/usr/bin/sudo"),
+               {QStringLiteral("-n"), QStringLiteral("/sbin/pfctl"), QStringLiteral("-F"),
+                QStringLiteral("states")});
+    const bool ok = proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+    if (!ok)
+        logLineTun(trTun("Could not flush existing connections; reopening apps may be needed."));
+    // Resolver cache: drop stale (pre-tunnel) answers so fresh queries go
+    // through the captured path immediately.
+    QProcess::execute(QStringLiteral("/usr/bin/dscacheutil"), {QStringLiteral("-flushcache")});
+    QProcess pg;
+    pg.start(QStringLiteral("/usr/bin/pgrep"), {QStringLiteral("mDNSResponder")});
+    if (pg.waitForFinished(3000)) {
+        bool okNum = false;
+        const qint64 pid = QString::fromUtf8(pg.readAllStandardOutput()).split(QLatin1Char('\n'))
+                               .first().trimmed().toLongLong(&okNum);
+        if (okNum && pid > 0) {
+            QProcess kill;
+            kill.start(QStringLiteral("/usr/bin/sudo"),
+                       {QStringLiteral("-n"), QStringLiteral("/bin/kill"), QStringLiteral("-HUP"),
+                        QString::number(pid)});
+            kill.waitForFinished(5000);
+        }
+    }
+}
+
+void MacTunBackend::applyScopedDns()
+{
+    // Route capture first (host routes for the configured DNS servers),
+    // then scoped per-interface DNS pointing at the tunnel DNS address.
+    // Scoped DNS is what actually stops link-local IPv6 resolver traffic:
+    // fe80:: servers cannot be routed via the tunnel gateway, and without
+    // a scoped server the system resolver keeps querying them directly
+    // via en0 (the Xray DNS leak). Scoped state lives in the dynamic
+    // store keyed to utun100 and is removed on stop (see
+    // removeInterfaceDns); the Wi-Fi service DNS is never modified.
+    applyInterfaceDns();
+    const QString script = QStringLiteral(
+        "d.init\n"
+        "d.add ServerAddresses * %1\n"
+        "set State:/Network/Interface/utun100/DNS\n"
+        "quit\n")
+                               .arg(m_dnsServer);
+    if (runSudoScutil(script))
+        logLineTun(trTun("Tunnel interface DNS set (%1).").arg(m_dnsServer));
+    else
+        logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
+}
+
 void MacTunBackend::applyInterfaceDns()
 {
     // Route-based DNS capture WITHOUT touching any DNS setting: read the
@@ -910,12 +920,14 @@ void MacTunBackend::applyInterfaceDns()
         return;
     }
     QStringList ips;
+    QStringList ipsV6;
     {
         QProcess proc;
         proc.start(QStringLiteral("/usr/sbin/scutil"), {QStringLiteral("--dns")});
         if (proc.waitForFinished(5000)) {
+            const QString out = QString::fromUtf8(proc.readAllStandardOutput());
             static const QRegularExpression nsRe(QStringLiteral("nameserver\\[\\d+\\]\\s*:\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
-            auto it = nsRe.globalMatch(QString::fromUtf8(proc.readAllStandardOutput()));
+            auto it = nsRe.globalMatch(out);
             while (it.hasNext()) {
                 const QString ip = it.next().captured(1);
                 // Skip tunnel-internal addresses if a previous scoped
@@ -924,39 +936,98 @@ void MacTunBackend::applyInterfaceDns()
                     && ip != QStringLiteral("10.0.0.1") && !ips.contains(ip))
                     ips.append(ip);
             }
+            // IPv6 DNS servers too (leak tests prefer v6): queries to them
+            // exit via en0 otherwise. Link-local fe80::/10 servers are
+            // included as well (scope suffix stripped by the regex): a
+            // host route via the tunnel v6 gateway captures them into the
+            // tunnel even though they are normally on-link only.
+            static const QRegularExpression ns6Re(QStringLiteral("nameserver\\[\\d+\\]\\s*:\\s*([0-9a-fA-F:]+)"));
+            auto it6 = ns6Re.globalMatch(out);
+            while (it6.hasNext()) {
+                QString ip = it6.next().captured(1);
+                const QString lower = ip.toLower();
+                if (ip != QStringLiteral("::1") && !lower.startsWith(QStringLiteral("fdfe:dcba:9876:"))
+                    && !ipsV6.contains(ip))
+                    ipsV6.append(ip);
+            }
         }
     }
-    if (ips.isEmpty()) {
+    // IPv6 capture only where the tunnel has a v6 gateway (sing-box/Xray
+    // pre-cores at fdfe:dcba:9876::1; tun2proxy has none without -6).
+    const bool hasV6Gw = m_dnsServer == QStringLiteral("172.28.0.2");
+    if (ips.isEmpty() && ipsV6.isEmpty()) {
         logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
         return;
     }
-    QList<QStringList> seq;
-    for (const QString &ip : ips)
-        seq.append({QStringLiteral("add"), QStringLiteral("-host"), ip, gw});
-    if (runRouteSequence(seq, 0)) {
-        m_dnsRouteIps = ips;
-        m_dnsRouteGateway = gw;
-        m_dnsApplied = true;
-        logLineTun(trTun("DNS capture routes installed for %1 server(s).").arg(ips.size()));
-    } else {
-        logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
+    if (!hasV6Gw)
+        ipsV6.clear();
+    // Install each host route independently: one rejected route (e.g. a
+    // link-local IPv6 server the kernel refuses to route via the tunnel
+    // gateway) must not abort capture for the remaining servers.
+    QStringList installed;
+    for (const QString &ip : ips) {
+        if (runRouteCommand({QStringLiteral("add"), QStringLiteral("-host"), ip, gw}))
+            installed.append(ip);
     }
+    QStringList installedV6;
+    for (const QString &ip : ipsV6) {
+        if (runRouteCommand({QStringLiteral("add"), QStringLiteral("-inet6"), QStringLiteral("-host"), ip,
+                             QStringLiteral("fdfe:dcba:9876::1")}))
+            installedV6.append(ip);
+    }
+    if (installed.isEmpty() && installedV6.isEmpty()) {
+        logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
+        return;
+    }
+    m_dnsRouteIps = installed;
+    m_dnsRouteIpsV6 = installedV6;
+    m_dnsRouteGateway = gw;
+    m_dnsApplied = true;
+    logLineTun(trTun("DNS capture routes installed for %1 server(s).").arg(installed.size() + installedV6.size()));
+}
+
+bool MacTunBackend::runRouteCommand(const QStringList &args)
+{
+    if (m_routeSudoOk < 0) {
+        QProcess probe;
+        probe.start(QStringLiteral("/usr/bin/sudo"),
+                    {QStringLiteral("-n"), QStringLiteral("/sbin/route"), QStringLiteral("-n"),
+                     QStringLiteral("get"), QStringLiteral("default")});
+        m_routeSudoOk = (probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0) ? 1 : 0;
+    }
+    if (m_routeSudoOk == 1) {
+        QProcess proc;
+        QStringList full{QStringLiteral("-n"), QStringLiteral("/sbin/route")};
+        full += args;
+        proc.start(QStringLiteral("/usr/bin/sudo"), full);
+        return proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+    }
+    QStringList tokens{QStringLiteral("/sbin/route")};
+    tokens += args;
+    QStringList quoted;
+    for (const QString &tok : tokens)
+        quoted.append(shellQuote(tok));
+    QString out, error;
+    return runElevatedCapture(quoted.join(QLatin1Char(' ')), out, error);
 }
 void MacTunBackend::removeInterfaceDns()
 {
-    if (m_dnsRouteIps.isEmpty()) {
-        // No capture routes from this session: fall back to removing any
-        // legacy scoped DNS state from older builds.
+    // Always drop any scoped DNS state for utun100 (set by applyScopedDns
+    // for sing-box/Xray, or left by older builds).
+    {
         const QString script = QStringLiteral("remove State:/Network/Interface/utun100/DNS\nquit\n");
         runSudoScutil(script);
+    }
+    if (m_dnsRouteIps.isEmpty() && m_dnsRouteIpsV6.isEmpty()) {
         m_dnsApplied = false;
         return;
     }
-    QList<QStringList> seq;
     for (const QString &ip : m_dnsRouteIps)
-        seq.append({QStringLiteral("delete"), QStringLiteral("-host"), ip});
-    runRouteSequence(seq, seq.size()); // best-effort: ignore failures
+        runRouteCommand({QStringLiteral("delete"), QStringLiteral("-host"), ip});
+    for (const QString &ip : m_dnsRouteIpsV6)
+        runRouteCommand({QStringLiteral("delete"), QStringLiteral("-inet6"), QStringLiteral("-host"), ip});
     m_dnsRouteIps.clear();
+    m_dnsRouteIpsV6.clear();
     m_dnsRouteGateway.clear();
     m_dnsApplied = false;
 }

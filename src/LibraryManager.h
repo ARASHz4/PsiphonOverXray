@@ -46,7 +46,6 @@ public:
     bool removeEntry(int entryIndex);
     bool removeConfigAtFlat(int flat);
     int flatStartForEntry(int entryIndex) const;
-    int entryIndexForFlat(int flat) const;
 
     static QString displayNameForLink(const QString &link);
 

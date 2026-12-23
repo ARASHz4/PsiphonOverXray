@@ -185,11 +185,6 @@ QString ProcessManager::findBinary(const QString &name) const
     return QString();
 }
 
-bool ProcessManager::startXray(const QString &binaryPath, const QString &configPath)
-{
-    return startEngine(binaryPath, {QStringLiteral("run"), QStringLiteral("-config"), configPath});
-}
-
 bool ProcessManager::startPsiphon(const QString &binaryPath, const QString &configPath,
                                   const QString &workDir)
 {
@@ -218,11 +213,6 @@ void ProcessManager::restartPsiphon(const QString &binaryPath, const QString &co
     m_psiphonRestartPending = true;
     m_psiphon->terminate();
     m_psiphonKillTimer->start();
-}
-
-void ProcessManager::restartXray(const QString &binaryPath, const QString &configPath)
-{
-    restartEngine(binaryPath, {QStringLiteral("run"), QStringLiteral("-config"), configPath});
 }
 
 bool ProcessManager::startEngine(const QString &binaryPath, const QStringList &args)
@@ -296,11 +286,6 @@ void ProcessManager::adoptTunPid(qint64 pid)
 {
     if (m_tunBackend)
         m_tunBackend->adoptTunPid(pid);
-}
-
-bool ProcessManager::ensurePamTid(QString &error)
-{
-    return m_tunBackend && m_tunBackend->ensurePamTid(error);
 }
 
 void ProcessManager::removeInstalledHelper()

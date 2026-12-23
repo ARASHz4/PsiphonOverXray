@@ -1820,6 +1820,22 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>TUN route setup failed (%1); relying on sing-box auto_route.</source>
       <translation>نصب route تونل ناموفق بود (%1)؛ به auto_route sing-box تکیه می‌شود.</translation>
     </message>
+    <message>
+      <source>Could not flush existing connections; reopening apps may be needed.</source>
+      <translation>فلش کردن کانکشن‌های قبلی ناموفق بود؛ ممکن است نیاز به باز و بسته کردن برنامه‌ها باشد.</translation>
+    </message>
+    <message>
+      <source>DNS kill switch enabled.</source>
+      <translation>کیل‌سوئیچ DNS فعال شد.</translation>
+    </message>
+    <message>
+      <source>DNS kill switch removed.</source>
+      <translation>کیل‌سوئیچ DNS غیرفعال شد.</translation>
+    </message>
+    <message>
+      <source>DNS kill switch failed (%1); DNS may leak.</source>
+      <translation>فعال‌سازی کیل‌سوئیچ DNS ناموفق بود (%1)؛ ممکن است DNS نشت کند.</translation>
+    </message>
 </context>
   <context>
     <name>AppController</name>

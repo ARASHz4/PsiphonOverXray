@@ -183,18 +183,6 @@ int LibraryManager::flatStartForEntry(int entryIndex) const
     return start;
 }
 
-int LibraryManager::entryIndexForFlat(int flat) const
-{
-    int counter = 0;
-    for (int e = 0; e < m_entries.size(); ++e) {
-        const int cnt = m_entries.at(e).isSubscription ? m_entries.at(e).links.size() : 1;
-        if (flat < counter + cnt)
-            return e;
-        counter += cnt;
-    }
-    return -1;
-}
-
 QString LibraryManager::displayNameForLink(const QString &link)
 {
     const QUrl u(link);

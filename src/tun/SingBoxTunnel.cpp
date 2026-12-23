@@ -87,7 +87,7 @@ void SingBoxTunnel::applyScopedDns()
     // tunnel. This is per-interface dynamic-store state only (removed on
     // stop), never the Wi-Fi service DNS.
     m_backend->setDnsServerAddress(QStringLiteral("172.28.0.2"));
-    m_backend->applyInterfaceDns();
+    m_backend->applyScopedDns();
 }
 
 void SingBoxTunnel::applySelector(bool psiphonActive)

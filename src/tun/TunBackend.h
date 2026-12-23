@@ -56,18 +56,14 @@ public:
     virtual void checkAlive() = 0;
     virtual void adoptTunPid(qint64 pid) = 0;
     virtual bool ensureTunSudoers(const QString &bundledBinary, QString &error, bool *installAttempted) = 0;
-    virtual bool ensurePamTid(QString &error) = 0;
     virtual void removeInstalledHelper() = 0;
 
     virtual QString defaultInterfaceName() const = 0;
     virtual void applyInterfaceDns() = 0;
     virtual void removeInterfaceDns() = 0;
     virtual void restoreLegacyDns(bool allowElevatedFallback) = 0;
-    // tun2proxy --setup rewrites the Wi-Fi service DNS (and /etc/resolv.conf)
-    // and restores it imperfectly (DHCP-automatic becomes explicit). The
-    // macOS backend snapshots the exact pre-tunnel service DNS before
-    // launch and restores it on stop/startup-recovery. No-ops elsewhere.
-    virtual void snapshotSystemDns() {}
+    // Restores a pre-tunnel service-DNS snapshot left by older builds
+    // (cleaned up on stop/startup-recovery). No-op elsewhere / when absent.
     virtual void restoreSystemDnsSnapshot() {}
     // App-managed default route via the tunnel gateway (macOS: installed
     // for tun2proxy, and for sing-box as a guarantee on top of its
@@ -78,6 +74,16 @@ public:
         return true;
     }
     virtual bool removeDefaultRoutes() { return true; }
+    // Reset pre-existing connections system-wide after the tunnel is up
+    // (macOS: pfctl state flush + resolver cache flush), so apps drop
+    // direct connections established before the tunnel instead of
+    // holding them until they time out. No-op on other platforms.
+    virtual void flushConnectionStates() {}
+    // Engine-level DNS capture (default: the platform mechanism in
+    // applyInterfaceDns). macOS additionally sets scoped per-interface
+    // DNS for sing-box/Xray so the resolver prefers tunnel DNS over any
+    // link-local/RA IPv6 servers that cannot be routed into the tunnel.
+    virtual void applyScopedDns() { applyInterfaceDns(); }
     // Name of a foreign utun/tun owning the default route, or empty.
     virtual QString foreignTunInterface() const = 0;
 

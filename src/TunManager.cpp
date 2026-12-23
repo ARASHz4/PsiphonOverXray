@@ -128,11 +128,6 @@ void TunManager::injectBind(QJsonObject &outbound, CoreEngine engine) const
     }
 }
 
-void TunManager::applyInterfaceDns()
-{
-    activeEngine()->applyScopedDns();
-}
-
 void TunManager::removeInterfaceDns()
 {
     if (m_backend)
@@ -151,7 +146,14 @@ bool TunManager::startPreCore(bool psiphonActive)
         return true;
     if (m_proc->tunRunning())
         return true;
-    return activeEngine()->start(psiphonActive);
+    if (!activeEngine()->start(psiphonActive))
+        return false;
+    // Tunnel is fully up (routes + DNS capture): reset flows established
+    // before it so apps reconnect through the tunnel immediately instead
+    // of holding direct connections until they expire.
+    if (m_backend)
+        m_backend->flushConnectionStates();
+    return true;
 }
 
 void TunManager::applySelector(bool psiphonActive)

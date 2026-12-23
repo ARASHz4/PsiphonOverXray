@@ -200,11 +200,6 @@ bool WindowsTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &
     error = QStringLiteral("Password-less TUN helper is not used on Windows (UAC prompt per TUN start).");
     return false;
 }
-bool WindowsTunBackend::ensurePamTid(QString &error)
-{
-    Q_UNUSED(error);
-    return false;
-}
 void WindowsTunBackend::removeInstalledHelper()
 {
     // No installed helper copy exists on Windows.

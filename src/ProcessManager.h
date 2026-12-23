@@ -25,12 +25,10 @@ public:
     bool psiphonRunning() const;
     QString findBinary(const QString &name) const;
 
-    bool startXray(const QString &binaryPath, const QString &configPath);
     bool startPsiphon(const QString &binaryPath, const QString &configPath, const QString &workDir);
     void restartPsiphon(const QString &binaryPath, const QString &configPath, const QString &workDir);
     bool startEngine(const QString &binaryPath, const QStringList &args);
     void restartEngine(const QString &binaryPath, const QStringList &args);
-    void restartXray(const QString &binaryPath, const QString &configPath);
     void stopPsiphon();
     void stopAll();
 
@@ -44,7 +42,6 @@ public:
     // single elevated prompt; *installAttempted reports whether that prompt
     // was shown this call so the caller never prompts a second time.
     bool ensureTunSudoers(const QString &bundledBinary, QString &error, bool *installAttempted = nullptr);
-    bool ensurePamTid(QString &error);
     // Deletes the root-owned helper copy (and its VERSION stamps) on clean
     // quit, so no standing NOPASSWD copy persists between runs. The next
     // TUN start recreates it via ensureTunSudoers (one elevated prompt).

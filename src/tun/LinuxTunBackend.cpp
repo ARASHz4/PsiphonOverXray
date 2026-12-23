@@ -221,11 +221,6 @@ bool LinuxTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &er
     error = QStringLiteral("Password-less TUN helper is not used on Linux (pkexec prompt per TUN start).");
     return false;
 }
-bool LinuxTunBackend::ensurePamTid(QString &error)
-{
-    Q_UNUSED(error);
-    return false;
-}
 void LinuxTunBackend::removeInstalledHelper()
 {
     // No installed helper copy exists on Linux.

@@ -17,7 +17,6 @@ public:
     void checkAlive() override;
     void adoptTunPid(qint64 pid) override;
     bool ensureTunSudoers(const QString &bundledBinary, QString &error, bool *installAttempted) override;
-    bool ensurePamTid(QString &error) override;
     void removeInstalledHelper() override;
 
     QString defaultInterfaceName() const override;

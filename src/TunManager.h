@@ -52,7 +52,6 @@ signals:
 
 private:
     TunnelEngine *activeEngine() const;
-    void applyInterfaceDns();
     void removeInterfaceDns();
     void restoreLegacyDns(bool allowElevatedFallback);
 

@@ -87,6 +87,27 @@ QJsonObject buildXrayTunConfig(bool psiphonActive, const QString &bindInterface)
     dnsSettings.insert(QStringLiteral("address"), QStringLiteral("1.1.1.1"));
     dnsSettings.insert(QStringLiteral("port"), 53);
     dnsOut.insert(QStringLiteral("settings"), dnsSettings);
+    // The dns outbound's own upstream queries must egress via the physical
+    // interface, not re-enter this tunnel (which loops them back into
+    // dns-out forever and starves resolution). Two belt-and-braces hooks:
+    // sockopt bind here, plus the inboundTag "dns" routing rule below.
+    if (!bindInterface.isEmpty()) {
+        QJsonObject sockopt;
+        sockopt.insert(QStringLiteral("interface"), bindInterface);
+        QJsonObject ss;
+        ss.insert(QStringLiteral("sockopt"), sockopt);
+        dnsOut.insert(QStringLiteral("streamSettings"), ss);
+    }
+    QJsonObject dnsInboundRule;
+    dnsInboundRule.insert(QStringLiteral("type"), QStringLiteral("field"));
+    dnsInboundRule.insert(QStringLiteral("inboundTag"), QJsonArray{QStringLiteral("dns")});
+    // Upstream DNS queries go through the proxy outbound (not direct):
+    // a direct egress from Xray itself is visible to the LAN/ISP and can
+    // loop back into this tunnel. The engine server IP is pinned at
+    // config-build time, so detouring DNS through the proxy cannot
+    // deadlock on resolving the proxy's own hostname.
+    dnsInboundRule.insert(QStringLiteral("outboundTag"),
+                          psiphonActive ? QStringLiteral("psiphon") : QStringLiteral("engine"));
     QJsonObject dnsRule;
     dnsRule.insert(QStringLiteral("type"), QStringLiteral("field"));
     dnsRule.insert(QStringLiteral("port"), QStringLiteral("53"));
@@ -103,7 +124,7 @@ QJsonObject buildXrayTunConfig(bool psiphonActive, const QString &bindInterface)
                           socksOutbound(QStringLiteral("psiphon"), RegionCatalog::kPsiphonSocksPort),
                           dnsOut, direct});
     QJsonObject routing;
-    routing.insert(QStringLiteral("rules"), QJsonArray{dnsRule, privateRule, finalRule});
+    routing.insert(QStringLiteral("rules"), QJsonArray{dnsInboundRule, dnsRule, privateRule, finalRule});
     cfg.insert(QStringLiteral("routing"), routing);
     return cfg;
 }
@@ -166,5 +187,5 @@ void XrayTunnel::applyScopedDns()
     // gateway is 172.28.0.1/30 with DNS at 172.28.0.2 (config above), and
     // port-53 traffic is routed onward to the engine like everything else.
     m_backend->setDnsServerAddress(QStringLiteral("172.28.0.2"));
-    m_backend->applyInterfaceDns();
+    m_backend->applyScopedDns();
 }
