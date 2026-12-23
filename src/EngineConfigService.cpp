@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 
 #include "LibraryManager.h"
 #include "LinkConverter.h"
@@ -26,7 +27,7 @@ QString EngineConfigService::trText(const char *en) const
     return QCoreApplication::translate("AppController", en);
 }
 
-bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args)
+bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args, bool validate)
 {
     const int idx = m_library->selectedFlat();
     if (idx < 0 || idx >= m_library->links().size()) {
@@ -62,6 +63,32 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
     f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
 
     binaryName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
+    // Pre-flight validation with the engine binary itself: without this a
+    // bad config (e.g. a format the bundled engine version rejects) only
+    // surfaces as the process dying right after start, visible solely in
+    // the Log page. Surface the engine's own error in the error dialog.
+    if (validate) {
+        const QString bin = m_proc->findBinary(binaryName);
+        if (!bin.isEmpty()) {
+            const QStringList testArgs = sing
+                ? QStringList{QStringLiteral("check"), QStringLiteral("-c"), path}
+                : QStringList{QStringLiteral("run"), QStringLiteral("-test"), QStringLiteral("-config"), path};
+            QProcess probe;
+            probe.start(bin, testArgs);
+            const bool started = probe.waitForStarted(3000);
+            const bool finished = started && probe.waitForFinished(10000);
+            if (!finished || probe.exitCode() != 0) {
+                QString err = QString::fromUtf8(probe.readAllStandardError()).trimmed();
+                if (err.isEmpty())
+                    err = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
+                const QStringList errLines = err.split(QLatin1Char('\n'));
+                const QString tail = errLines.mid(qMax(0, errLines.size() - 6)).join(QLatin1Char('\n'));
+                emit errorOccurred(trText("Engine config check failed (%1):\n%2")
+                                       .arg(binaryName, tail.isEmpty() ? QStringLiteral("exit code %1").arg(probe.exitCode()) : tail));
+                return false;
+            }
+        }
+    }
     emit engineNameResolved(binaryName);
     if (m_traffic)
         m_traffic->setEngineNameHint(binaryName);

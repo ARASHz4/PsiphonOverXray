@@ -1,6 +1,7 @@
 #include "ProcessManager.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,8 +11,7 @@
 
 #include "tun/TunBackend.h"
 
-namespace {
-void onReadyRead(ProcessManager *self, QProcess *p)
+void ProcessManager::handleProcessOutput(QProcess *p)
 {
     // Buffer partial lines: notices must be matched per complete line.
     QString buf = p->property("lineBuffer").toString() +
@@ -23,7 +23,13 @@ void onReadyRead(ProcessManager *self, QProcess *p)
         const QString line = lines.at(i).trimmed();
         if (line.isEmpty())
             continue;
-        emit self->output(line);
+        emit output(line);
+        if (p == m_xray) {
+            // Ring buffer for the startup-failure dialog (last 20 lines).
+            m_recentEngineLines.append(line);
+            while (m_recentEngineLines.size() > 20)
+                m_recentEngineLines.removeFirst();
+        }
         // The sudo TUN core's output also goes to its log file (the UI log
         // alone is not enough to debug a dead tunnel afterwards).
         const QString tunLog = p->property("tunLogPath").toString();
@@ -38,11 +44,10 @@ void onReadyRead(ProcessManager *self, QProcess *p)
         if (p->property("isPsiphon").toBool()) {
             const auto match = re.match(line);
             if (match.hasMatch())
-                emit self->connectedRegion(match.captured(1));
+                emit connectedRegion(match.captured(1));
         }
     }
 }
-} // namespace
 
 ProcessManager::ProcessManager(QObject *parent)
     : QObject(parent), m_xray(new QProcess(this)), m_psiphon(new QProcess(this))
@@ -58,7 +63,7 @@ ProcessManager::ProcessManager(QObject *parent)
     m_psiphon->setProperty("isPsiphon", true);
     for (QProcess *p : {m_xray, m_psiphon, m_tunState.proc}) {
         p->setProcessChannelMode(QProcess::MergedChannels);
-        connect(p, &QProcess::readyReadStandardOutput, this, [this, p]() { onReadyRead(this, p); });
+        connect(p, &QProcess::readyReadStandardOutput, this, [this, p]() { handleProcessOutput(p); });
         connect(p, &QProcess::stateChanged, this, [this](QProcess::ProcessState) { emit stateChanged(); });
     }
     // Async restart machinery: terminate() now, start again from the
@@ -71,12 +76,29 @@ ProcessManager::ProcessManager(QObject *parent)
         if (m_xray->state() != QProcess::NotRunning)
             m_xray->kill();
     });
-    connect(m_xray, &QProcess::finished, this, [this](int, QProcess::ExitStatus) {
+    connect(m_xray, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
         m_engineKillTimer->stop();
-        if (!m_engineRestartPending)
+        if (m_engineRestartPending) {
+            m_engineRestartPending = false;
+            startEngine(m_pendingEngineBinary, m_pendingEngineArgs);
             return;
-        m_engineRestartPending = false;
-        startEngine(m_pendingEngineBinary, m_pendingEngineArgs);
+        }
+        // Unintentional exit shortly after start (config rejected, crash,
+        // port busy...): surface the engine's last output in a dialog
+        // instead of silently flipping the UI back to disconnected.
+        // Intentional stops and watchdog-aged deaths are excluded, and
+        // repeats are throttled to one dialog per minute.
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const bool failed = status == QProcess::CrashExit || exitCode != 0;
+        if (!m_engineStopIntentional && failed && m_engineStartedMs > 0
+            && now - m_engineStartedMs < 10000 && now - m_lastStartupFailNotifyMs > 60000) {
+            m_engineStartedMs = 0;
+            m_lastStartupFailNotifyMs = now;
+            QString details = m_recentEngineLines.join(QLatin1Char('\n'));
+            if (details.isEmpty())
+                details = QStringLiteral("exit code %1").arg(exitCode);
+            emit engineStartupFailed(details);
+        }
     });
     m_psiphonKillTimer = new QTimer(this);
     m_psiphonKillTimer->setSingleShot(true);
@@ -208,8 +230,13 @@ bool ProcessManager::startEngine(const QString &binaryPath, const QStringList &a
     if (m_xray->state() != QProcess::NotRunning)
         return true;
     m_engineRestartPending = false;
+    m_engineStopIntentional = false;
+    m_recentEngineLines.clear();
     m_xray->start(binaryPath, args);
-    return m_xray->state() != QProcess::NotRunning;
+    if (m_xray->state() == QProcess::NotRunning)
+        return false;
+    m_engineStartedMs = QDateTime::currentMSecsSinceEpoch();
+    return true;
 }
 
 void ProcessManager::restartEngine(const QString &binaryPath, const QStringList &args)
@@ -312,6 +339,7 @@ void ProcessManager::stopAll()
 {
     // Intentional stop (disconnect/quit): cancel pending async restarts.
     m_engineRestartPending = false;
+    m_engineStopIntentional = true;
     m_engineKillTimer->stop();
     m_psiphonRestartPending = false;
     m_psiphonKillTimer->stop();

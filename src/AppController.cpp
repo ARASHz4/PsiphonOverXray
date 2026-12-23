@@ -128,6 +128,9 @@ AppController::AppController(QObject *parent)
     connect(m_proc, &ProcessManager::output, this, &AppController::appendLog);
     connect(m_proc, &ProcessManager::stateChanged, this, [this]() { updateStatus(); });
     connect(m_proc, &ProcessManager::connectedRegion, m_psiphonMgr, &PsiphonManager::onConnectedRegion);
+    connect(m_proc, &ProcessManager::engineStartupFailed, this, [this](const QString &details) {
+        emit errorOccurred(trText("Engine failed to start:\n%1").arg(details));
+    });
 
     m_pinger = new PingManager(this);
     m_pinger->setEngineProvider([this](int row, QString &bin, QStringList &args) {
@@ -447,7 +450,9 @@ void AppController::restartDroppedParts()
     if (!m_proc->xrayRunning()) {
         QString binName;
         QStringList args;
-        if (m_engineCfg->writeCoreConfig(binName, args)) {
+        // validate=false: the initial failure already dialogued; do not
+        // re-pop it on every watchdog retry.
+        if (m_engineCfg->writeCoreConfig(binName, args, false)) {
             const QString bin = m_proc->findBinary(binName);
             if (!bin.isEmpty())
                 m_proc->startEngine(bin, args);

@@ -67,9 +67,15 @@ signals:
     void output(const QString &line);
     void stateChanged();
     void connectedRegion(const QString &code);
+    // Engine exited within seconds of start (bad config, crash, bind
+    // failure...): details carry the engine's last output lines so the
+    // controller can show them in the error dialog instead of silently
+    // flipping back to "disconnected".
+    void engineStartupFailed(const QString &details);
 
 private:
     void checkTunAlive();
+    void handleProcessOutput(QProcess *p);
 
     QProcess *m_xray = nullptr;
     QProcess *m_psiphon = nullptr;
@@ -86,4 +92,10 @@ private:
     QString m_pendingPsiphonConfig;
     QString m_pendingPsiphonWorkDir;
     QTimer *m_psiphonKillTimer = nullptr;
+
+    // Engine startup-failure surfacing (see engineStartupFailed).
+    QStringList m_recentEngineLines;
+    qint64 m_engineStartedMs = 0;
+    qint64 m_lastStartupFailNotifyMs = 0;
+    bool m_engineStopIntentional = false;
 };

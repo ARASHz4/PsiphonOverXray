@@ -24,8 +24,13 @@ public:
 
     void setTrafficMonitor(TrafficMonitor *traffic) { m_traffic = traffic; }
 
-    // Main engine config for the currently selected config.
-    bool writeCoreConfig(QString &binaryName, QStringList &args);
+    // Main engine config for the currently selected config. With
+    // validate=true (default) the written config is pre-flight checked
+    // with the engine binary itself (xray run -test / sing-box check) and
+    // a failure is reported via errorOccurred instead of letting the
+    // engine die silently right after start. The watchdog passes false
+    // so a persistently bad config does not re-dialog on every retry.
+    bool writeCoreConfig(QString &binaryName, QStringList &args, bool validate = true);
     // Ping-test engine config (SOCKS on PingManager::kPort) for a flat row.
     bool buildPingEngineConfig(int row, QString &binaryPath, QStringList &args);
 
