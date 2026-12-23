@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Build + deploy PsiphonOverXray (macOS primary; Linux builds without deployqt).
+#
+# Usage:
+#   scripts/build-deploy.sh [--configure] [--skip-tests] [--skip-deploy]
+#                           [--allow-missing-helpers] [--launch-test]
+#
+# Environment overrides:
+#   QT_PREFIX   Qt installation prefix (default: the SDK path on this machine,
+#               else found from qmake/moc on PATH)
+#   BUILD_DIR   build directory (default: ./build)
+#   BUILD_TYPE  CMake build type (default: Release)
+#   JOBS        parallel jobs (default: sysctl/nproc, fallback 4)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
+BUILD_TYPE="${BUILD_TYPE:-Release}"
+cd "$ROOT"
+
+CONFIGURE=0
+SKIP_TESTS=0
+SKIP_DEPLOY=0
+ALLOW_MISSING_HELPERS=0
+LAUNCH_TEST=0
+for arg in "$@"; do
+    case "$arg" in
+        --configure) CONFIGURE=1 ;;
+        --skip-tests) SKIP_TESTS=1 ;;
+        --skip-deploy) SKIP_DEPLOY=1 ;;
+        --allow-missing-helpers) ALLOW_MISSING_HELPERS=1 ;;
+        --launch-test) LAUNCH_TEST=1 ;;
+        -h|--help)
+            sed -n '2,15p' "$0"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $arg (try --help)" >&2
+            exit 2
+            ;;
+    esac
+done
+
+OS="$(uname -s)"
+case "$OS" in
+    Darwin) PLATFORM=macos ;;
+    Linux) PLATFORM=linux ;;
+    *)
+        echo "build-deploy.sh supports macOS and Linux hosts (got $OS)." >&2
+        echo "On Windows use cmake + windeployqt directly (see README)." >&2
+        exit 1
+        ;;
+esac
+
+# --- Locate Qt / CMake -----------------------------------------------------
+if [ -z "${QT_PREFIX:-}" ]; then
+    if [ -d "<qt-prefix>" ]; then
+        QT_PREFIX="<qt-prefix>"
+    elif command -v qmake6 >/dev/null 2>&1; then
+        QT_PREFIX="$(dirname "$(dirname "$(command -v qmake6)")")"
+    elif command -v qmake >/dev/null 2>&1; then
+        QT_PREFIX="$(dirname "$(dirname "$(command -v qmake)")")"
+    else
+        echo "Qt not found. Set QT_PREFIX to your Qt installation prefix." >&2
+        exit 1
+    fi
+fi
+export PATH="$QT_PREFIX/bin:$PATH"
+# CMake.app from the SDKs folder (this machine), if present and cmake not found.
+if ! command -v cmake >/dev/null 2>&1; then
+    for cand in "<cmake-bin>" \
+                "/Applications/CMake.app/Contents/bin"; do
+        if [ -x "$cand/cmake" ]; then
+            export PATH="$cand:$PATH"
+            break
+        fi
+    done
+fi
+command -v cmake >/dev/null 2>&1 || { echo "cmake not found on PATH." >&2; exit 1; }
+
+JOBS="${JOBS:-}"
+if [ -z "$JOBS" ]; then
+    JOBS="$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)"
+fi
+
+VERSION="$(sed -n 's/.*project(PsiphonOverXray VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)"
+echo "== PsiphonOverXray ${VERSION:-?} | platform=$PLATFORM | Qt=$QT_PREFIX | jobs=$JOBS"
+
+# --- Helper binaries must exist before deploy (they are not in git) -------
+HELPERS=(xray sing-box psiphon-tunnel-core)
+MISSING_HELPERS=()
+for h in "${HELPERS[@]}"; do
+    [ -f "resources/$h" ] || MISSING_HELPERS+=("$h")
+done
+if [ "${#MISSING_HELPERS[@]}" -gt 0 ]; then
+    echo "WARNING: missing helper binaries in resources/: ${MISSING_HELPERS[*]}" >&2
+    echo "Place the official $PLATFORM builds there first (see README)." >&2
+    if [ "$ALLOW_MISSING_HELPERS" -ne 1 ]; then
+        echo "Aborting deploy check; rerun with --allow-missing-helpers to build anyway." >&2
+        exit 1
+    fi
+fi
+
+# --- Configure --------------------------------------------------------------
+if [ "$CONFIGURE" -eq 1 ] || [ ! -f "$BUILD_DIR/CMakeCache.txt" ]; then
+    echo "== Configuring (CMAKE_PREFIX_PATH=$QT_PREFIX, $BUILD_TYPE)"
+    cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" -DCMAKE_PREFIX_PATH="$QT_PREFIX"
+fi
+
+# --- Build ------------------------------------------------------------------
+echo "== Building"
+cmake --build "$BUILD_DIR" -j "$JOBS"
+
+# --- Tests ------------------------------------------------------------------
+if [ "$SKIP_TESTS" -ne 1 ]; then
+    echo "== Running tests"
+    ctest --test-dir "$BUILD_DIR" --output-on-failure
+fi
+
+# --- Deploy -----------------------------------------------------------------
+APP="$BUILD_DIR/PsiphonOverXray.app"
+EXE="$BUILD_DIR/PsiphonOverXray"
+
+if [ "$PLATFORM" = macos ]; then
+    [ -d "$APP" ] || { echo "Bundle not found: $APP" >&2; exit 1; }
+    if [ "$SKIP_DEPLOY" -ne 1 ]; then
+        echo "== Deploying Qt runtime into the bundle (macdeployqt -qmldir=qml)"
+        # -qmldir=qml is REQUIRED: without it the bundle has no QML modules
+        # and the app exits immediately with "module is not installed".
+        "$QT_PREFIX/bin/macdeployqt" "$APP" -qmldir=qml
+        echo "== Copying helper binaries into Contents/Resources"
+        for h in "${HELPERS[@]}"; do
+            if [ -f "resources/$h" ]; then
+                cp -f "resources/$h" "$APP/Contents/Resources/$h"
+                chmod +x "$APP/Contents/Resources/$h"
+            fi
+        done
+        echo "== Signing (ad-hoc)"
+        codesign --force --deep -s - "$APP"
+    fi
+    echo "== Bundle contents (helpers):"
+    ls -lh "$APP/Contents/Resources/" | grep -E "xray|sing-box|psiphon" || echo "  (none)"
+    TARGET="$APP"
+else
+    [ -x "$EXE" ] || { echo "Executable not found: $EXE" >&2; exit 1; }
+    if [ "$SKIP_DEPLOY" -ne 1 ]; then
+        echo "== Copying helper binaries next to the executable"
+        mkdir -p "$BUILD_DIR/resources"
+        for h in "${HELPERS[@]}"; do
+            if [ -f "resources/$h" ]; then
+                cp -f "resources/$h" "$BUILD_DIR/$h"
+                cp -f "resources/$h" "$BUILD_DIR/resources/$h"
+                chmod +x "$BUILD_DIR/$h" "$BUILD_DIR/resources/$h"
+            fi
+        done
+        echo "NOTE: for a standalone Linux build also ship the Qt .so libraries"
+        echo "      alongside the binary (linuxdeployqt/AppImage), see README."
+    fi
+    TARGET="$EXE"
+fi
+
+# --- Optional launch smoke test (macOS bundle) ------------------------------
+if [ "$LAUNCH_TEST" -eq 1 ] && [ "$PLATFORM" = macos ]; then
+    echo "== Launch smoke test (5s)"
+    LOG="$(mktemp)"
+    "$APP/Contents/MacOS/PsiphonOverXray" >"$LOG" 2>&1 &
+    pid=$!
+    sleep 5
+    if kill -0 "$pid" 2>/dev/null; then
+        echo "App stayed up for 5s. Log output:"
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    else
+        echo "App exited early! Log output:" >&2
+        cat "$LOG" >&2
+        rm -f "$LOG"
+        exit 1
+    fi
+    cat "$LOG"
+    rm -f "$LOG"
+fi
+
+echo "== Done: $TARGET"

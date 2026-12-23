@@ -124,6 +124,10 @@ resources/                 helper binaries (git-ignored, copied into the bundle 
 
 ## Build
 
+One-shot build + test + deploy + sign (macOS; Linux builds without
+`macdeployqt`): `scripts/build-deploy.sh` (`--help` for flags;
+`--launch-test` adds a 5-second launch smoke test).
+
 Qt and CMake on this machine live under `<qt-sdk>`
 (also on PATH via `.zshrc`):
 
