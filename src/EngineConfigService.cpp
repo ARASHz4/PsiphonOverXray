@@ -243,10 +243,10 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
     // In tun2proxy TUN mode the engine must resolve its server hostname via
     // a real resolver, not the tun2proxy-controlled system DNS (which hands
     // out fake 198.18.x.x IPs the engine would then try to dial).
-    const bool tun2proxyMode = m_tun->mode() && m_tun->engine() == QStringLiteral("tun2proxy");
-    QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, tun2proxyMode)
-                           : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, true, tun2proxyMode);
-    if (tun2proxyMode)
+    const bool fakeDnsTunMode = m_tun->mode() && (m_tun->engine() == QStringLiteral("tun2proxy") || m_tun->engine() == QStringLiteral("xray"));
+    QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, fakeDnsTunMode)
+                           : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, true, fakeDnsTunMode);
+    if (fakeDnsTunMode)
         bindDirectOutbound(cfg, sing, m_tun->defaultInterfaceName());
     // Write atomically (temp file + rename) and close BEFORE anything
     // reads the config: QFile buffers writes until close, so probing or
@@ -337,10 +337,10 @@ bool EngineConfigService::buildPingEngineConfig(int row, int port, QString &bina
     const bool sing = engine == CoreEngine::SingBox;
     // Per-port config file: parallel ping jobs must not overwrite each
     // other's config while its engine is starting.
-    const bool tun2proxyMode = m_tun->mode() && m_tun->engine() == QStringLiteral("tun2proxy");
-    QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, port, tun2proxyMode)
-                           : XrayConfigBuilder::build(outbound, port, false, tun2proxyMode);
-    if (tun2proxyMode)
+    const bool fakeDnsTunMode = m_tun->mode() && (m_tun->engine() == QStringLiteral("tun2proxy") || m_tun->engine() == QStringLiteral("xray"));
+    QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, port, fakeDnsTunMode)
+                           : XrayConfigBuilder::build(outbound, port, false, fakeDnsTunMode);
+    if (fakeDnsTunMode)
         bindDirectOutbound(cfg, sing, m_tun->defaultInterfaceName());
     const QString cfgPath = m_supportDir + QStringLiteral("/ping-%1-%2-config.json")
                                            .arg(port)

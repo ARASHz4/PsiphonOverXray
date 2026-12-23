@@ -10,6 +10,7 @@
 class ProcessManager;
 class SingBoxTunnel;
 class Tun2ProxyTunnel;
+class XrayTunnel;
 class TunnelEngine;
 
 // Owns TUN mode/engine state and delegates the elevated pre-core
@@ -63,6 +64,7 @@ private:
     bool m_ownsBackend = false;
     SingBoxTunnel *m_singBoxEngine = nullptr;
     Tun2ProxyTunnel *m_tun2Engine = nullptr;
+    XrayTunnel *m_xrayEngine = nullptr;
     TunLaunchState m_fallbackState; // dummy state for the fallback backend
     // Default-interface lookup runs external tools (networksetup/route/ip/
     // PowerShell) and can take seconds; cache successes for 60s so live

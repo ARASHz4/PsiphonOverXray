@@ -688,9 +688,9 @@ void AppController::onConfigChanged()
 void AppController::applyTunSelector(bool restartTun2Proxy)
 {
     const bool psiphonActive = usePsiphon() && m_proc->psiphonRunning();
-    if (m_tun->engine() == QStringLiteral("tun2proxy")) {
-        // No runtime selector in tun2proxy: restart it aimed at the current
-        // upstream (engine SOCKS vs Psiphon SOCKS).
+    if (m_tun->engine() == QStringLiteral("tun2proxy") || m_tun->engine() == QStringLiteral("xray")) {
+        // No runtime selector in tun2proxy/Xray TUN: restart the pre-core
+        // aimed at the current upstream (engine SOCKS vs Psiphon SOCKS).
         if (restartTun2Proxy && !m_tunTransition && m_proc->tunRunning()) {
             m_tunTransition = true;
             m_tun->stopPreCore();
@@ -704,7 +704,9 @@ void AppController::applyTunSelector(bool restartTun2Proxy)
 
 void AppController::setTunEngine(const QString &engine)
 {
-    const QString normalized = (engine == QStringLiteral("tun2proxy")) ? engine : QStringLiteral("singbox");
+    const QString normalized = (engine == QStringLiteral("tun2proxy") || engine == QStringLiteral("xray"))
+                                   ? engine
+                                   : QStringLiteral("singbox");
     if (m_tun->engine() == normalized || m_tunTransition)
         return;
     const QString old = m_tun->engine();

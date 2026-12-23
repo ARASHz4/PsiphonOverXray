@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.105 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.106 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,6 +58,8 @@ set(SOURCES
     src/tun/SingBoxTunnel.h
     src/tun/Tun2ProxyTunnel.cpp
     src/tun/Tun2ProxyTunnel.h
+    src/tun/XrayTunnel.cpp
+    src/tun/XrayTunnel.h
     src/tun/MacTunBackend.cpp
     src/tun/MacTunBackend.h
     src/tun/LinuxTunBackend.cpp

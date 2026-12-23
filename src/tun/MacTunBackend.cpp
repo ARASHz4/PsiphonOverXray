@@ -138,11 +138,14 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     // The stamp carries a suffix revision so older installs (whose sudoers
     // lacks the quit-time rm rule) mismatch once and get rebuilt.
     if (installedVersion.isEmpty()
-        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm2"))
+        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm3"))
         return false;
     // Probe the exact sudo entry this binary will use.
     if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
         if (!sudoProbeOk({installed, QStringLiteral("--version")}))
+            return false;
+    } else if (bundledBinary.contains(QStringLiteral("xray"))) {
+        if (!sudoProbeOk({installed, QStringLiteral("version")}))
             return false;
     } else if (!sudoProbeOk({installed, QStringLiteral("run"), QStringLiteral("--help")})) {
         return false;
@@ -538,12 +541,12 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
     // The rm rule has NO wildcards and an exact argument list: it only ever
     // deletes the helper copy + stamps on clean quit (removeInstalledHelper).
     const QString sudoers =
-        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, /bin/kill *, "
+        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, %2/xray run *, /bin/kill *, "
                        "/sbin/route *, "
                        "/usr/sbin/scutil, "
                        "/usr/sbin/networksetup -setdnsservers *, "
                        "/usr/sbin/networksetup -getdnsservers *, "
-                       "/bin/rm -f %2/sing-box %2/tun2proxy %2/VERSION-sing-box %2/VERSION-tun2proxy %2/VERSION")
+                       "/bin/rm -f %2/sing-box %2/tun2proxy %2/xray %2/VERSION-sing-box %2/VERSION-tun2proxy %2/VERSION-xray %2/VERSION")
             .arg(user, dir);
     const QString tmp = QStringLiteral("/tmp/psiphonoverxray.sudoers.tmp");
     // NOTE: %s must stay a bare %s (no %%): QString::arg only replaces
@@ -559,7 +562,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7; "
                        "(grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local 2>/dev/null) || true")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
-                 shellQuote(version + QStringLiteral("-rm2")), shellQuote(versionFileFor(bundledBinary)),
+                 shellQuote(version + QStringLiteral("-rm3")), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
     if (installAttempted)
@@ -596,8 +599,10 @@ void MacTunBackend::removeInstalledHelper()
     const QStringList files{
         dir + QStringLiteral("/sing-box"),
         dir + QStringLiteral("/tun2proxy"),
+        dir + QStringLiteral("/xray"),
         dir + QStringLiteral("/VERSION-sing-box"),
         dir + QStringLiteral("/VERSION-tun2proxy"),
+        dir + QStringLiteral("/VERSION-xray"),
         dir + QStringLiteral("/VERSION"), // legacy pre-0.3.31 stamp
     };
     bool anyPresent = false;

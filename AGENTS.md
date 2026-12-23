@@ -459,7 +459,12 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   macOS `networksetup`/`route`, Linux `ip route show default`,
   Windows `Get-NetRoute` InterfaceAlias.
 - **Tunnel engine choice** (Settings, persisted `tunEngine`):
-  `singbox` (default, selector-based pre-core above) or `tun2proxy`
+  `singbox` (default, selector-based pre-core above), `tun2proxy`, or
+  `xray` (its own TUN inbound as pre-core: XrayTunnel generates a
+  utun100 config with explicit private CIDRs -> direct, everything else
+  -> engine/Psiphon SOCKS chosen at config generation, so Psiphon
+  toggles restart it like tun2proxy; launched through the same
+  process-manager `startTun` path with helper stamp `-rm3`)
   (needs a `tun2proxy` binary — named exactly `tun2proxy` in
   `resources/`, copied into the bundle by CMake/the deploy script, or on
   PATH via Homebrew — launched as `--tun utun100

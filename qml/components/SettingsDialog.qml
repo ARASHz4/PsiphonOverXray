@@ -52,6 +52,11 @@ ThemedDialog {
             primary: appController.tunEngine === "tun2proxy"
             onClicked: appController.setTunEngine("tun2proxy")
         }
+        PButton { theme: dlg.theme
+            text: "Xray"
+            primary: appController.tunEngine === "xray"
+            onClicked: appController.setTunEngine("xray")
+        }
     }
     RowLayout {
         Layout.fillWidth: true

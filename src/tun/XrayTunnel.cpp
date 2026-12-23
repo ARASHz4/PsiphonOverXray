@@ -1,0 +1,147 @@
+#include "XrayTunnel.h"
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include "ProcessManager.h"
+#include "RegionCatalog.h"
+#include "TunBackend.h"
+
+namespace {
+QJsonObject buildXrayTunConfig(bool psiphonActive, const QString &bindInterface)
+{
+    QJsonObject tun;
+    tun.insert(QStringLiteral("name"), QStringLiteral("utun100"));
+    tun.insert(QStringLiteral("mtu"), 1500);
+    tun.insert(QStringLiteral("gateway"), QJsonArray{QStringLiteral("172.28.0.1/30")});
+    tun.insert(QStringLiteral("dns"), QJsonArray{QStringLiteral("172.28.0.2")});
+    tun.insert(QStringLiteral("autoSystemRoutingTable"), QJsonArray{QStringLiteral("0.0.0.0/0")});
+    tun.insert(QStringLiteral("autoOutboundConnection"), true);
+
+    QJsonObject sniffing;
+    sniffing.insert(QStringLiteral("enabled"), true);
+    sniffing.insert(QStringLiteral("destOverride"),
+                    QJsonArray{QStringLiteral("http"), QStringLiteral("tls")});
+
+    QJsonObject inbound;
+    inbound.insert(QStringLiteral("tag"), QStringLiteral("tun-in"));
+    inbound.insert(QStringLiteral("protocol"), QStringLiteral("tun"));
+    inbound.insert(QStringLiteral("settings"), tun);
+    inbound.insert(QStringLiteral("sniffing"), sniffing);
+
+    auto socksOutbound = [](const QString &tag, int port) {
+        QJsonObject ob;
+        ob.insert(QStringLiteral("tag"), tag);
+        ob.insert(QStringLiteral("protocol"), QStringLiteral("socks"));
+        QJsonObject settings;
+        settings.insert(QStringLiteral("address"), QStringLiteral("127.0.0.1"));
+        settings.insert(QStringLiteral("port"), port);
+        ob.insert(QStringLiteral("settings"), settings);
+        return ob;
+    };
+
+    QJsonObject direct;
+    direct.insert(QStringLiteral("tag"), QStringLiteral("direct"));
+    direct.insert(QStringLiteral("protocol"), QStringLiteral("freedom"));
+    if (!bindInterface.isEmpty()) {
+        QJsonObject sockopt;
+        sockopt.insert(QStringLiteral("interface"), bindInterface);
+        QJsonObject ss;
+        ss.insert(QStringLiteral("sockopt"), sockopt);
+        direct.insert(QStringLiteral("streamSettings"), ss);
+    }
+
+    // Private/LAN ranges go direct (explicit CIDRs: Xray 26.12 needs a
+    // geoip.dat file for geoip:private, which is not shipped).
+    const QJsonArray privateRanges{
+        QStringLiteral("10.0.0.0/8"), QStringLiteral("172.16.0.0/12"),
+        QStringLiteral("192.168.0.0/16"), QStringLiteral("127.0.0.0/8"),
+        QStringLiteral("169.254.0.0/16"), QStringLiteral("::1/128"),
+        QStringLiteral("fc00::/8"), QStringLiteral("fe80::/10")};
+    QJsonObject privateRule;
+    privateRule.insert(QStringLiteral("type"), QStringLiteral("field"));
+    privateRule.insert(QStringLiteral("ip"), privateRanges);
+    privateRule.insert(QStringLiteral("outboundTag"), QStringLiteral("direct"));
+    QJsonObject finalRule;
+    finalRule.insert(QStringLiteral("type"), QStringLiteral("field"));
+    finalRule.insert(QStringLiteral("network"), QStringLiteral("tcp,udp"));
+    finalRule.insert(QStringLiteral("outboundTag"),
+                     psiphonActive ? QStringLiteral("psiphon") : QStringLiteral("engine"));
+
+    QJsonObject cfg;
+    QJsonObject log;
+    log.insert(QStringLiteral("loglevel"), QStringLiteral("warning"));
+    cfg.insert(QStringLiteral("log"), log);
+    cfg.insert(QStringLiteral("inbounds"), QJsonArray{inbound});
+    cfg.insert(QStringLiteral("outbounds"),
+               QJsonArray{socksOutbound(QStringLiteral("engine"), RegionCatalog::kXraySocksPort),
+                          socksOutbound(QStringLiteral("psiphon"), RegionCatalog::kPsiphonSocksPort),
+                          direct});
+    QJsonObject routing;
+    routing.insert(QStringLiteral("rules"), QJsonArray{privateRule, finalRule});
+    cfg.insert(QStringLiteral("routing"), routing);
+    return cfg;
+}
+} // namespace
+
+bool XrayTunnel::start(bool psiphonActive)
+{
+    const QString bin = m_proc->findBinary(QStringLiteral("xray"));
+    if (bin.isEmpty()) {
+        logLine(trTun("xray binary not found for TUN."));
+        return false;
+    }
+    if (checkForeignConflict())
+        return false;
+
+    const QString cfgPath = m_supportDir + QStringLiteral("/tun-xray-pre-config.json");
+    const QJsonObject cfg = buildXrayTunConfig(
+        psiphonActive, m_backend ? m_backend->defaultInterfaceName() : QString());
+    QFile f(cfgPath);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        logLine(trTun("Cannot write TUN config."));
+        return false;
+    }
+    f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+    f.close();
+
+    logLine(trTun("Starting TUN core — administrator approval required..."));
+    QString sudoErr;
+    bool helperPrompted = false;
+    if (m_proc->ensureTunSudoers(bin, sudoErr, &helperPrompted))
+        logLine(trTun("Password-less TUN helper is ready."));
+    else
+        logLine(trTun("TUN helper setup failed (%1); continuing with per-launch prompt.").arg(sudoErr));
+    QString err;
+    // The platform backends launch `<binary> run -c <config>` for the TUN
+    // pre-core, which is exactly Xray's CLI shape too.
+    if (!m_proc->startTun(bin, cfgPath, m_supportDir + QStringLiteral("/tun-core.log"), err, !helperPrompted)) {
+        logLine(trTun("TUN failed to start: %1").arg(err));
+        return false;
+    }
+    writePidFile();
+    logLine(trTun("TUN mode on — all system traffic is tunnelled."));
+    applyScopedDns();
+    return true;
+}
+
+void XrayTunnel::stop()
+{
+    m_proc->stopTun();
+    QFile::remove(m_supportDir + QStringLiteral("/tun.pid"));
+    if (m_backend)
+        m_backend->removeInterfaceDns();
+}
+
+void XrayTunnel::applyScopedDns()
+{
+    if (!m_backend)
+        return;
+    // Same hijack-address scheme as the sing-box pre-core: the Xray TUN
+    // gateway is 172.28.0.1/30 with DNS at 172.28.0.2 (config above), and
+    // port-53 traffic is routed onward to the engine like everything else.
+    m_backend->setDnsServerAddress(QStringLiteral("172.28.0.2"));
+    m_backend->applyInterfaceDns();
+}

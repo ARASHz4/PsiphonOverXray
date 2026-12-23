@@ -6,6 +6,7 @@
 #include "tun/SingBoxTunnel.h"
 #include "tun/Tun2ProxyTunnel.h"
 #include "tun/TunnelEngine.h"
+#include "tun/XrayTunnel.h"
 
 // Thin orchestrator over the two tunnel engine implementations
 // (SingBoxTunnel / Tun2ProxyTunnel in src/tun/): mode/engine state lives
@@ -24,6 +25,7 @@ TunManager::TunManager(ProcessManager *proc, const QString &supportDir, QObject 
     auto errorFn = [this](const QString &message) { emit errorOccurred(message); };
     m_singBoxEngine = new SingBoxTunnel(m_proc, m_backend, m_supportDir, logFn, errorFn, this);
     m_tun2Engine = new Tun2ProxyTunnel(m_proc, m_backend, m_supportDir, logFn, errorFn, this);
+    m_xrayEngine = new XrayTunnel(m_proc, m_backend, m_supportDir, logFn, errorFn, this);
 }
 
 TunManager::~TunManager()
@@ -43,12 +45,16 @@ void TunManager::setTunBackend(TunBackend *backend)
     m_backend->setLogFn([this](const QString &line) { emit logLine(line); });
     m_singBoxEngine->setBackend(backend);
     m_tun2Engine->setBackend(backend);
+    m_xrayEngine->setBackend(backend);
 }
 
 TunnelEngine *TunManager::activeEngine() const
 {
-    return m_engine == QStringLiteral("tun2proxy") ? static_cast<TunnelEngine *>(m_tun2Engine)
-                                                   : static_cast<TunnelEngine *>(m_singBoxEngine);
+    if (m_engine == QStringLiteral("tun2proxy"))
+        return m_tun2Engine;
+    if (m_engine == QStringLiteral("xray"))
+        return m_xrayEngine;
+    return m_singBoxEngine;
 }
 
 void TunManager::setMode(bool on)
@@ -61,7 +67,9 @@ void TunManager::setMode(bool on)
 
 void TunManager::setEngine(const QString &engine)
 {
-    const QString normalized = (engine == QStringLiteral("tun2proxy")) ? engine : QStringLiteral("singbox");
+    const QString normalized = (engine == QStringLiteral("tun2proxy") || engine == QStringLiteral("xray"))
+                                   ? engine
+                                   : QStringLiteral("singbox");
     if (m_engine == normalized)
         return;
     m_engine = normalized;
