@@ -663,12 +663,13 @@ void MacTunBackend::applyInterfaceDns()
     // LAN resolver on en0 are what used to leak.
     const QString script = QStringLiteral(
         "d.init\n"
-        "d.add ServerAddresses * 172.28.0.2\n"
+        "d.add ServerAddresses * %1\n"
         "set State:/Network/Interface/utun100/DNS\n"
-        "quit\n");
+        "quit\n")
+                               .arg(m_dnsServer);
     m_dnsApplied = true;
     if (runSudoScutil(script))
-        logLineTun(trTun("Tunnel interface DNS set (172.28.0.2)."));
+        logLineTun(trTun("Tunnel interface DNS set (%1).").arg(m_dnsServer));
     else
         logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
 }

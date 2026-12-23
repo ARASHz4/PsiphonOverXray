@@ -36,6 +36,16 @@ public:
     const QString &supportDir() const { return m_supportDir; }
     // TunManager-context log sink (per-interface DNS / legacy restore logs).
     void setLogFn(std::function<void(const QString &)> fn) { m_logFn = std::move(fn); }
+    // Per-interface DNS server address to point the OS resolver at. This
+    // is engine-dependent and set by TunManager before applyInterfaceDns():
+    // sing-box pre-core hijack address 172.28.0.2, or tun2proxy virtual-DNS
+    // pool address 198.18.0.1 (tun2proxy only answers DNS queries whose
+    // destination is inside its virtual pool 198.18.0.0/15).
+    void setDnsServerAddress(const QString &addr)
+    {
+        if (!addr.isEmpty())
+            m_dnsServer = addr;
+    }
 
     virtual bool startTun(const QString &binaryPath, const QString &configPath, const QString &logPath,
                           QString &error, bool allowElevatedFallback) = 0;
@@ -70,6 +80,7 @@ protected:
     std::function<void()> m_stateChangedFn;
     std::function<void(const QString &)> m_logFn;
     bool m_dnsApplied = false; // this session set the per-interface DNS
+    QString m_dnsServer = QStringLiteral("172.28.0.2");
 };
 
 // Creates the backend for the current platform.

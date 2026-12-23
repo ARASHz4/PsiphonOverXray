@@ -110,8 +110,17 @@ void TunManager::injectBind(QJsonObject &outbound, CoreEngine engine) const
 
 void TunManager::applyInterfaceDns()
 {
-    if (m_backend)
-        m_backend->applyInterfaceDns();
+    if (!m_backend)
+        return;
+    // The DNS address depends on the tunnel engine: the sing-box
+    // pre-core hijacks port 53 at its tunnel address (172.28.0.2);
+    // tun2proxy's virtual DNS only answers queries destined inside its
+    // pool 198.18.0.0/15, so pointing the resolver at 172.28.0.2 there
+    // leaves DNS completely dead (no site resolves).
+    m_backend->setDnsServerAddress(m_engine == QStringLiteral("tun2proxy")
+                                       ? QStringLiteral("198.18.0.1")
+                                       : QStringLiteral("172.28.0.2"));
+    m_backend->applyInterfaceDns();
 }
 
 void TunManager::removeInterfaceDns()

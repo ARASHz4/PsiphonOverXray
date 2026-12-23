@@ -1804,7 +1804,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Disconnecting...</source>
       <translation>در حال قطع اتصال...</translation>
     </message>
-  </context>
+      <message>
+      <source>Tunnel interface DNS set (%1).</source>
+      <translation>DNS اینترفیس تونل تنظیم شد (%1).</translation>
+    </message>
+</context>
   <context>
     <name>AppController</name>
     <message>

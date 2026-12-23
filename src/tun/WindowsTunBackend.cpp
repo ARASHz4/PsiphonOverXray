@@ -234,7 +234,7 @@ void WindowsTunBackend::applyInterfaceDns()
     sei.fMask = SEE_MASK_NOCLOSEPROCESS;
     sei.lpVerb = L"runas";
     sei.lpFile = L"netsh.exe";
-    const QString params = QStringLiteral("interface ip set dnsservers name=\"utun100\" static 172.28.0.2 primary");
+    const QString params = QStringLiteral("interface ip set dnsservers name=\"utun100\" static %1 primary").arg(m_dnsServer);
     sei.lpParameters = reinterpret_cast<LPCWSTR>(params.utf16());
     sei.nShow = SW_HIDE;
     if (!ShellExecuteExW(&sei)) {
@@ -248,7 +248,7 @@ void WindowsTunBackend::applyInterfaceDns()
     GetExitCodeProcess(h, &code);
     CloseHandle(h);
     if (code == 0)
-        logLineTun(trTun("Tunnel interface DNS set (172.28.0.2)."));
+        logLineTun(trTun("Tunnel interface DNS set (%1).").arg(m_dnsServer));
     else
         logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
 }

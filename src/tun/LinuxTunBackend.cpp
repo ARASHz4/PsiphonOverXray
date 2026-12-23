@@ -242,10 +242,10 @@ void LinuxTunBackend::applyInterfaceDns()
     QProcess proc;
     proc.start(program,
                {QStringLiteral("sh"), QStringLiteral("-c"),
-                QStringLiteral("resolvectl dns utun100 172.28.0.2 && resolvectl domain utun100 '~.'")});
+                QStringLiteral("resolvectl dns utun100 %1 && resolvectl domain utun100 '~.'").arg(m_dnsServer)});
     const bool ok = proc.waitForStarted(3000) && proc.waitForFinished(120000) && proc.exitCode() == 0;
     if (ok)
-        logLineTun(trTun("Tunnel interface DNS set (172.28.0.2)."));
+        logLineTun(trTun("Tunnel interface DNS set (%1).").arg(m_dnsServer));
     else
         logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
 }
