@@ -1,5 +1,6 @@
 #include "TunManager.h"
 
+#include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -80,7 +81,15 @@ void TunManager::recoverOnStartup()
 
 QString TunManager::defaultInterfaceName() const
 {
-    return m_backend ? m_backend->defaultInterfaceName() : QString();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!m_cachedDefaultIface.isEmpty() && now - m_defaultIfaceCacheMs < 60000)
+        return m_cachedDefaultIface;
+    const QString iface = m_backend ? m_backend->defaultInterfaceName() : QString();
+    if (!iface.isEmpty()) {
+        m_cachedDefaultIface = iface;
+        m_defaultIfaceCacheMs = now;
+    }
+    return iface;
 }
 
 void TunManager::injectBind(QJsonObject &outbound, CoreEngine engine) const

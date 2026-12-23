@@ -61,6 +61,43 @@ ProcessManager::ProcessManager(QObject *parent)
         connect(p, &QProcess::readyReadStandardOutput, this, [this, p]() { onReadyRead(this, p); });
         connect(p, &QProcess::stateChanged, this, [this](QProcess::ProcessState) { emit stateChanged(); });
     }
+    // Async restart machinery: terminate() now, start again from the
+    // finished signal; force-kill if the process ignores SIGTERM for 3s.
+    // No waitForFinished() anywhere on these paths (UI thread stays live).
+    m_engineKillTimer = new QTimer(this);
+    m_engineKillTimer->setSingleShot(true);
+    m_engineKillTimer->setInterval(3000);
+    connect(m_engineKillTimer, &QTimer::timeout, this, [this]() {
+        if (m_xray->state() != QProcess::NotRunning)
+            m_xray->kill();
+    });
+    connect(m_xray, &QProcess::finished, this, [this](int, QProcess::ExitStatus) {
+        m_engineKillTimer->stop();
+        if (!m_engineRestartPending)
+            return;
+        m_engineRestartPending = false;
+        startEngine(m_pendingEngineBinary, m_pendingEngineArgs);
+    });
+    m_psiphonKillTimer = new QTimer(this);
+    m_psiphonKillTimer->setSingleShot(true);
+    m_psiphonKillTimer->setInterval(3000);
+    connect(m_psiphonKillTimer, &QTimer::timeout, this, [this]() {
+        if (m_psiphon->state() != QProcess::NotRunning)
+            m_psiphon->kill();
+    });
+    connect(m_psiphon, &QProcess::finished, this, [this](int, QProcess::ExitStatus) {
+        m_psiphonKillTimer->stop();
+        if (!m_psiphonRestartPending)
+            return;
+        m_psiphonRestartPending = false;
+        startPsiphon(m_pendingPsiphonBinary, m_pendingPsiphonConfig, m_pendingPsiphonWorkDir);
+    });
+    connect(m_xray, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+        emit output(QStringLiteral("Engine process error (failed to start?) — see log above."));
+    });
+    connect(m_psiphon, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+        emit output(QStringLiteral("Psiphon process error (failed to start?) — see log above."));
+    });
 }
 
 ProcessManager::~ProcessManager()
@@ -92,12 +129,15 @@ bool ProcessManager::xrayRunning() const
 {
     // The TUN pre-core counts as part of the engine: tunnel traffic flows
     // through it, so the UI must not report "disconnected" while it is up.
-    return m_xray->state() == QProcess::Running || tunRunning();
+    // Starting counts too: async restarts pass through Starting for a
+    // moment and must not flicker the UI to "disconnected"/end the session.
+    return m_xray->state() == QProcess::Running || m_xray->state() == QProcess::Starting
+           || tunRunning();
 }
 
 bool ProcessManager::psiphonRunning() const
 {
-    return m_psiphon->state() == QProcess::Running;
+    return m_psiphon->state() == QProcess::Running || m_psiphon->state() == QProcess::Starting;
 }
 
 QString ProcessManager::findBinary(const QString &name) const
@@ -125,69 +165,72 @@ QString ProcessManager::findBinary(const QString &name) const
 
 bool ProcessManager::startXray(const QString &binaryPath, const QString &configPath)
 {
-    if (m_xray->state() == QProcess::Running)
-        return true;
-    m_xray->start(binaryPath, {QStringLiteral("run"), QStringLiteral("-config"), configPath});
-    return m_xray->waitForStarted(3000);
+    return startEngine(binaryPath, {QStringLiteral("run"), QStringLiteral("-config"), configPath});
 }
 
 bool ProcessManager::startPsiphon(const QString &binaryPath, const QString &configPath,
                                   const QString &workDir)
 {
-    if (m_psiphon->state() == QProcess::Running)
+    if (m_psiphon->state() != QProcess::NotRunning)
         return true;
+    m_psiphonRestartPending = false;
     m_psiphon->setWorkingDirectory(workDir);
     m_psiphon->start(binaryPath, {QStringLiteral("-config"), configPath});
-    return m_psiphon->waitForStarted(3000);
+    // Async: a process that fails to launch reports via errorOccurred and
+    // lands back in NotRunning; stateChanged keeps the UI in sync.
+    return m_psiphon->state() != QProcess::NotRunning;
 }
 
 void ProcessManager::restartPsiphon(const QString &binaryPath, const QString &configPath,
                                     const QString &workDir)
 {
-    if (m_psiphon->state() == QProcess::Running) {
-        m_psiphon->terminate();
-        if (!m_psiphon->waitForFinished(3000)) {
-            m_psiphon->kill();
-            m_psiphon->waitForFinished(3000);
-        }
+    if (m_psiphon->state() == QProcess::NotRunning) {
+        startPsiphon(binaryPath, configPath, workDir);
+        return;
     }
-    startPsiphon(binaryPath, configPath, workDir);
+    // Terminate now; the finished handler starts the pending instance.
+    // Latest request wins if the user switches country again mid-restart.
+    m_pendingPsiphonBinary = binaryPath;
+    m_pendingPsiphonConfig = configPath;
+    m_pendingPsiphonWorkDir = workDir;
+    m_psiphonRestartPending = true;
+    m_psiphon->terminate();
+    m_psiphonKillTimer->start();
 }
 
 void ProcessManager::restartXray(const QString &binaryPath, const QString &configPath)
 {
-    if (m_xray->state() == QProcess::Running) {
-        m_xray->terminate();
-        if (!m_xray->waitForFinished(3000)) {
-            m_xray->kill();
-            m_xray->waitForFinished(3000);
-        }
-    }
-    startXray(binaryPath, configPath);
+    restartEngine(binaryPath, {QStringLiteral("run"), QStringLiteral("-config"), configPath});
 }
 
 bool ProcessManager::startEngine(const QString &binaryPath, const QStringList &args)
 {
-    if (m_xray->state() == QProcess::Running)
+    if (m_xray->state() != QProcess::NotRunning)
         return true;
+    m_engineRestartPending = false;
     m_xray->start(binaryPath, args);
-    return m_xray->waitForStarted(3000);
+    return m_xray->state() != QProcess::NotRunning;
 }
 
 void ProcessManager::restartEngine(const QString &binaryPath, const QStringList &args)
 {
-    if (m_xray->state() == QProcess::Running) {
-        m_xray->terminate();
-        if (!m_xray->waitForFinished(3000)) {
-            m_xray->kill();
-            m_xray->waitForFinished(3000);
-        }
+    if (m_xray->state() == QProcess::NotRunning) {
+        startEngine(binaryPath, args);
+        return;
     }
-    startEngine(binaryPath, args);
+    m_pendingEngineBinary = binaryPath;
+    m_pendingEngineArgs = args;
+    m_engineRestartPending = true;
+    m_xray->terminate();
+    m_engineKillTimer->start();
 }
 
 void ProcessManager::stopPsiphon()
 {
+    // Intentional stop: cancel any pending async restart first so the
+    // finished handler does not resurrect the process.
+    m_psiphonRestartPending = false;
+    m_psiphonKillTimer->stop();
     if (m_psiphon->state() != QProcess::NotRunning) {
         m_psiphon->terminate();
         if (!m_psiphon->waitForFinished(3000)) {
@@ -267,6 +310,11 @@ void ProcessManager::stopTun()
 
 void ProcessManager::stopAll()
 {
+    // Intentional stop (disconnect/quit): cancel pending async restarts.
+    m_engineRestartPending = false;
+    m_engineKillTimer->stop();
+    m_psiphonRestartPending = false;
+    m_psiphonKillTimer->stop();
     stopTun(); // remove utun routes before the engine underneath disappears
     for (QProcess *p : {m_psiphon, m_xray}) {
         if (p->state() != QProcess::NotRunning) {

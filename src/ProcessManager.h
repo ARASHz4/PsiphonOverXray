@@ -9,8 +9,11 @@ class QProcess;
 class QTimer;
 
 // Owns the Xray and Psiphon child processes: start, restart, stop and log
-// forwarding. All TUN pre-core launching/tracking is delegated to the
-// per-platform TunBackend (src/tun/: Mac/Linux/Windows classes).
+// forwarding. Restarts are asynchronous (terminate now, start on the
+// QProcess::finished signal, kill after 3s) so switching config/country
+// while connected never blocks the UI thread in waitForFinished().
+// All TUN pre-core launching/tracking is delegated to the per-platform
+// TunBackend (src/tun/: Mac/Linux/Windows classes).
 class ProcessManager : public QObject {
     Q_OBJECT
 
@@ -72,4 +75,15 @@ private:
     QProcess *m_psiphon = nullptr;
     TunLaunchState m_tunState;     // shared with the backend (proc/pid/timer)
     TunBackend *m_tunBackend = nullptr;
+
+    // Pending async restarts (latest request wins while terminating).
+    bool m_engineRestartPending = false;
+    QString m_pendingEngineBinary;
+    QStringList m_pendingEngineArgs;
+    QTimer *m_engineKillTimer = nullptr;
+    bool m_psiphonRestartPending = false;
+    QString m_pendingPsiphonBinary;
+    QString m_pendingPsiphonConfig;
+    QString m_pendingPsiphonWorkDir;
+    QTimer *m_psiphonKillTimer = nullptr;
 };

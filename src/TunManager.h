@@ -58,4 +58,9 @@ private:
     TunBackend *m_backend = nullptr;
     bool m_ownsBackend = false;
     TunLaunchState m_fallbackState; // dummy state for the fallback backend
+    // Default-interface lookup runs external tools (networksetup/route/ip/
+    // PowerShell) and can take seconds; cache successes for 60s so live
+    // config/country switches never block the UI thread on it repeatedly.
+    mutable QString m_cachedDefaultIface;
+    mutable qint64 m_defaultIfaceCacheMs = 0;
 };
