@@ -464,7 +464,13 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   --proxy socks5://127.0.0.1:<engine|psiphon port>
   --dns virtual --dns-addr 1.1.1.1`; `--setup` is mandatory with root or
   routes are never installed and nothing enters the tunnel. Verified
-  against tun2proxy 0.8.10 CLI. Psiphon toggles restart it since it
+  against tun2proxy 0.8.10 CLI. In tun2proxy mode the per-interface DNS
+  is `198.18.0.1` (inside the virtual pool; the sing-box address
+  `172.28.0.2` is outside it and goes unanswered) and engine configs get
+  a forced real resolver (`dns.servers: ["1.1.1.1"]` / sing-box udp
+  1.1.1.1) so the engine does not resolve its server hostname through
+  tun2proxy's fake-IP DNS and then dial a 198.18.x.x address itself.
+  Psiphon toggles restart it since it
   has no runtime selector). Same macOS scoped-resolver limitation
   applies to tun2proxy's virtual DNS — it only sees queries actually
   sent to it, so the leak class is OS-level, not engine-level (Xray's

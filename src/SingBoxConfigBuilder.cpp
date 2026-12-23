@@ -2,7 +2,7 @@
 
 #include <QJsonArray>
 
-QJsonObject SingBoxConfigBuilder::build(const QJsonObject &outbound, int socksPort)
+QJsonObject SingBoxConfigBuilder::build(const QJsonObject &outbound, int socksPort, bool withForcedDns)
 {
     QJsonObject ob = outbound;
     ob.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
@@ -27,6 +27,14 @@ QJsonObject SingBoxConfigBuilder::build(const QJsonObject &outbound, int socksPo
     cfg.insert(QStringLiteral("inbounds"), QJsonArray{inbound});
     cfg.insert(QStringLiteral("outbounds"), QJsonArray{ob, direct});
     cfg.insert(QStringLiteral("route"), route);
+    if (withForcedDns) {
+        QJsonObject dnsServer;
+        dnsServer.insert(QStringLiteral("type"), QStringLiteral("udp"));
+        dnsServer.insert(QStringLiteral("server"), QStringLiteral("1.1.1.1"));
+        QJsonObject dns;
+        dns.insert(QStringLiteral("servers"), QJsonArray{dnsServer});
+        cfg.insert(QStringLiteral("dns"), dns);
+    }
     return cfg;
 }
 

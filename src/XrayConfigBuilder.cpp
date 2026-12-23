@@ -40,7 +40,8 @@ QJsonObject normalizeOutbound(const QJsonObject &outbound)
 }
 } // namespace
 
-QJsonObject XrayConfigBuilder::build(const QJsonObject &outbound, int socksPort, bool withStats)
+QJsonObject XrayConfigBuilder::build(const QJsonObject &outbound, int socksPort, bool withStats,
+                                     bool withForcedDns)
 {
     const QJsonObject outboundNorm = normalizeOutbound(outbound);
     QJsonObject socks;
@@ -113,5 +114,10 @@ QJsonObject XrayConfigBuilder::build(const QJsonObject &outbound, int socksPort,
 
     cfg.insert(QStringLiteral("inbounds"), inbounds);
     cfg.insert(QStringLiteral("outbounds"), QJsonArray{outboundNorm, direct});
+    if (withForcedDns) {
+        QJsonObject dns;
+        dns.insert(QStringLiteral("servers"), QJsonArray{QStringLiteral("1.1.1.1")});
+        cfg.insert(QStringLiteral("dns"), dns);
+    }
     return cfg;
 }
