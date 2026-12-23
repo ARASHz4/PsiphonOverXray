@@ -4,8 +4,45 @@
 
 #include "RegionCatalog.h"
 
+namespace {
+// Xray >= 26.12 removed the classic settings.vnext[] / settings.servers[]
+// wrappers (imported JSON configs from other clients still use them).
+// Flatten the first entry into settings; the flat form is accepted by
+// older Xray builds too, so normalizing unconditionally is safe.
+QJsonObject normalizeOutbound(const QJsonObject &outbound)
+{
+    QJsonObject out = outbound;
+    QJsonObject settings = out.value(QStringLiteral("settings")).toObject();
+    auto flattenFirst = [&settings](const QString &key, bool mergeUsers) {
+        const QJsonArray entries = settings.value(key).toArray();
+        if (entries.isEmpty())
+            return;
+        const QJsonObject first = entries.first().toObject();
+        for (auto it = first.begin(); it != first.end(); ++it) {
+            if (mergeUsers && it.key() == QStringLiteral("users"))
+                continue;
+            settings.insert(it.key(), it.value());
+        }
+        if (mergeUsers) {
+            const QJsonArray users = first.value(QStringLiteral("users")).toArray();
+            if (!users.isEmpty()) {
+                const QJsonObject user = users.first().toObject();
+                for (auto it = user.begin(); it != user.end(); ++it)
+                    settings.insert(it.key(), it.value());
+            }
+        }
+        settings.remove(key);
+    };
+    flattenFirst(QStringLiteral("vnext"), true);
+    flattenFirst(QStringLiteral("servers"), false);
+    out.insert(QStringLiteral("settings"), settings);
+    return out;
+}
+} // namespace
+
 QJsonObject XrayConfigBuilder::build(const QJsonObject &outbound, int socksPort, bool withStats)
 {
+    const QJsonObject outboundNorm = normalizeOutbound(outbound);
     QJsonObject socks;
     socks.insert(QStringLiteral("listen"), QStringLiteral("127.0.0.1"));
     socks.insert(QStringLiteral("port"), socksPort);
@@ -75,6 +112,6 @@ QJsonObject XrayConfigBuilder::build(const QJsonObject &outbound, int socksPort,
     }
 
     cfg.insert(QStringLiteral("inbounds"), inbounds);
-    cfg.insert(QStringLiteral("outbounds"), QJsonArray{outbound, direct});
+    cfg.insert(QStringLiteral("outbounds"), QJsonArray{outboundNorm, direct});
     return cfg;
 }

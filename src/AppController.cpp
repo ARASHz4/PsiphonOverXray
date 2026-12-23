@@ -290,7 +290,11 @@ QString AppController::displayNameForEntry(const QString &payload) const
         int port = 0;
         const QJsonArray vnext = settings.value(QStringLiteral("vnext")).toArray();
         const QJsonArray servers = settings.value(QStringLiteral("servers")).toArray();
-        if (!vnext.isEmpty()) {
+        if (!settings.value(QStringLiteral("address")).toString().isEmpty()) {
+            // Flat Xray settings (current format).
+            addr = settings.value(QStringLiteral("address")).toString();
+            port = settings.value(QStringLiteral("port")).toVariant().toInt();
+        } else if (!vnext.isEmpty()) {
             addr = vnext.first().toObject().value(QStringLiteral("address")).toString();
             port = vnext.first().toObject().value(QStringLiteral("port")).toVariant().toInt();
         } else if (!servers.isEmpty()) {

@@ -268,6 +268,13 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - HTTP-camouflage links (`headerType=http`) always get complete headers
   (Host defaulting host → SNI → server host, plus User-Agent /
   Accept-Encoding / Connection / Pragma), matching common client templates.
+- Xray outbound settings are generated in the **flat** format
+  (`settings.address/port/id/...` directly). Xray >= 26.12 removed the
+  classic `settings.vnext[]`/`settings.servers[]` wrappers and fails to
+  start with them (engine exits instantly, UI drops back to disconnected);
+  the flat form is accepted by older Xray builds too (verified against
+  26.11.9 and 26.12.22 for all six protocols). `XrayConfigBuilder`
+  normalizes classic-format outbounds from imported JSON to flat.
 - TLS SNI workaround: when a link's `sni` differs from its (domain) hostname,
   the hostname is sent as `serverName` and the certificate is verified
   against the SNI via `verifyPeerCertByName` (some servers reset connections

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.84 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.85 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -99,6 +99,7 @@ if(BUILD_TESTING)
         src/LinkConverter.cpp
         src/AppSettings.cpp
         src/TrafficMonitor.cpp
+        src/XrayConfigBuilder.cpp
         src/ProcessManager.cpp
         src/tun/TunBackend.cpp
         src/tun/MacTunBackend.cpp

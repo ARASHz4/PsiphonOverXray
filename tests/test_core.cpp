@@ -10,6 +10,7 @@
 #include "LinkConverter.h"
 #include "RegionCatalog.h"
 #include "TrafficMonitor.h"
+#include "XrayConfigBuilder.h"
 
 class TestCore : public QObject {
     Q_OBJECT
@@ -46,10 +47,13 @@ private slots:
         QVERIFY2(ok, qPrintable(error));
         QCOMPARE(engine, CoreEngine::Xray);
         QCOMPARE(out.value(QStringLiteral("protocol")).toString(), QStringLiteral("vless"));
+        // Flat settings: Xray >= 26.12 removed settings.vnext[] entirely.
         const QJsonObject settings = out.value(QStringLiteral("settings")).toObject();
-        const QJsonObject vnext = settings.value(QStringLiteral("vnext")).toArray().at(0).toObject();
-        QCOMPARE(vnext.value(QStringLiteral("address")).toString(), QStringLiteral("example.com"));
-        QCOMPARE(vnext.value(QStringLiteral("port")).toInt(), 443);
+        QVERIFY(!settings.contains(QStringLiteral("vnext")));
+        QCOMPARE(settings.value(QStringLiteral("address")).toString(), QStringLiteral("example.com"));
+        QCOMPARE(settings.value(QStringLiteral("port")).toInt(), 443);
+        QCOMPARE(settings.value(QStringLiteral("id")).toString(), QStringLiteral("11111111-2222-3333-4444-555555555555"));
+        QCOMPARE(settings.value(QStringLiteral("encryption")).toString(), QStringLiteral("none"));
         // SNI workaround: hostname goes out as serverName, cert verified against SNI.
         const QJsonObject tls = out.value(QStringLiteral("streamSettings"))
                                     .toObject()
@@ -58,6 +62,30 @@ private slots:
         QCOMPARE(tls.value(QStringLiteral("serverName")).toString(), QStringLiteral("example.com"));
         QCOMPARE(tls.value(QStringLiteral("verifyPeerCertByName")).toString(),
                  QStringLiteral("cdn.example.com"));
+    }
+
+    void xrayClassicNormalization()
+    {
+        // Imported JSON configs may still use the classic vnext/servers
+        // wrappers that Xray >= 26.12 rejects; the builder must flatten.
+        const QJsonObject classic{
+            {QStringLiteral("protocol"), QStringLiteral("vless")},
+            {QStringLiteral("settings"),
+             QJsonObject{{QStringLiteral("vnext"),
+                          QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("example.com")},
+                                                 {QStringLiteral("port"), 443},
+                                                 {QStringLiteral("users"),
+                                                  QJsonArray{QJsonObject{
+                                                      {QStringLiteral("id"), QStringLiteral("11111111-2222-3333-4444-555555555555")},
+                                                      {QStringLiteral("encryption"), QStringLiteral("none")}}}}} }}}},
+            {QStringLiteral("tag"), QStringLiteral("proxy")}};
+        const QJsonObject cfg = XrayConfigBuilder::build(classic, 18080);
+        const QJsonObject out = cfg.value(QStringLiteral("outbounds")).toArray().first().toObject();
+        const QJsonObject settings = out.value(QStringLiteral("settings")).toObject();
+        QVERIFY(!settings.contains(QStringLiteral("vnext")));
+        QCOMPARE(settings.value(QStringLiteral("address")).toString(), QStringLiteral("example.com"));
+        QCOMPARE(settings.value(QStringLiteral("port")).toInt(), 443);
+        QCOMPARE(settings.value(QStringLiteral("id")).toString(), QStringLiteral("11111111-2222-3333-4444-555555555555"));
     }
 
     void hy2LinkUsesSingBox()

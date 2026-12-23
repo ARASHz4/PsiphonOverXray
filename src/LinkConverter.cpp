@@ -167,18 +167,16 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
     engine = CoreEngine::Xray;
 
     if (scheme == QStringLiteral("vless")) {
-        QJsonObject user;
-        user.insert(QStringLiteral("id"), decodePercent(url.userName()));
-        user.insert(QStringLiteral("encryption"), p.value(QStringLiteral("encryption"), QStringLiteral("none")));
+        // Flat settings: Xray >= 26.12 removed the classic vnext[] wrapper;
+        // the flat form is accepted by older builds too (verified).
+        QJsonObject settings;
+        settings.insert(QStringLiteral("address"), url.host());
+        settings.insert(QStringLiteral("port"), url.port());
+        settings.insert(QStringLiteral("id"), decodePercent(url.userName()));
+        settings.insert(QStringLiteral("encryption"), p.value(QStringLiteral("encryption"), QStringLiteral("none")));
         const QString flow = p.value(QStringLiteral("flow"));
         if (!flow.isEmpty())
-            user.insert(QStringLiteral("flow"), flow);
-        QJsonObject vnext;
-        vnext.insert(QStringLiteral("address"), url.host());
-        vnext.insert(QStringLiteral("port"), url.port());
-        vnext.insert(QStringLiteral("users"), QJsonArray{user});
-        QJsonObject settings;
-        settings.insert(QStringLiteral("vnext"), QJsonArray{vnext});
+            settings.insert(QStringLiteral("flow"), flow);
         out.insert(QStringLiteral("protocol"), QStringLiteral("vless"));
         out.insert(QStringLiteral("settings"), settings);
         out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p, url.host()));
@@ -187,12 +185,10 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
     }
 
     if (scheme == QStringLiteral("trojan")) {
-        QJsonObject server;
-        server.insert(QStringLiteral("address"), url.host());
-        server.insert(QStringLiteral("port"), url.port());
-        server.insert(QStringLiteral("password"), decodePercent(url.userName()));
         QJsonObject settings;
-        settings.insert(QStringLiteral("servers"), QJsonArray{server});
+        settings.insert(QStringLiteral("address"), url.host());
+        settings.insert(QStringLiteral("port"), url.port());
+        settings.insert(QStringLiteral("password"), decodePercent(url.userName()));
         out.insert(QStringLiteral("protocol"), QStringLiteral("trojan"));
         out.insert(QStringLiteral("settings"), settings);
         out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p, url.host()));
@@ -217,12 +213,11 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
         const QString flow = v.value(QStringLiteral("flow")).toString();
         if (!flow.isEmpty())
             user.insert(QStringLiteral("flow"), flow);
-        QJsonObject vnext;
-        vnext.insert(QStringLiteral("address"), v.value(QStringLiteral("add")).toString());
-        vnext.insert(QStringLiteral("port"), v.value(QStringLiteral("port")).toVariant().toInt());
-        vnext.insert(QStringLiteral("users"), QJsonArray{user});
         QJsonObject settings;
-        settings.insert(QStringLiteral("vnext"), QJsonArray{vnext});
+        settings.insert(QStringLiteral("address"), v.value(QStringLiteral("add")).toString());
+        settings.insert(QStringLiteral("port"), v.value(QStringLiteral("port")).toVariant().toInt());
+        for (auto it = user.begin(); it != user.end(); ++it)
+            settings.insert(it.key(), it.value());
         out.insert(QStringLiteral("protocol"), QStringLiteral("vmess"));
         out.insert(QStringLiteral("settings"), settings);
 
@@ -263,13 +258,11 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
             method = ui.left(idx);
             password = ui.mid(idx + 1);
         }
-        QJsonObject server;
-        server.insert(QStringLiteral("address"), url.host());
-        server.insert(QStringLiteral("port"), url.port());
-        server.insert(QStringLiteral("method"), method);
-        server.insert(QStringLiteral("password"), password);
         QJsonObject settings;
-        settings.insert(QStringLiteral("servers"), QJsonArray{server});
+        settings.insert(QStringLiteral("address"), url.host());
+        settings.insert(QStringLiteral("port"), url.port());
+        settings.insert(QStringLiteral("method"), method);
+        settings.insert(QStringLiteral("password"), password);
         out.insert(QStringLiteral("protocol"), QStringLiteral("shadowsocks"));
         out.insert(QStringLiteral("settings"), settings);
         out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
@@ -277,17 +270,15 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
     }
 
     if (scheme == QStringLiteral("http")) {
-        QJsonObject server;
-        server.insert(QStringLiteral("address"), url.host());
-        server.insert(QStringLiteral("port"), url.port());
+        QJsonObject settings;
+        settings.insert(QStringLiteral("address"), url.host());
+        settings.insert(QStringLiteral("port"), url.port());
         if (!url.userName().isEmpty()) {
             QJsonObject cred;
             cred.insert(QStringLiteral("user"), decodePercent(url.userName()));
             cred.insert(QStringLiteral("pass"), decodePercent(url.password()));
-            server.insert(QStringLiteral("users"), QJsonArray{cred});
+            settings.insert(QStringLiteral("users"), QJsonArray{cred});
         }
-        QJsonObject settings;
-        settings.insert(QStringLiteral("servers"), QJsonArray{server});
         out.insert(QStringLiteral("protocol"), QStringLiteral("http"));
         out.insert(QStringLiteral("settings"), settings);
         out.insert(QStringLiteral("streamSettings"), streamSettingsFromParams(p, url.host()));
@@ -296,17 +287,15 @@ bool LinkConverter::buildOutbound(const QString &link, CoreEngine &engine, QJson
     }
 
     if (scheme == QStringLiteral("socks") || scheme == QStringLiteral("socks5")) {
-        QJsonObject server;
-        server.insert(QStringLiteral("address"), url.host());
-        server.insert(QStringLiteral("port"), url.port());
+        QJsonObject settings;
+        settings.insert(QStringLiteral("address"), url.host());
+        settings.insert(QStringLiteral("port"), url.port());
         if (!url.userName().isEmpty()) {
             QJsonObject cred;
             cred.insert(QStringLiteral("user"), decodePercent(url.userName()));
             cred.insert(QStringLiteral("pass"), decodePercent(url.password()));
-            server.insert(QStringLiteral("users"), QJsonArray{cred});
+            settings.insert(QStringLiteral("users"), QJsonArray{cred});
         }
-        QJsonObject settings;
-        settings.insert(QStringLiteral("servers"), QJsonArray{server});
         out.insert(QStringLiteral("protocol"), QStringLiteral("socks"));
         out.insert(QStringLiteral("settings"), settings);
         out.insert(QStringLiteral("tag"), QStringLiteral("proxy"));
