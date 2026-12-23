@@ -138,7 +138,7 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     // The stamp carries a suffix revision so older installs (whose sudoers
     // lacks the quit-time rm rule) mismatch once and get rebuilt.
     if (installedVersion.isEmpty()
-        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm3"))
+        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm4"))
         return false;
     // Probe the exact sudo entry this binary will use.
     if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
@@ -541,7 +541,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
     // The rm rule has NO wildcards and an exact argument list: it only ever
     // deletes the helper copy + stamps on clean quit (removeInstalledHelper).
     const QString sudoers =
-        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, %2/xray run *, /bin/kill *, "
+        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, %2/xray run *, %2/xray version, /bin/kill *, "
                        "/sbin/route *, "
                        "/usr/sbin/scutil, "
                        "/usr/sbin/networksetup -setdnsservers *, "
@@ -562,7 +562,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7; "
                        "(grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local 2>/dev/null) || true")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
-                 shellQuote(version + QStringLiteral("-rm3")), shellQuote(versionFileFor(bundledBinary)),
+                 shellQuote(version + QStringLiteral("-rm4")), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
     if (installAttempted)
