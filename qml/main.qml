@@ -70,14 +70,38 @@ Window {
         id: errorDialog
         title: qsTr("Error")
         dialWidth: 440
-        Text {
-            id: errorText
-            color: window.textColor
-            wrapMode: Text.Wrap
+        // Read-only TextEdit so the message can be selected and copied
+        // (mouse selection + Cmd+C, or the Copy button below) instead of
+        // being trapped in an unselectable label.
+        Flickable {
             Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(errorEdit.contentHeight + 16, 200)
+            contentWidth: width
+            contentHeight: errorEdit.contentHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            TextEdit {
+                id: errorEdit
+                width: parent.width
+                height: Math.max(parent.height, contentHeight)
+                readOnly: true
+                selectByMouse: true
+                wrapMode: TextEdit.Wrap
+                color: window.textColor
+                selectionColor: window.accent
+                selectedTextColor: "white"
+                font.pointSize: 13
+            }
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight
+            PButton { theme: window
+                text: qsTr("Copy")
+                onClicked: {
+                    errorEdit.selectAll()
+                    errorEdit.copy()
+                }
+            }
             PButton { theme: window
                 text: qsTr("OK")
                 primary: true
@@ -89,7 +113,7 @@ Window {
     Connections {
         target: appController
         function onErrorOccurred(message) {
-            errorText.text = message
+            errorEdit.text = message
             errorDialog.open()
         }
     }
