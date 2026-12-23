@@ -124,7 +124,7 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
     return true;
 }
 
-bool EngineConfigService::buildPingEngineConfig(int row, QString &binaryPath, QStringList &args)
+bool EngineConfigService::buildPingEngineConfig(int row, int port, QString &binaryPath, QStringList &args)
 {
     if (row < 0 || row >= m_library->links().size())
         return false;
@@ -142,10 +142,13 @@ bool EngineConfigService::buildPingEngineConfig(int row, QString &binaryPath, QS
     if (m_tun->mode())
         m_tun->injectBind(outbound, engine);
     const bool sing = engine == CoreEngine::SingBox;
-    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, PingManager::kPort)
-                                 : XrayConfigBuilder::build(outbound, PingManager::kPort);
-    const QString cfgPath = m_supportDir + (sing ? QStringLiteral("/ping-singbox-config.json")
-                                                 : QStringLiteral("/ping-xray-config.json"));
+    // Per-port config file: parallel ping jobs must not overwrite each
+    // other's config while its engine is starting.
+    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, port)
+                                 : XrayConfigBuilder::build(outbound, port);
+    const QString cfgPath = m_supportDir + QStringLiteral("/ping-%1-%2-config.json")
+                                           .arg(port)
+                                           .arg(sing ? QStringLiteral("singbox") : QStringLiteral("xray"));
     {
         QFile f(cfgPath);
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))

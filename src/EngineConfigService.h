@@ -32,7 +32,7 @@ public:
     // so a persistently bad config does not re-dialog on every retry.
     bool writeCoreConfig(QString &binaryName, QStringList &args, bool validate = true);
     // Ping-test engine config (SOCKS on PingManager::kPort) for a flat row.
-    bool buildPingEngineConfig(int row, QString &binaryPath, QStringList &args);
+    bool buildPingEngineConfig(int row, int port, QString &binaryPath, QStringList &args);
 
 signals:
     void logLine(const QString &line);

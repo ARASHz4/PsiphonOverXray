@@ -133,8 +133,8 @@ AppController::AppController(QObject *parent)
     });
 
     m_pinger = new PingManager(this);
-    m_pinger->setEngineProvider([this](int row, QString &bin, QStringList &args) {
-        return m_engineCfg->buildPingEngineConfig(row, bin, args);
+    m_pinger->setEngineProvider([this](int row, int port, QString &bin, QStringList &args) {
+        return m_engineCfg->buildPingEngineConfig(row, port, bin, args);
     });
     connect(m_pinger, &PingManager::rowStarted, this, &AppController::onPingRowStarted);
     connect(m_pinger, &PingManager::engineStarted, this, [this](int row) {

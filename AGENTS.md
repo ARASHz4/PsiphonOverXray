@@ -238,7 +238,8 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 
 - Only one Psiphon runs at a time, so ports are fixed for all regions:
   SOCKS `1081`, HTTP `8081`.
-- Engine SOCKS (Xray/sing-box): `18080`. Temporary ping-test engine: `18123`.
+- Engine SOCKS (Xray/sing-box): `18080`. Temporary ping-test engines:
+  `18123`..`18130` (base + per-job slot, up to 8 parallel pings).
 - Changing the region while running restarts Psiphon live with the new
   region config.
 - The system proxy port follows the real state: Psiphon running → `1081`,
@@ -283,7 +284,7 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 ## Context menus (config list / region list)
 
 - On a config: "Ping this config", "Delete".
-- On a subscription group: "Ping all in this subscription" (sequential over
+- On a subscription group: "Ping all in this subscription" (parallel over
   children), "Update subscription", "Delete subscription" (whole group).
 - Delete updates the list and storage (`libraryEntries`); selection moves to
   the nearest remaining config and is applied live if the engine is running.
@@ -293,10 +294,16 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 ## Ping system (real delay)
 
 - Config ping is **not** raw TCP: a temporary engine (Xray/sing-box) starts
-  with the config's outbound on SOCKS `18123` and a real
+  with the config's outbound on a dedicated SOCKS port and a real
   `https://www.gstatic.com/generate_204` request goes through it (real-delay
   measurement). Region ping sends a real request through the Psiphon
   tunnel on `1081`.
+- Bulk ping (all configs / one subscription) runs **in parallel**: up to
+  `PingManager::kMaxConcurrent` (8) test engines at once, each on its own
+  port (`18123`+slot) with its own per-port config file
+  (`ping-<port>-xray|singbox-config.json`), the rest queued. A port stays
+  reserved until its engine process has actually exited (async terminate,
+  kill after 3s), so slots never collide with a dying predecessor.
 - After spawning the test engine, wait for its SOCKS5 greeting (poll every
   50ms until it answers) before sending the request —
   firing immediately races Xray startup (~100ms) and fails every Xray ping

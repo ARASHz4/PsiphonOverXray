@@ -596,7 +596,7 @@ Item {
                         width: ListView.view.width
                         height: model.isGroup ? 30 : 40
                         radius: 9
-                        color: model.isGroup ? "transparent"
+                        color: model.isGroup ? (cfgMouse.containsMouse ? (theme.darkMode ? "#1f2937" : "#e5e7eb") : "transparent")
                              : (model.selected ? (theme.darkMode ? "#1e3a5f" : "#dbeafe")
                                 : (cfgMouse.containsMouse ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"))
                         RowLayout {
@@ -614,7 +614,7 @@ Item {
                             Text {
                                 text: (model.collapsed ? "▸ " : "▾ ") + model.name
                                 visible: model.isGroup
-                                color: theme.subTextColor
+                                color: cfgMouse.containsMouse ? theme.textColor : theme.subTextColor
                                 font.bold: true
                                 font.pointSize: 13
                                 Layout.fillWidth: true
