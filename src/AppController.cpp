@@ -712,10 +712,31 @@ void AppController::setTunEngine(const QString &engine)
     appendLog(trText("Tunnel engine: %1").arg(normalized));
     if (m_proc->tunRunning()) {
         m_tunTransition = true;
+        // The engine config depends on the TUN engine (forced real DNS in
+        // tun2proxy mode, see EngineConfigService): rewrite + restart the
+        // engine (and Psiphon behind it) for the new engine, otherwise a
+        // mid-session switch to tun2proxy leaves the engine resolving its
+        // server through tun2proxy's fake-IP DNS and traffic dies.
+        auto rewriteEngineConfig = [this]() {
+            if (!m_proc->xrayRunning())
+                return;
+            QString binName;
+            QStringList args;
+            if (!m_engineCfg->writeCoreConfig(binName, args))
+                return;
+            const QString bin = m_proc->findBinary(binName);
+            if (bin.isEmpty())
+                return;
+            m_proc->restartEngine(bin, args);
+            if (m_proc->psiphonRunning())
+                m_psiphonMgr->startForRegion(currentRegionRow());
+        };
+        rewriteEngineConfig();
         m_tun->stopPreCore();
         if (!m_tun->startPreCore(usePsiphon() && m_proc->psiphonRunning())) {
             m_tun->setEngine(old);
             m_settings.setTunEngine(old);
+            rewriteEngineConfig();
             m_tun->startPreCore(usePsiphon() && m_proc->psiphonRunning());
         }
         m_tunTransition = false;
