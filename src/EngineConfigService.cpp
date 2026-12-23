@@ -75,42 +75,50 @@ QString EngineConfigService::resolveHostViaDoh(const QString &host)
     if (cached != m_resolvedHosts.constEnd())
         return cached.value();
 
+    // JSON DoH needs an explicit Accept header (1.1.1.1 returns an empty/
+    // wire-format body without it); Google's endpoint is the fallback.
+    const QStringList endpoints{
+        QStringLiteral("https://1.1.1.1/dns-query?name=%1&type=A"),
+        QStringLiteral("https://8.8.8.8/resolve?name=%1&type=A")};
     QNetworkAccessManager nam(this);
     nam.setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-    QNetworkRequest req(QUrl(QStringLiteral("https://1.1.1.1/dns-query?name=%1&type=A")
-                                 .arg(QString::fromUtf8(QUrl::toPercentEncoding(host)))));
-    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/dns-json"));
-    req.setTransferTimeout(5000);
-    QNetworkReply *reply = nam.get(req);
-    QEventLoop loop;
-    QTimer timer;
-    timer.setSingleShot(true);
-    timer.setInterval(6000);
-    connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-    connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
-    timer.start();
-    loop.exec();
-
     QString ip;
-    if (reply->error() == QNetworkReply::NoError) {
-        const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
-        const QJsonArray answers = doc.object().value(QStringLiteral("Answer")).toArray();
-        for (const QJsonValue &v : std::as_const(answers)) {
-            const QString data = v.toObject().value(QStringLiteral("data")).toString();
-            QHostAddress addr(data);
-            // Accept only a real IPv4 answer; never a tun2proxy fake-pool IP.
-            if (addr.protocol() == QAbstractSocket::IPv4Protocol) {
-                const QStringList parts = data.split(QLatin1Char('.'));
-                const bool fakePool = parts.size() == 4 && parts.at(0) == QStringLiteral("198")
-                                      && (parts.at(1) == QStringLiteral("18") || parts.at(1) == QStringLiteral("19"));
-                if (!fakePool) {
-                    ip = data;
-                    break;
+    for (const QString &endpoint : endpoints) {
+        QNetworkRequest req(QUrl(endpoint.arg(QString::fromUtf8(QUrl::toPercentEncoding(host)))));
+        req.setRawHeader("Accept", "application/dns-json");
+        req.setTransferTimeout(5000);
+        QNetworkReply *reply = nam.get(req);
+        QEventLoop loop;
+        QTimer timer;
+        timer.setSingleShot(true);
+        timer.setInterval(6000);
+        connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+        timer.start();
+        loop.exec();
+
+        if (reply->error() == QNetworkReply::NoError) {
+            const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+            const QJsonArray answers = doc.object().value(QStringLiteral("Answer")).toArray();
+            for (const QJsonValue &v : std::as_const(answers)) {
+                const QString data = v.toObject().value(QStringLiteral("data")).toString();
+                QHostAddress addr(data);
+                // Accept only a real IPv4 answer; never a tun2proxy fake-pool IP.
+                if (!addr.isNull() && addr.protocol() == QAbstractSocket::IPv4Protocol) {
+                    const QStringList parts = data.split(QLatin1Char('.'));
+                    const bool fakePool = parts.size() == 4 && parts.at(0) == QStringLiteral("198")
+                                          && (parts.at(1) == QStringLiteral("18") || parts.at(1) == QStringLiteral("19"));
+                    if (!fakePool) {
+                        ip = data;
+                        break;
+                    }
                 }
             }
         }
+        reply->deleteLater();
+        if (!ip.isEmpty())
+            break;
     }
-    reply->deleteLater();
     if (!ip.isEmpty())
         m_resolvedHosts.insert(host, ip);
     return ip;
