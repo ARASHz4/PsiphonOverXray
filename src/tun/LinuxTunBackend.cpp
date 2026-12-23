@@ -48,6 +48,22 @@ void sleepWithEvents(int ms)
     }
 }
 
+// The TUN interface name must be free before launch (tun2proxy refuses
+// an occupied name; teardown after an engine switch can lag). Wait up
+// to ~5s (event-pumping) for it to disappear.
+void waitTunIfaceFree(const QString &name)
+{
+    for (int i = 0; i < 20; ++i) {
+        QProcess proc;
+        proc.start(QStringLiteral("/usr/bin/ip"), {QStringLiteral("link"), QStringLiteral("show"), name});
+        const bool exists = proc.waitForStarted(2000) && proc.waitForFinished(2000)
+                            && proc.exitCode() == 0;
+        if (!exists)
+            return;
+        sleepWithEvents(250);
+    }
+}
+
 // Launches an already-root-target command through pkexec when present
 // (graphical prompt on the desktop session), else plain sudo.
 QStringList elevatedProgram(const QStringList &targetArgs, QString &program)
@@ -68,6 +84,7 @@ bool LinuxTunBackend::startTun(const QString &binaryPath, const QString &configP
     if (tunRunning())
         return true;
     clearTun();
+    waitTunIfaceFree(QStringLiteral("utun100"));
     // pkexec (graphical polkit prompt) owns the process; pkexec execs
     // sing-box, so terminate() reaches it and the utun/routes disappear
     // with it. sudo is the fallback when pkexec is absent.
@@ -103,6 +120,7 @@ bool LinuxTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, c
     if (tunRunning())
         return true;
     clearTun();
+    waitTunIfaceFree(QStringLiteral("utun100"));
     // --setup is required with root: without it tun2proxy creates the
     // interface but never installs routes, so nothing enters the tunnel.
     const QStringList tunArgs{QStringLiteral("--setup"),

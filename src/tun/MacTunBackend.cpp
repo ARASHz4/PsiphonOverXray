@@ -168,6 +168,22 @@ qint64 childPidOf(qint64 parentPid)
     const qint64 pid = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n')).first().trimmed().toLongLong(&okNum);
     return okNum ? pid : -1;
 }
+
+// The TUN interface name must be free before launch: tun2proxy refuses an
+// occupied utun name, and sing-box exit/teardown after an engine switch
+// can lag behind our immediate restart. Wait (event-pumping) up to ~5s.
+void waitTunIfaceFree(const QString &name)
+{
+    for (int i = 0; i < 20; ++i) {
+        QProcess proc;
+        proc.start(QStringLiteral("/sbin/ifconfig"), {name});
+        const bool exists = proc.waitForStarted(2000) && proc.waitForFinished(2000)
+                            && proc.exitCode() == 0;
+        if (!exists)
+            return;
+        sleepWithEvents(250);
+    }
+}
 } // namespace
 
 bool MacTunBackend::startTun(const QString &binaryPath, const QString &configPath,
@@ -176,6 +192,7 @@ bool MacTunBackend::startTun(const QString &binaryPath, const QString &configPat
     if (tunRunning())
         return true;
     clearTun();
+    waitTunIfaceFree(QStringLiteral("utun100"));
 
     // Password-less path: root-owned sing-box copy + narrow sudoers rule
     // (see ensureTunSudoers). Owned by QProcess via sudo, so start/stop
@@ -289,6 +306,7 @@ bool MacTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, con
     if (tunRunning())
         return true;
     clearTun();
+    waitTunIfaceFree(QStringLiteral("utun100"));
     // --setup is required with root: without it tun2proxy creates the
     // interface but never installs routes, so nothing enters the tunnel.
     const QStringList tunArgs{QStringLiteral("--setup"),
