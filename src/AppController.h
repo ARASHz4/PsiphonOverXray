@@ -1,42 +1,43 @@
 #pragma once
 
-#include <QElapsedTimer>
-#include <QIcon>
+#include <QObject>
 #include <QStringList>
-#include <QSet>
-#include <QQuickWindow>
 #include <QSystemTrayIcon>
-#include <QVariantList>
 #include <QTranslator>
+#include <QVariantList>
 
 #include "AppSettings.h"
 #include "Language.h"
-#include "LinkConverter.h"
 #include "RegionCatalog.h"
-#include "TrafficMonitor.h"
 #include "Version.h"
 
-class QAction;
-class QNetworkReply;
-class QPoint;
 class QProcess;
 class QTimer;
-class QTcpSocket;
-class QNetworkAccessManager;
-class LibraryManager;
-class PingManager;
-class TunManager;
-class QQmlEngine;
 class QQuickWindow;
+class QQmlEngine;
+class QSystemTrayIcon;
 
+class EngineConfigService;
+class LibraryManager;
+class LogBuffer;
+class PingManager;
 class ProcessManager;
+class PsiphonManager;
 class SubscriptionManager;
+class TrayManager;
+class TrafficMonitor;
+class TunManager;
+class WindowStateManager;
 
-// QML controller: orchestration lives here; building blocks are
-// AppSettings, SubscriptionManager, LinkConverter, XrayConfigBuilder,
-// SingBoxConfigBuilder, PsiphonConfigBuilder, PingManager,
-// ProcessManager and SystemProxy. (The legacy widget UI was removed;
-// selection state is held in plain members, not hidden widgets.)
+// QML controller (facade): owns orchestration that spans several managers
+// (Connect/Disconnect, TUN live-switch + rollback, system proxy, watchdog,
+// library mutations) and exposes the QML-facing API. Self-contained pieces
+// live in dedicated classes: LibraryManager (library state),
+// PsiphonManager (tunnel + country ping), EngineConfigService (engine/ping
+// config files), TunManager (TUN pre-core/DNS on top of ProcessManager),
+// PingManager (real-delay config ping), TrafficMonitor (session stats),
+// TrayManager (tray icon/menu), WindowStateManager (window geometry),
+// DockReopen (macOS Dock click) and LogBuffer (log text).
 class AppController : public QObject {
     Q_OBJECT
 
@@ -77,40 +78,32 @@ public:
     bool isRunning() const { return isXrayRunning() || isPsiphonRunning(); }
     bool isProxyApplied() const { return m_proxyApplied; }
     int appliedProxyPort() const { return m_appliedProxyPort; }
-    bool usePsiphon() const { return m_usePsiphon; }
+    bool usePsiphon() const;
     Q_INVOKABLE void setUsePsiphon(bool on);
     bool tunMode() const;
     bool systemProxyMode() const { return m_useSystemProxy; }
     bool tunRunning() const;
-    bool psiphonConnecting() const { return m_psiphonConnecting; }
+    bool psiphonConnecting() const;
     Q_INVOKABLE void setTunMode(bool on);
     Q_INVOKABLE void setSystemProxyMode(bool on);
     QString themeMode() const { return m_themeMode; }
     Q_INVOKABLE void setThemeMode(const QString &mode);
     QString tunEngine() const;
     Q_INVOKABLE void setTunEngine(const QString &engine);
-    int activePsiphonRegion() const { return m_activePsiphonRegion; }
-    QString activeRegionCode() const
-    {
-        if (m_activePsiphonRegion >= 0)
-            return RegionCatalog::codeAt(m_activePsiphonRegion);
-        // While connecting, the target region is the selected row.
-        return (m_psiphonConnecting && currentRegionRow() >= 0)
-                   ? RegionCatalog::codeAt(currentRegionRow())
-                   : QString();
-    }
+    int activePsiphonRegion() const;
+    QString activeRegionCode() const;
     int currentRegionRow() const;
     QString engineNameText() const { return m_engineName.isEmpty() ? QStringLiteral("Xray") : m_engineName; }
     QString languageCode() const { return languageToString(m_lang); }
     QString appVersion() const { return QStringLiteral(APP_VERSION); }
-    QString logText() const { return m_logText; }
+    QString logText() const;
     QVariantList configRows() const;
     QVariantList regionRows() const;
     bool isQuitting() const { return m_quitting; }
-    qint64 downloadTotalBytes() const { return m_traffic ? static_cast<qint64>(m_traffic->downloadTotal()) : 0; }
-    qint64 uploadTotalBytes() const { return m_traffic ? static_cast<qint64>(m_traffic->uploadTotal()) : 0; }
-    double downloadRate() const { return m_traffic ? m_traffic->downloadRate() : 0.0; }
-    double uploadRate() const { return m_traffic ? m_traffic->uploadRate() : 0.0; }
+    qint64 downloadTotalBytes() const;
+    qint64 uploadTotalBytes() const;
+    double downloadRate() const;
+    double uploadRate() const;
     void setQmlWindow(QQuickWindow *window) { m_qmlWindow = window; }
     bool restoreWindowState(QQuickWindow *window); // returns saved maximized flag
     void setQmlEngine(QQmlEngine *engine) { m_qmlEngine = engine; }
@@ -138,64 +131,47 @@ signals:
     void trafficChanged();
     void errorOccurred(const QString &message);
 
-protected:
+public slots:
+    void dockReopen();
 
 private slots:
-    void dockReopen();
-    void onRegionChanged(int index);
-    void onPsiphonSwitchChanged(bool on);
     void onLinksReady(const QStringList &links);
     void onFetchFailed(const QString &message);
-    void onConnectedRegion(const QString &code);
-    void onRegionPingFinished(QNetworkReply *reply);
     void onConfigChanged();
-    void startAll();
-    void stopAll();
-    void toggleConnection();
     void trayActivated(QSystemTrayIcon::ActivationReason reason);
-    void quitApp();
 
 private:
     // English source strings only in code; Persian lives in the .ts file.
-    QString trText(const char *en) const
-    {
-        return tr(en);
-    }
+    QString trText(const char *en) const { return tr(en); }
     QString supportDir() const;
-    QString regionDir(int regionIndex) const;
     int currentProxyPort() const;
     int selectedFlatIndex() const;
     void startSubscriptionFetch(const QString &url);
     void pingAll();
-    bool buildPingEngineConfig(int row, QString &binaryPath, QStringList &args);
-    void onPingRowStarted(int row);
-    void onPingRowFinished(int row, bool ok, bool timedOut, qint64 ms);
-    void markConfigPingResult(int row, const QString &result, bool timedOut, bool ok, qint64 ms);
-    void setConfigPingText(int row, const QString &text, const QColor &color);
-    bool startPsiphonForRegion(int index);
-    void pingRegionRow(int row);
-    void deleteConfigAtFlat(int flat);
-    void deleteSubscriptionGroup(int entryIndex);
-    bool writeCoreConfig(QString &binaryName, QStringList &args);
-    void applyTunSelector(bool restartTun2Proxy = false);
-    bool writePsiphonConfigFile(int regionIndex, const QString &path);
     void appendLog(const QString &text);
     void updateStatus();
     void saveAllSettings();
     void applyProxy(bool enable);
+    void applyTunSelector(bool restartTun2Proxy = false);
     void beginSession();
     void endSession();
     void restartDroppedParts();
     void applyLanguage();
     void setLanguage(AppLanguage lang);
     void shutdownCleanly();
-    void saveWindowState();
     void showQmlWindow();
-    QIcon makeTrayIcon(bool connected, bool psiphon) const;
     void refreshTray();
+    void startAll();
+    void stopAll();
+    void toggleConnection();
+    void quitApp();
+    void deleteConfigAtFlat(int flat);
+    void deleteSubscriptionGroup(int entryIndex);
     QString displayNameForEntry(const QString &payload) const;
     static QString displayNameForLink(const QString &link);
-
+    void onPingRowStarted(int row);
+    void onPingRowFinished(int row, bool ok, bool timedOut, qint64 ms);
+    void setConfigPingText(int row, const QString &text);
 
     AppSettings m_settings;
     AppLanguage m_lang = AppLanguage::Fa;
@@ -203,55 +179,34 @@ private:
     ProcessManager *m_proc = nullptr;
     QTranslator *m_translator = nullptr;
 
-    int m_regionRow = -1;
     QString m_pendingSubUrl;
     QString m_lastSubscriptionUrl;
+    int m_pendingUpdateEntry = -1;
 
-
-    QSystemTrayIcon *m_tray = nullptr;
+    TrayManager *m_tray = nullptr;
+    WindowStateManager *m_windowState = nullptr;
     QQuickWindow *m_qmlWindow = nullptr;
-    QString m_logText;
-    QString m_lastUiStateKey;
-    QStringList m_regionPingTexts;
-    QStringList m_regionPingColors;
-    QAction *m_showAction = nullptr;
-    QAction *m_quitAction = nullptr;
-    QAction *m_connectAction = nullptr;
-    QAction *m_psiphonAction = nullptr;
+    LogBuffer *m_log = nullptr;
+    EngineConfigService *m_engineCfg = nullptr;
+    PsiphonManager *m_psiphonMgr = nullptr;
+    QQmlEngine *m_qmlEngine = nullptr;
+
     bool m_quitting = false;
     bool m_proxyApplied = false;
-    // Session-only switches: always off on a fresh launch, never persisted
-    // (they are not part of AppSettingsData).
-    bool m_usePsiphon = false;
+    int m_appliedProxyPort = -1;
+    // Session-only switch: always off on a fresh launch, never persisted.
     bool m_useSystemProxy = false;
     TunManager *m_tun = nullptr;
     bool m_tunTransition = false; // reentrancy guard while elevated TUN start/stop waits pump events
     QString m_themeMode = QStringLiteral("system");
-    QQmlEngine *m_qmlEngine = nullptr;
-    QTimer *m_windowSaveTimer = nullptr;
-    int m_autoPingedRegion = -1;
+    QString m_lastUiStateKey;
     QString m_engineName;
-    int m_appliedProxyPort = -1;
-    bool m_trayHintShown = false;
     bool m_suppressConfigRestart = false;
-    int m_pendingUpdateEntry = -1;
 
     PingManager *m_pinger = nullptr;
     LibraryManager *m_library = nullptr;
-
-    // Live session traffic stats (hero card) live in TrafficMonitor.
     TrafficMonitor *m_traffic = nullptr;
     bool m_wantConnected = false;  // user asked for a live session (watchdog restarts dropped parts)
-    bool m_psiphonConnecting = false; // psiphon process up, tunnel notice not yet received
-    bool m_wantPsiphon = false;
     bool m_watchdogCooling = false;
     int m_watchdogMisses = 0;
-
-    int m_activePsiphonRegion = -1;
-    bool m_suppressRegionRestart = false;
-    bool m_regionPingInProgress = false;
-    int m_regionPingTarget = -1;
-    int m_regionPingRestore = -1;
-    QElapsedTimer m_regionPingTimer;
-    QNetworkAccessManager *m_net = nullptr;
 };

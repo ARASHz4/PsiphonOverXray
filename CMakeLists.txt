@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.74 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.75 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,17 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools Quick Test)
 set(SOURCES
     src/AppController.cpp
     src/AppController.h
+    src/LogBuffer.h
+    src/TrayManager.cpp
+    src/TrayManager.h
+    src/WindowStateManager.cpp
+    src/WindowStateManager.h
+    src/DockReopen.cpp
+    src/DockReopen.h
+    src/EngineConfigService.cpp
+    src/EngineConfigService.h
+    src/PsiphonManager.cpp
+    src/PsiphonManager.h
     src/main.cpp
     resources.qrc
     src/RegionCatalog.cpp

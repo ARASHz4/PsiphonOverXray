@@ -50,9 +50,17 @@ translations/
   psiphonoverxray_fa.ts    Persian translation (standard Qt Linguist)
 src/
   main.cpp                 entry point; loads the QML UI, version from Version.h
-  AppController.*          the single QML controller (QObject): orchestration +
-                           the QML-facing API (legacy MainWindow/widget UI
-                           removed in 0.3.44–0.3.47)
+  AppController.*          the single QML controller (QObject): cross-manager
+                           orchestration + the QML-facing API (legacy
+                           MainWindow/widget UI removed in 0.3.44–0.3.47);
+                           self-contained pieces were extracted in 0.3.75:
+  PsiphonManager.*         Psiphon tunnel lifecycle (selected/active country,
+                           start/restart, country ping test, auto-ping)
+  EngineConfigService.*    main + ping-test engine config file writing
+  TrayManager.*            tray icon/menu (strings supplied by AppController)
+  WindowStateManager.*     main-window geometry persist/restore (debounced)
+  DockReopen.*             macOS Dock-click reopen swizzle (no-op elsewhere)
+  LogBuffer.h              in-memory log text behind the logText property
   LibraryManager.*         config library state (entries/links/selection/ping
                            texts/collapsed groups) + JSON persistence
   TunManager.*             TUN mode/engine state, pre-core lifecycle

@@ -1,0 +1,111 @@
+#include "EngineConfigService.h"
+
+#include <QCoreApplication>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include "LibraryManager.h"
+#include "LinkConverter.h"
+#include "PingManager.h"
+#include "ProcessManager.h"
+#include "RegionCatalog.h"
+#include "SingBoxConfigBuilder.h"
+#include "TrafficMonitor.h"
+#include "TunManager.h"
+#include "XrayConfigBuilder.h"
+
+EngineConfigService::EngineConfigService(LibraryManager *library, ProcessManager *proc, TunManager *tun,
+                                         const QString &supportDir, QObject *parent)
+    : QObject(parent), m_library(library), m_proc(proc), m_tun(tun), m_supportDir(supportDir)
+{
+}
+
+QString EngineConfigService::trText(const char *en) const
+{
+    return QCoreApplication::translate("AppController", en);
+}
+
+bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args)
+{
+    const int idx = m_library->selectedFlat();
+    if (idx < 0 || idx >= m_library->links().size()) {
+        // Errors go through errorOccurred (the QML error dialog).
+        emit errorOccurred(trText("Use the Add button first to add a subscription or a single config."));
+        return false;
+    }
+
+    const QString payload = m_library->links().at(idx);
+    QJsonObject outbound;
+    CoreEngine engine = CoreEngine::Xray;
+    QString err;
+    const bool ok = payload.trimmed().startsWith(QLatin1Char('{'))
+        ? LinkConverter::outboundFromJsonText(payload, engine, outbound, err)
+        : LinkConverter::buildOutbound(payload, engine, outbound, err);
+    if (!ok) {
+        emit errorOccurred(err);
+        return false;
+    }
+    if (m_tun->mode())
+        m_tun->injectBind(outbound, engine);
+
+    const bool sing = engine == CoreEngine::SingBox;
+    const QString path = m_supportDir + (sing ? QStringLiteral("/singbox-config.json")
+                                             : QStringLiteral("/xray-config.json"));
+    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort)
+                                 : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, true);
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        emit errorOccurred(trText("Cannot write engine config"));
+        return false;
+    }
+    f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+
+    binaryName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
+    emit engineNameResolved(binaryName);
+    if (m_traffic)
+        m_traffic->setEngineNameHint(binaryName);
+    args = sing ? QStringList{QStringLiteral("run"), QStringLiteral("-c"), path}
+                : QStringList{QStringLiteral("run"), QStringLiteral("-config"), path};
+    return true;
+}
+
+bool EngineConfigService::buildPingEngineConfig(int row, QString &binaryPath, QStringList &args)
+{
+    if (row < 0 || row >= m_library->links().size())
+        return false;
+    const QString payload = m_library->links().at(row);
+    QJsonObject outbound;
+    CoreEngine engine = CoreEngine::Xray;
+    QString err;
+    const bool ok = payload.trimmed().startsWith(QLatin1Char('{'))
+        ? LinkConverter::outboundFromJsonText(payload, engine, outbound, err)
+        : LinkConverter::buildOutbound(payload, engine, outbound, err);
+    if (!ok) {
+        emit logLine(trText("Ping %1: %2").arg(row + 1).arg(err));
+        return false;
+    }
+    if (m_tun->mode())
+        m_tun->injectBind(outbound, engine);
+    const bool sing = engine == CoreEngine::SingBox;
+    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, PingManager::kPort)
+                                 : XrayConfigBuilder::build(outbound, PingManager::kPort);
+    const QString cfgPath = m_supportDir + (sing ? QStringLiteral("/ping-singbox-config.json")
+                                                 : QStringLiteral("/ping-xray-config.json"));
+    {
+        QFile f(cfgPath);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return false;
+        f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+    }
+    const QString binName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
+    const QString bin = m_proc->findBinary(binName);
+    if (bin.isEmpty()) {
+        emit logLine(trText("Ping test engine binary (%1) not found.").arg(binName));
+        return false;
+    }
+    binaryPath = bin;
+    args = sing ? QStringList{QStringLiteral("run"), QStringLiteral("-c"), cfgPath}
+                : QStringList{QStringLiteral("run"), QStringLiteral("-config"), cfgPath};
+    return true;
+}
