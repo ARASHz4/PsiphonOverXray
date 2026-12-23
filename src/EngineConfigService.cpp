@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
@@ -16,6 +17,38 @@
 #include "TrafficMonitor.h"
 #include "TunManager.h"
 #include "XrayConfigBuilder.h"
+
+namespace {
+// In tun2proxy mode, bind the direct/freedom outbound to the physical
+// interface too: engine DNS queries (forced 1.1.1.1) egress via that
+// outbound and must bypass the tun2proxy fake-IP DNS entirely instead of
+// re-entering the tunnel and looping through the engine itself.
+void bindDirectOutbound(QJsonObject &cfg, bool sing, const QString &iface)
+{
+    if (iface.isEmpty())
+        return;
+    QJsonArray outbounds = cfg.value(QStringLiteral("outbounds")).toArray();
+    for (int i = 0; i < outbounds.size(); ++i) {
+        QJsonObject ob = outbounds.at(i).toObject();
+        const bool isDirect = sing
+            ? ob.value(QStringLiteral("type")).toString() == QStringLiteral("direct")
+            : ob.value(QStringLiteral("protocol")).toString() == QStringLiteral("freedom");
+        if (!isDirect)
+            continue;
+        if (sing) {
+            ob.insert(QStringLiteral("bind_interface"), iface);
+        } else {
+            QJsonObject ss = ob.value(QStringLiteral("streamSettings")).toObject();
+            QJsonObject sockopt = ss.value(QStringLiteral("sockopt")).toObject();
+            sockopt.insert(QStringLiteral("interface"), iface);
+            ss.insert(QStringLiteral("sockopt"), sockopt);
+            ob.insert(QStringLiteral("streamSettings"), ss);
+        }
+        outbounds[i] = ob;
+    }
+    cfg.insert(QStringLiteral("outbounds"), outbounds);
+}
+} // namespace
 
 EngineConfigService::EngineConfigService(LibraryManager *library, ProcessManager *proc, TunManager *tun,
                                          const QString &supportDir, QObject *parent)
@@ -58,8 +91,10 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
     // a real resolver, not the tun2proxy-controlled system DNS (which hands
     // out fake 198.18.x.x IPs the engine would then try to dial).
     const bool tun2proxyMode = m_tun->mode() && m_tun->engine() == QStringLiteral("tun2proxy");
-    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, tun2proxyMode)
-                                 : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, true, tun2proxyMode);
+    QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, tun2proxyMode)
+                           : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, true, tun2proxyMode);
+    if (tun2proxyMode)
+        bindDirectOutbound(cfg, sing, m_tun->defaultInterfaceName());
     // Write atomically (temp file + rename) and close BEFORE anything
     // reads the config: QFile buffers writes until close, so probing or
     // launching the engine while the writer is still open (or another
@@ -149,8 +184,10 @@ bool EngineConfigService::buildPingEngineConfig(int row, int port, QString &bina
     // Per-port config file: parallel ping jobs must not overwrite each
     // other's config while its engine is starting.
     const bool tun2proxyMode = m_tun->mode() && m_tun->engine() == QStringLiteral("tun2proxy");
-    const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, port, tun2proxyMode)
-                                 : XrayConfigBuilder::build(outbound, port, false, tun2proxyMode);
+    QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, port, tun2proxyMode)
+                           : XrayConfigBuilder::build(outbound, port, false, tun2proxyMode);
+    if (tun2proxyMode)
+        bindDirectOutbound(cfg, sing, m_tun->defaultInterfaceName());
     const QString cfgPath = m_supportDir + QStringLiteral("/ping-%1-%2-config.json")
                                            .arg(port)
                                            .arg(sing ? QStringLiteral("singbox") : QStringLiteral("xray"));
