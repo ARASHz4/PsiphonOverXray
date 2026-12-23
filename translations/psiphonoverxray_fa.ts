@@ -913,6 +913,18 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>System proxy</source>
       <translation>پروکسی سیستم</translation>
     </message>
+    <message>
+      <source>Ping all in this subscription</source>
+      <translation>پینگ همهٔ این اشتراک</translation>
+    </message>
+    <message>
+      <source>Update subscription</source>
+      <translation>به‌روزرسانی اشتراک</translation>
+    </message>
+    <message>
+      <source>Delete subscription</source>
+      <translation>حذف اشتراک</translation>
+    </message>
 </context>
   <context>
     <name>PsiphonPage</name>
@@ -1936,4 +1948,85 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>حالت TUN خاموش شد.</translation>
     </message>
 </context>
+  <context>
+    <name>SubscriptionDialog</name>
+    <message>
+      <source>Add subscription</source>
+      <translation>افزودن اشتراک</translation>
+    </message>
+    <message>
+      <source>Subscription URL:</source>
+      <translation>لینک اشتراک:</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>لغو</translation>
+    </message>
+    <message>
+      <source>Fetch &amp; add</source>
+      <translation>دریافت و افزودن</translation>
+    </message>
+  </context>
+  <context>
+    <name>SingleConfigDialog</name>
+    <message>
+      <source>Single config</source>
+      <translation>کانفیگ تکی</translation>
+    </message>
+    <message>
+      <source>URI link or Xray/sing-box JSON config:</source>
+      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>لغو</translation>
+    </message>
+    <message>
+      <source>Add</source>
+      <translation>افزودن</translation>
+    </message>
+  </context>
+  <context>
+    <name>SettingsDialog</name>
+    <message>
+      <source>Settings</source>
+      <translation>تنظیمات</translation>
+    </message>
+    <message>
+      <source>Appearance</source>
+      <translation>ظاهر</translation>
+    </message>
+    <message>
+      <source>System</source>
+      <translation>سیستم</translation>
+    </message>
+    <message>
+      <source>Light</source>
+      <translation>روشن</translation>
+    </message>
+    <message>
+      <source>Dark</source>
+      <translation>تیره</translation>
+    </message>
+    <message>
+      <source>Language</source>
+      <translation>زبان</translation>
+    </message>
+    <message>
+      <source>English</source>
+      <translation>English</translation>
+    </message>
+    <message>
+      <source>Persian</source>
+      <translation>فارسی</translation>
+    </message>
+    <message>
+      <source>Tunnel engine</source>
+      <translation>موتور تونل</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>بستن</translation>
+    </message>
+  </context>
 </TS>
