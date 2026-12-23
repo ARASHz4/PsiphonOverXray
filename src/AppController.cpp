@@ -319,6 +319,10 @@ void AppController::shutdownCleanly()
         if (SystemProxy::remove(err))
             m_proxyApplied = false;
     }
+    // Delete the root-owned TUN helper copy last (TUN pre-core already
+    // stopped above): no standing NOPASSWD copy persists between runs.
+    // The next TUN start recreates it with one elevated prompt.
+    m_proc->removeInstalledHelper();
 }
 
 QIcon AppController::makeTrayIcon(bool connected, bool psiphon) const

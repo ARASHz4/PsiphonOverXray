@@ -37,6 +37,12 @@ public:
     // was shown this call so the caller never prompts a second time.
     bool ensureTunSudoers(const QString &bundledBinary, QString &error, bool *installAttempted = nullptr);
     bool ensurePamTid(QString &error);
+    // Deletes the root-owned helper copy (and its VERSION stamps) on clean
+    // quit, so no standing NOPASSWD copy persists between runs. The next
+    // TUN start recreates it via ensureTunSudoers (one elevated prompt).
+    // Best-effort and silent: missing files or a legacy sudoers without
+    // the rm rule just leave the copy for the next rebuild cycle.
+    void removeInstalledHelper();
     bool startTun2Proxy(const QString &binaryPath, int socksPort, const QString &logPath, QString &error,
                         bool allowElevatedFallback = true);
     void stopTun();

@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.73** (branch `main`).
+exit region. Current version: **0.3.74** (branch `main`).
 
 ## Runtime flow
 
@@ -361,7 +361,12 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   setup installs a root-owned copy of sing-box at
   `/usr/local/lib/psiphonoverxray/sing-box` plus a narrow sudoers rule
   (`<user> ALL=(root) NOPASSWD: .../sing-box run *, /bin/kill *`, visudo-
-  validated, version-stamped). After that the pre-core runs as a
+  validated, version-stamped). The installed copy (+ stamps) is deleted
+  again on clean quit (`shutdownCleanly` → `removeInstalledHelper`, via a
+  wildcard-free exact-argv `/bin/rm -f` sudoers rule), so no standing
+  copy persists between runs; the next TUN start recreates it with one
+  elevated prompt (`tunSudoReadyFor` fails on the missing copy/stamp).
+  After that the pre-core runs as a
   QProcess-owned `sudo -n` child and stops via terminate/sudo-kill — no
   prompt on connect, disconnect or re-enable. If the helper is missing
   (or the bundled sing-box version changed) the osascript daemonizer

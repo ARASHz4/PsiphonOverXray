@@ -167,7 +167,10 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     if (!versionFile.open(QIODevice::ReadOnly))
         return false;
     const QString installedVersion = QString::fromUtf8(versionFile.readAll()).trimmed();
-    if (installedVersion.isEmpty() || installedVersion != bundledVersionOf(bundledBinary))
+    // The stamp carries a suffix revision so older installs (whose sudoers
+    // lacks the quit-time rm rule) mismatch once and get rebuilt.
+    if (installedVersion.isEmpty()
+        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm1"))
         return false;
     // Probe the exact sudo entry this binary will use.
     if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
@@ -401,11 +404,14 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
     // Single line (no embedded newline: AppleScript strings cannot span lines).
     // Both tunnel binaries are always allowed so either engine can be
     // installed first; networksetup stays for legacy DNS restore.
+    // The rm rule has NO wildcards and an exact argument list: it only ever
+    // deletes the helper copy + stamps on clean quit (removeInstalledHelper).
     const QString sudoers =
         QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, /bin/kill *, "
                        "/usr/sbin/scutil, "
                        "/usr/sbin/networksetup -setdnsservers *, "
-                       "/usr/sbin/networksetup -getdnsservers *")
+                       "/usr/sbin/networksetup -getdnsservers *, "
+                       "/bin/rm -f %2/sing-box %2/tun2proxy %2/VERSION-sing-box %2/VERSION-tun2proxy %2/VERSION")
             .arg(user, dir);
     const QString tmp = QStringLiteral("/tmp/psiphonoverxray.sudoers.tmp");
     // NOTE: %s must stay a bare %s (no %%): QString::arg only replaces
@@ -421,7 +427,7 @@ bool ProcessManager::ensureTunSudoers(const QString &bundledBinary, QString &err
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7; "
                        "(grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local 2>/dev/null) || true")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
-                 shellQuote(version), shellQuote(versionFileFor(bundledBinary)),
+                 shellQuote(version + QStringLiteral("-rm1")), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
     if (installAttempted)
@@ -473,6 +479,37 @@ bool ProcessManager::ensurePamTid(QString &error)
 #else
     Q_UNUSED(error);
     return false;
+#endif
+}
+
+void ProcessManager::removeInstalledHelper()
+{
+#if defined(Q_OS_MACOS)
+    const QString dir = QString::fromLatin1(kTunInstalledDir);
+    const QStringList files{
+        dir + QStringLiteral("/sing-box"),
+        dir + QStringLiteral("/tun2proxy"),
+        dir + QStringLiteral("/VERSION-sing-box"),
+        dir + QStringLiteral("/VERSION-tun2proxy"),
+        dir + QStringLiteral("/VERSION"), // legacy pre-0.3.31 stamp
+    };
+    bool anyPresent = false;
+    for (const QString &f : files)
+        anyPresent = anyPresent || QFile::exists(f);
+    if (!anyPresent)
+        return;
+    // Exact argv (order matters): matches the single wildcard-free sudoers
+    // rm rule. Legacy installs without that rule simply fail here and the
+    // copy is refreshed (and later removed) after the next helper rebuild.
+    QProcess proc;
+    QStringList args{QStringLiteral("-n"), QStringLiteral("/bin/rm"), QStringLiteral("-f")};
+    args += files;
+    proc.start(QStringLiteral("/usr/bin/sudo"), args);
+    if (proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0) {
+        emit output(QStringLiteral("Removed TUN helper copy on exit (recreated on next TUN start)."));
+    } else {
+        emit output(QStringLiteral("Could not remove TUN helper copy on exit; it will be refreshed on next TUN start."));
+    }
 #endif
 }
 
