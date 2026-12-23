@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QThread>
 
 #include "LibraryManager.h"
 #include "LinkConverter.h"
@@ -55,12 +56,27 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
                                              : QStringLiteral("/xray-config.json"));
     const QJsonObject cfg = sing ? SingBoxConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort)
                                  : XrayConfigBuilder::build(outbound, RegionCatalog::kXraySocksPort, true);
-    QFile f(path);
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        emit errorOccurred(trText("Cannot write engine config"));
-        return false;
+    // Write atomically (temp file + rename) and close BEFORE anything
+    // reads the config: QFile buffers writes until close, so probing or
+    // launching the engine while the writer is still open (or another
+    // instance truncates the same path) makes the reader see an empty
+    // file and fail with EOF.
+    const QString tmpPath = path + QStringLiteral(".tmp");
+    {
+        QFile f(tmpPath);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            emit errorOccurred(trText("Cannot write engine config"));
+            return false;
+        }
+        f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
     }
-    f.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+    if (!QFile::rename(tmpPath, path)) {
+        QFile::remove(path);
+        if (!QFile::rename(tmpPath, path)) {
+            emit errorOccurred(trText("Cannot write engine config"));
+            return false;
+        }
+    }
 
     binaryName = sing ? QStringLiteral("sing-box") : QStringLiteral("xray");
     // Pre-flight validation with the engine binary itself: without this a
@@ -73,18 +89,29 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
             const QStringList testArgs = sing
                 ? QStringList{QStringLiteral("check"), QStringLiteral("-c"), path}
                 : QStringList{QStringLiteral("run"), QStringLiteral("-test"), QStringLiteral("-config"), path};
-            QProcess probe;
-            probe.start(bin, testArgs);
-            const bool started = probe.waitForStarted(3000);
-            const bool finished = started && probe.waitForFinished(10000);
-            if (!finished || probe.exitCode() != 0) {
-                QString err = QString::fromUtf8(probe.readAllStandardError()).trimmed();
-                if (err.isEmpty())
-                    err = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
-                const QStringList errLines = err.split(QLatin1Char('\n'));
+            QString errText;
+            int exitCode = -1;
+            bool validated = false;
+            // One retry on a transient EOF (another instance rewriting the
+            // same support-dir file at the same moment).
+            for (int attempt = 0; attempt < 2 && !validated; ++attempt) {
+                QProcess probe;
+                probe.start(bin, testArgs);
+                const bool started = probe.waitForStarted(3000);
+                const bool finished = started && probe.waitForFinished(10000);
+                errText = QString::fromUtf8(probe.readAllStandardError()).trimmed();
+                if (errText.isEmpty())
+                    errText = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
+                exitCode = finished ? probe.exitCode() : -1;
+                validated = finished && exitCode == 0;
+                if (!validated && attempt == 0 && errText.contains(QStringLiteral("EOF")))
+                    QThread::msleep(200);
+            }
+            if (!validated) {
+                const QStringList errLines = errText.split(QLatin1Char('\n'));
                 const QString tail = errLines.mid(qMax(0, errLines.size() - 6)).join(QLatin1Char('\n'));
                 emit errorOccurred(trText("Engine config check failed (%1):\n%2")
-                                       .arg(binaryName, tail.isEmpty() ? QStringLiteral("exit code %1").arg(probe.exitCode()) : tail));
+                                       .arg(binaryName, tail.isEmpty() ? QStringLiteral("exit code %1").arg(exitCode) : tail));
                 return false;
             }
         }
