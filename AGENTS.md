@@ -128,12 +128,14 @@ One-shot build + test + deploy + sign (macOS; Linux builds without
 `macdeployqt`): `scripts/build-deploy.sh` (`--help` for flags;
 `--launch-test` adds a 5-second launch smoke test).
 
-Qt and CMake on this machine live under `<qt-sdk>`
-(also on PATH via `.zshrc`):
+This repo is public: **no machine-specific absolute paths** (user home,
+local SDK locations) in source, scripts or docs — locate Qt/CMake from
+PATH (`qmake`/`cmake`) or env vars (`QT_PREFIX`), as
+`scripts/build-deploy.sh` does. Manual equivalent, with Qt's `bin` dir on
+PATH:
 
 ```bash
-export PATH="<qt-bin>:<cmake-bin>:$PATH"
-QT=<qt-prefix>
+QT="$(dirname "$(dirname "$(command -v qmake)")")"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT"
 cmake --build build -j 6
 ```

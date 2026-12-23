@@ -1,5 +1,6 @@
 build/
 *.app/
+.qtcreator/
 resources/xray
 resources/psiphon-tunnel-core
 .DS_Store

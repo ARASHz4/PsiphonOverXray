@@ -53,26 +53,36 @@ case "$OS" in
 esac
 
 # --- Locate Qt / CMake -----------------------------------------------------
-# Priority: $QT_PREFIX env, then qmake on PATH (the normal case: ~/.zshrc
-# already exports the Qt bin dir), then this machine's known SDK path as a
-# fallback for non-interactive shells that never sourced .zshrc.
+# Priority: $QT_PREFIX env, then qmake on PATH (the normal case once the Qt
+# bin dir is on PATH), then common install locations as a fallback for
+# non-interactive shells that never sourced ~/.zshrc. No machine-specific
+# paths: this script is meant to run on any developer machine.
 if [ -z "${QT_PREFIX:-}" ]; then
     if command -v qmake6 >/dev/null 2>&1; then
         QT_PREFIX="$(dirname "$(dirname "$(command -v qmake6)")")"
     elif command -v qmake >/dev/null 2>&1; then
         QT_PREFIX="$(dirname "$(dirname "$(command -v qmake)")")"
-    elif [ -d "<qt-prefix>" ]; then
-        QT_PREFIX="<qt-prefix>"
     else
-        echo "Qt not found on PATH. Add its bin dir to PATH or set QT_PREFIX." >&2
-        exit 1
+        for cand in "$HOME"/Qt/[0-9]* "$HOME"/Qt/*/macos "$HOME"/Qt/* \
+                    /opt/Qt /usr/local/Qt /opt/homebrew/opt/qt; do
+            if [ -x "$cand/bin/qmake" ]; then
+                QT_PREFIX="$cand"
+                break
+            fi
+        done
     fi
 fi
+if [ -z "${QT_PREFIX:-}" ] || [ ! -x "$QT_PREFIX/bin/qmake" ]; then
+    echo "Qt not found. Add its bin dir to PATH or set QT_PREFIX to the Qt prefix." >&2
+    exit 1
+fi
 export PATH="$QT_PREFIX/bin:$PATH"
-# CMake.app from the SDKs folder (this machine), if present and cmake not found.
+# Common CMake locations, only consulted when cmake is not on PATH already.
 if ! command -v cmake >/dev/null 2>&1; then
-    for cand in "<cmake-bin>" \
-                "/Applications/CMake.app/Contents/bin"; do
+    for cand in "$(dirname "$(dirname "$QT_PREFIX")")/Tools/CMake/CMake.app/Contents/bin" \
+                "$HOME/Qt/Tools/CMake/CMake.app/Contents/bin" \
+                "/Applications/CMake.app/Contents/bin" \
+                "/opt/homebrew/bin"; do
         if [ -x "$cand/cmake" ]; then
             export PATH="$cand:$PATH"
             break
