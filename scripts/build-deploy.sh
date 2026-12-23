@@ -13,6 +13,8 @@
 #   JOBS        parallel jobs (default: sysctl/nproc, fallback 4)
 #   TUN2PROXY_VERSION  tun2proxy release to fetch when resources/tun2proxy
 #               is missing (default: 0.8.10)
+#   XRAY_VERSION / SINGBOX_VERSION  releases to fetch when resources/xray /
+#               resources/sing-box are missing (defaults: v26.12.22 / 1.14.10)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -101,18 +103,83 @@ fi
 VERSION="$(sed -n 's/.*project(PsiphonOverXray VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)"
 echo "== PsiphonOverXray ${VERSION:-?} | platform=$PLATFORM | Qt=$QT_PREFIX | jobs=$JOBS"
 
-# --- Helper binaries must exist before deploy (they are not in git) -------
+# --- Helper binaries (not in git): fetch official releases when missing --
+# xray, sing-box and tun2proxy are auto-fetched below (before configure, so
+# CMake's POST_BUILD copy rules also pick them up). psiphon-tunnel-core has
+# no official prebuilt download: build it from the official Psiphon source
+# with Go and place it in resources/ manually (see README).
 HELPERS=(xray sing-box psiphon-tunnel-core)
-# tun2proxy is fetched automatically when missing (see ensure_tun2proxy
-# below) and always copied into the bundle alongside the required helpers.
 OPTIONAL_HELPERS=(tun2proxy)
+
+fetch_xray() {
+    [ -f resources/xray ] && return 0
+    local ver="${XRAY_VERSION:-v26.12.22}" asset url tmp
+    case "$PLATFORM/$(uname -m)" in
+        macos/arm64|macos/aarch64) asset="Xray-macos-arm64-v8a.zip" ;;
+        macos/x86_64) asset="Xray-macos-64.zip" ;;
+        linux/arm64|linux/aarch64) asset="Xray-linux-arm64-v8a.zip" ;;
+        linux/x86_64) asset="Xray-linux-64.zip" ;;
+        *)
+            echo "WARNING: unsupported platform/arch for xray fetch: $PLATFORM/$(uname -m)" >&2
+            return 1
+            ;;
+    esac
+    url="https://github.com/XTLS/Xray-core/releases/download/${ver}/${asset}"
+    tmp="$(mktemp -d)"
+    echo "== Fetching xray ${ver} (${asset}) -> resources/xray"
+    if curl -fsSL --retry 3 -o "$tmp/xray.zip" "$url" \
+        && python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extract("xray", sys.argv[2])' "$tmp/xray.zip" "$tmp" \
+        && cp "$tmp/xray" resources/xray; then
+        chmod +x resources/xray
+        rm -rf "$tmp"
+        return 0
+    fi
+    rm -rf "$tmp"
+    echo "WARNING: failed to fetch xray from $url" >&2
+    return 1
+}
+
+fetch_singbox() {
+    [ -f resources/sing-box ] && return 0
+    local ver="${SINGBOX_VERSION:-1.14.10}" asset url tmp bin
+    case "$PLATFORM/$(uname -m)" in
+        macos/arm64|macos/aarch64) asset="sing-box-${ver}-darwin-arm64.tar.gz" ;;
+        macos/x86_64) asset="sing-box-${ver}-darwin-amd64.tar.gz" ;;
+        linux/arm64|linux/aarch64) asset="sing-box-${ver}-linux-arm64.tar.gz" ;;
+        linux/x86_64) asset="sing-box-${ver}-linux-amd64.tar.gz" ;;
+        *)
+            echo "WARNING: unsupported platform/arch for sing-box fetch: $PLATFORM/$(uname -m)" >&2
+            return 1
+            ;;
+    esac
+    url="https://github.com/SagerNet/sing-box/releases/download/v${ver}/${asset}"
+    tmp="$(mktemp -d)"
+    echo "== Fetching sing-box ${ver} (${asset}) -> resources/sing-box"
+    if curl -fsSL --retry 3 -o "$tmp/sing-box.tar.gz" "$url" \
+        && tar -xzf "$tmp/sing-box.tar.gz" -C "$tmp"; then
+        bin="$(find "$tmp" -name sing-box -type f | head -1)"
+        if [ -n "$bin" ] && cp "$bin" resources/sing-box; then
+            chmod +x resources/sing-box
+            rm -rf "$tmp"
+            return 0
+        fi
+    fi
+    rm -rf "$tmp"
+    echo "WARNING: failed to fetch sing-box from $url" >&2
+    return 1
+}
+
+fetch_xray || true
+fetch_singbox || true
+
 MISSING_HELPERS=()
 for h in "${HELPERS[@]}"; do
     [ -f "resources/$h" ] || MISSING_HELPERS+=("$h")
 done
 if [ "${#MISSING_HELPERS[@]}" -gt 0 ]; then
     echo "WARNING: missing helper binaries in resources/: ${MISSING_HELPERS[*]}" >&2
-    echo "Place the official $PLATFORM builds there first (see README)." >&2
+    echo "xray/sing-box are fetched automatically above when downloadable;" >&2
+    echo "psiphon-tunnel-core must be built from source and placed there manually (see README)." >&2
     if [ "$ALLOW_MISSING_HELPERS" -ne 1 ]; then
         echo "Aborting deploy check; rerun with --allow-missing-helpers to build anyway." >&2
         exit 1

@@ -126,7 +126,11 @@ resources/                 helper binaries (git-ignored, copied into the bundle 
 
 One-shot build + test + deploy + sign (macOS; Linux builds without
 `macdeployqt`): `scripts/build-deploy.sh` (`--help` for flags;
-`--launch-test` adds a 5-second launch smoke test).
+`--launch-test` adds a 5-second launch smoke test). The script
+auto-fetches official `xray`, `sing-box` and `tun2proxy` release binaries
+into `resources/` when missing (versions pinned in the script, env
+overridable) before configuring; `psiphon-tunnel-core` has no prebuilt
+download and must be placed there manually.
 
 This repo is public: **no machine-specific absolute paths** (user home,
 local SDK locations) in source, scripts or docs — locate Qt/CMake from
