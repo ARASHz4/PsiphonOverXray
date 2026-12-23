@@ -8,14 +8,17 @@
 #include "tun/TunBackend.h"
 
 class ProcessManager;
+class SingBoxTunnel;
+class Tun2ProxyTunnel;
+class TunnelEngine;
 
-// Owns everything TUN orchestration: mode/engine state, the elevated
-// pre-core lifecycle (sing-box selector core or tun2proxy) via
-// ProcessManager, and the outbound interface binding used for loop
-// protection. All platform-specific work (elevated launch, per-interface
-// DNS, default-interface detection, foreign-TUN check) lives in the
-// per-platform TunBackend (src/tun/); Connection orchestration stays in
-// AppController, which drives this manager.
+// Owns TUN mode/engine state and delegates the elevated pre-core
+// lifecycle to the active tunnel engine implementation
+// (SingBoxTunnel / Tun2ProxyTunnel in src/tun/), which in turn uses
+// ProcessManager plus the per-platform TunBackend for launches.
+// Also owns the outbound interface binding used for loop protection.
+// Connection orchestration stays in AppController, which drives this
+// manager.
 class TunManager : public QObject {
     Q_OBJECT
 
@@ -47,6 +50,7 @@ signals:
     void stateChanged();
 
 private:
+    TunnelEngine *activeEngine() const;
     void applyInterfaceDns();
     void removeInterfaceDns();
     void restoreLegacyDns(bool allowElevatedFallback);
@@ -57,6 +61,8 @@ private:
     QString m_engine = QStringLiteral("singbox"); // singbox | tun2proxy
     TunBackend *m_backend = nullptr;
     bool m_ownsBackend = false;
+    SingBoxTunnel *m_singBoxEngine = nullptr;
+    Tun2ProxyTunnel *m_tun2Engine = nullptr;
     TunLaunchState m_fallbackState; // dummy state for the fallback backend
     // Default-interface lookup runs external tools (networksetup/route/ip/
     // PowerShell) and can take seconds; cache successes for 60s so live

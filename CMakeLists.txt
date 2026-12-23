@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.104 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.105 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,6 +52,12 @@ set(SOURCES
     src/TunManager.h
     src/tun/TunBackend.cpp
     src/tun/TunBackend.h
+    src/tun/TunnelEngine.cpp
+    src/tun/TunnelEngine.h
+    src/tun/SingBoxTunnel.cpp
+    src/tun/SingBoxTunnel.h
+    src/tun/Tun2ProxyTunnel.cpp
+    src/tun/Tun2ProxyTunnel.h
     src/tun/MacTunBackend.cpp
     src/tun/MacTunBackend.h
     src/tun/LinuxTunBackend.cpp
@@ -72,7 +78,7 @@ configure_file(src/Version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/Version.h 
 
 add_executable(PsiphonOverXray MACOSX_BUNDLE ${SOURCES})
 
-target_include_directories(PsiphonOverXray PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_include_directories(PsiphonOverXray PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 target_link_libraries(PsiphonOverXray PRIVATE Qt6::Widgets Qt6::Network Qt6::Quick)
 
