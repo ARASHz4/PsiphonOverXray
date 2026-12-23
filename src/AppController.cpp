@@ -1055,6 +1055,17 @@ void AppController::pingAllConfigs()
     pingAll();
 }
 
+void AppController::pingSubscriptionEntry(int entryIndex)
+{
+    if (entryIndex < 0 || entryIndex >= m_library->entries().size())
+        return;
+    const int start = m_library->flatStartForEntry(entryIndex);
+    const int count = m_library->entries().at(entryIndex).links.size();
+    if (count <= 0 || start < 0)
+        return;
+    m_pinger->pingRange(start, count);
+}
+
 void AppController::deleteConfig(int flatIndex)
 {
     deleteConfigAtFlat(flatIndex);

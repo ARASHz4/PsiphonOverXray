@@ -646,7 +646,9 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
                                 if (model.isGroup) {
-                                    if (mouse.button === Qt.LeftButton)
+                                    if (mouse.button === Qt.RightButton)
+                                        groupMenu.popup()
+                                    else if (mouse.button === Qt.LeftButton)
                                         appController.toggleGroup(model.entryIndex)
                                     return;
                                 }
@@ -654,6 +656,21 @@ Item {
                                     configMenu.popup()
                                 } else {
                                     appController.selectConfig(model.flatIndex)
+                                }
+                            }
+                            Menu {
+                                id: groupMenu
+                                MenuItem {
+                                    text: qsTr("Ping all in this subscription")
+                                    onTriggered: appController.pingSubscriptionEntry(model.entryIndex)
+                                }
+                                MenuItem {
+                                    text: qsTr("Update subscription")
+                                    onTriggered: appController.updateSubscriptionEntry(model.entryIndex)
+                                }
+                                MenuItem {
+                                    text: qsTr("Delete subscription")
+                                    onTriggered: appController.deleteSubscriptionEntry(model.entryIndex)
                                 }
                             }
                             Menu {

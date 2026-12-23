@@ -115,6 +115,7 @@ public:
     Q_INVOKABLE void pingSelected();
     Q_INVOKABLE void pingAllConfigs();
     Q_INVOKABLE void deleteConfig(int flatIndex);
+    Q_INVOKABLE void pingSubscriptionEntry(int entryIndex);
     Q_INVOKABLE void deleteSubscriptionEntry(int entryIndex);
     Q_INVOKABLE void toggleGroup(int entryIndex);
     Q_INVOKABLE void updateSubscriptionEntry(int entryIndex);
