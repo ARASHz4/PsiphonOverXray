@@ -3,15 +3,20 @@
 #include <QObject>
 #include <QString>
 
+#include "tun/TunBackend.h"
+
 class QProcess;
 class QTimer;
 
-// Owns the Xray and Psiphon child processes: start, restart, stop and log forwarding.
+// Owns the Xray and Psiphon child processes: start, restart, stop and log
+// forwarding. All TUN pre-core launching/tracking is delegated to the
+// per-platform TunBackend (src/tun/: Mac/Linux/Windows classes).
 class ProcessManager : public QObject {
     Q_OBJECT
 
 public:
     explicit ProcessManager(QObject *parent = nullptr);
+    ~ProcessManager() override;
 
     bool xrayRunning() const;
     bool psiphonRunning() const;
@@ -47,7 +52,9 @@ public:
                         bool allowElevatedFallback = true);
     void stopTun();
     bool tunRunning() const;
-    qint64 tunPid() const { return m_tunChildPid > 0 ? m_tunChildPid : m_tunPid; }
+    qint64 tunPid() const;
+    // The platform TUN backend (owned); AppController hands it to TunManager.
+    TunBackend *tunBackend() const { return m_tunBackend; }
     qint64 xrayPid() const;    // main engine pid (xray or sing-box), -1 when stopped
     bool engineIsXray() const; // main engine process was launched from the xray binary
     qint64 psiphonPid() const; // psiphon-tunnel-core pid, -1 when stopped
@@ -60,13 +67,9 @@ signals:
 
 private:
     void checkTunAlive();
-    void clearTun();
 
     QProcess *m_xray = nullptr;
     QProcess *m_psiphon = nullptr;
-    QProcess *m_tunProc = nullptr; // sudo-owned TUN core (password-less path)
-    qint64 m_tunPid = -1;          // sudo pid (sudo path) or daemon pid
-    qint64 m_tunChildPid = -1;     // sing-box pid under sudo
-    QString m_tunCorePidPath;      // daemonizer pidfile (fallback path), cleaned on stop
-    QTimer *m_tunTimer = nullptr;
+    TunLaunchState m_tunState;     // shared with the backend (proc/pid/timer)
+    TunBackend *m_tunBackend = nullptr;
 };

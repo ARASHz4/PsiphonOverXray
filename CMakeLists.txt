@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.76 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.77 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -50,6 +50,14 @@ set(SOURCES
     src/SystemProxy.h
     src/TunManager.cpp
     src/TunManager.h
+    src/tun/TunBackend.cpp
+    src/tun/TunBackend.h
+    src/tun/MacTunBackend.cpp
+    src/tun/MacTunBackend.h
+    src/tun/LinuxTunBackend.cpp
+    src/tun/LinuxTunBackend.h
+    src/tun/WindowsTunBackend.cpp
+    src/tun/WindowsTunBackend.h
     src/TrafficMonitor.cpp
     src/TrafficMonitor.h
 )
@@ -92,6 +100,10 @@ if(BUILD_TESTING)
         src/AppSettings.cpp
         src/TrafficMonitor.cpp
         src/ProcessManager.cpp
+        src/tun/TunBackend.cpp
+        src/tun/MacTunBackend.cpp
+        src/tun/LinuxTunBackend.cpp
+        src/tun/WindowsTunBackend.cpp
     )
     target_include_directories(PsiphonOverXrayTests PRIVATE src)
     target_link_libraries(PsiphonOverXrayTests PRIVATE Qt6::Test Qt6::Network Qt6::Widgets)

@@ -84,6 +84,10 @@ AppController::AppController(QObject *parent)
     const AppSettingsData saved = m_settings.load();
     m_lang = languageFromString(saved.language);
     m_tun = new TunManager(m_proc, supportDir(), this);
+    if (m_proc->tunBackend()) {
+        m_proc->tunBackend()->setSupportDir(supportDir());
+        m_tun->setTunBackend(m_proc->tunBackend()); // one shared per-platform backend
+    }
     m_tun->setMode(false);
     m_tun->setEngine(saved.tunEngine);
     connect(m_tun, &TunManager::logLine, this, &AppController::appendLog);

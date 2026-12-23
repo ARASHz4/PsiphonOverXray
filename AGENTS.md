@@ -64,8 +64,16 @@ src/
   LibraryManager.*         config library state (entries/links/selection/ping
                            texts/collapsed groups) + JSON persistence
   TunManager.*             TUN mode/engine state, pre-core lifecycle
-                           (sing-box selector / tun2proxy), per-interface DNS,
-                           outbound bind injection
+                           orchestration (sing-box selector / tun2proxy) and
+                           outbound bind injection; platform work delegates to:
+  tun/TunBackend.*         per-OS tunnel backend interface + factory and the
+                           launch state shared with ProcessManager
+  tun/MacTunBackend.*      macOS TUN: sudo helper/daemonizer, scutil DNS,
+                           legacy DNS restore, foreign-utun check
+  tun/LinuxTunBackend.*    Linux TUN: pkexec/sudo launch, resolvectl DNS
+  tun/WindowsTunBackend.*  Windows TUN: UAC-elevated launch, netsh DNS
+                           (one backend class per OS since 0.3.77; the code
+                           inside is the exact former #if-branch code)
   RegionCatalog.*          supported Psiphon regions and fixed ports
   AppSettings.*            QSettings persistence
   SubscriptionManager.*    subscription fetch + Base64/link parsing
@@ -365,8 +373,12 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   path; on Windows (since 0.3.76) it is launched elevated via UAC
   (`ShellExecuteExW` runas) and tracked by pid (no output capture;
   sing-box needs `wintun.dll` next to its binary). The macOS paths above
-  are unchanged by the port — the new code lives in `#elif` branches of
-  `ProcessManager`/`TunManager` only. There is no password-less helper on
+  are unchanged by the port. Since 0.3.77 each OS has its own tunnel
+  backend class (`src/tun/MacTunBackend`, `LinuxTunBackend`,
+  `WindowsTunBackend` behind the `TunBackend` interface; code moved
+  verbatim — `ProcessManager`/`TunManager` only delegate). One shared
+  backend instance (owned by `ProcessManager`) is handed to `TunManager`
+  by `AppController` via `setTunBackend`. There is no password-less helper on
   Linux/Windows yet: expect one elevation prompt per TUN start (and one
   more for the per-interface DNS cleanup when it was applied). tun2proxy
   TUN works on Linux; on Windows it returns an explicit unsupported
