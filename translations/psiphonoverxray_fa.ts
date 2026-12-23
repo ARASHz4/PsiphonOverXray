@@ -1812,6 +1812,14 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Could not restore default route.</source>
       <translation>بازگردانی مسیر پیش‌فرض ناموفق بود.</translation>
     </message>
+    <message>
+      <source>DNS capture routes installed for %1 server(s).</source>
+      <translation>مسیرهای DNS برای %1 سرور نصب شدند.</translation>
+    </message>
+    <message>
+      <source>TUN route setup failed (%1); relying on sing-box auto_route.</source>
+      <translation>نصب route تونل ناموفق بود (%1)؛ به auto_route sing-box تکیه می‌شود.</translation>
+    </message>
 </context>
   <context>
     <name>AppController</name>

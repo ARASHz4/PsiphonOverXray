@@ -69,6 +69,15 @@ public:
     // launch and restores it on stop/startup-recovery. No-ops elsewhere.
     virtual void snapshotSystemDns() {}
     virtual void restoreSystemDnsSnapshot() {}
+    // App-managed default route via the tunnel gateway (macOS: installed
+    // for tun2proxy, and for sing-box as a guarantee on top of its
+    // auto_route which may not capture traffic on some macOS versions).
+    virtual bool setupDefaultRoutes(QString &error)
+    {
+        Q_UNUSED(error);
+        return true;
+    }
+    virtual bool removeDefaultRoutes() { return true; }
     // Name of a foreign utun/tun owning the default route, or empty.
     virtual QString foreignTunInterface() const = 0;
 

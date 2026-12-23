@@ -55,6 +55,14 @@ bool SingBoxTunnel::start(bool psiphonActive)
     }
     writePidFile();
     logLine(trTun("TUN mode on — all system traffic is tunnelled."));
+    // Do not rely solely on sing-box auto_route for capture: explicitly
+    // install the default route via the tunnel gateway (macOS). If that
+    // fails, auto_route may still capture — warn and continue.
+    if (m_backend) {
+        QString routeErr;
+        if (!m_backend->setupDefaultRoutes(routeErr))
+            logLine(trTun("TUN route setup failed (%1); relying on sing-box auto_route.").arg(routeErr));
+    }
     applyScopedDns();
     applySelector(psiphonActive);
     return true;
@@ -63,6 +71,8 @@ bool SingBoxTunnel::start(bool psiphonActive)
 void SingBoxTunnel::stop()
 {
     m_proc->stopTun();
+    if (m_backend)
+        m_backend->removeDefaultRoutes();
     QFile::remove(m_supportDir + QStringLiteral("/tun.pid"));
     if (m_backend)
         m_backend->removeInterfaceDns();

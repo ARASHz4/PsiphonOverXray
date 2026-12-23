@@ -444,11 +444,19 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   1.14 native/hijack DNS modes point Apple interface DNS at the tunnel
   address, which never answers and kills all resolution. Hijacking alone
   does not fix scoped system-resolver queries (they exit via en0 to the
-  LAN resolver). The app therefore sets **per-interface DNS on the utun
-  itself** (`State:/Network/Interface/utun100/DNS` via password-less
-  sudo `scutil`, removed on stop/disconnect/quit and on startup if a
-  previous session died) so the resolver prefers the tunnel DNS — the
-  same mechanism other TUN clients use on macOS. It never rewrites the
+  LAN resolver). On macOS (since 0.3.108, all engines) the app instead
+  captures resolver traffic by **host routes**: it reads the currently
+  configured IPv4 DNS servers (`scutil --dns`, read-only) and adds a
+  `-host` route for each via the tunnel gateway (sudo `route`), removed
+  on stop/disconnect/quit — no DNS setting (service or scoped) is ever
+  modified, and the hijack/virtual/dns-outbound answerers above handle
+  the queries once they enter the tunnel. For the sing-box engine on
+  macOS the app additionally installs the default route via the tunnel
+  gateway itself (same `setupTunRoutes` machinery as tun2proxy, removed
+  after sing-box stops) instead of relying solely on sing-box
+  `auto_route`, which on some macOS versions captured DNS but leaked
+  main traffic via en0. Linux/Windows keep their
+  scoped-DNS mechanisms (`resolvectl` / elevated `netsh`). It never rewrites the
   Wi-Fi service DNS (removed in 0.3.31 after repeated breakage; the
   legacy restore path remains only to clean `tun-dns-backup.txt`
   leftovers, using the literal `empty` token). Linux equivalent:

@@ -26,6 +26,8 @@ public:
     void restoreLegacyDns(bool allowElevatedFallback) override;
     void snapshotSystemDns() override;
     void restoreSystemDnsSnapshot() override;
+    bool setupDefaultRoutes(QString &error) override;
+    bool removeDefaultRoutes() override;
     QString foreignTunInterface() const override;
 
 private:
@@ -37,8 +39,11 @@ private:
     // installs the tunnel default route itself and restores the original.
     bool setupTunRoutes(QString &error);
     bool removeTunRoutes();
+    QString tunPeerGateway() const;
     bool runRouteSequence(const QList<QStringList> &commands, int firstRequiredIndex);
     QString m_routesOrigGateway;
     QString m_routesOrigIface;
     bool m_routesInstalled = false;
+    QStringList m_dnsRouteIps;
+    QString m_dnsRouteGateway;
 };

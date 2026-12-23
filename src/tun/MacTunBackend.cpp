@@ -798,6 +798,22 @@ bool MacTunBackend::runRouteSequence(const QList<QStringList> &commands, int fir
     return runElevatedCapture(shell, out, error);
 }
 
+QString MacTunBackend::tunPeerGateway() const
+{
+    for (int i = 0; i < 20; ++i) {
+        QProcess proc;
+        proc.start(QStringLiteral("/sbin/ifconfig"), {QStringLiteral("utun100")});
+        if (proc.waitForFinished(2000) && proc.exitCode() == 0) {
+            static const QRegularExpression peerRe(QStringLiteral("-->\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
+            const auto m = peerRe.match(QString::fromUtf8(proc.readAllStandardOutput()));
+            if (m.hasMatch())
+                return m.captured(1);
+        }
+        sleepWithEvents(250);
+    }
+    return QString();
+}
+
 bool MacTunBackend::setupTunRoutes(QString &error)
 {
     if (m_routesInstalled)
@@ -825,21 +841,9 @@ bool MacTunBackend::setupTunRoutes(QString &error)
         return false;
     }
     // Tunnel gateway = peer address of utun100 (assigned by tun2proxy).
-    QString tunGw;
-    for (int i = 0; i < 20 && tunGw.isEmpty(); ++i) {
-        QProcess proc;
-        proc.start(QStringLiteral("/sbin/ifconfig"), {QStringLiteral("utun100")});
-        if (proc.waitForFinished(2000) && proc.exitCode() == 0) {
-            static const QRegularExpression peerRe(QStringLiteral("-->\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
-            const auto m = peerRe.match(QString::fromUtf8(proc.readAllStandardOutput()));
-            if (m.hasMatch())
-                tunGw = m.captured(1);
-        }
-        if (tunGw.isEmpty())
-            sleepWithEvents(250);
-    }
+    const QString tunGw = tunPeerGateway();
     if (tunGw.isEmpty()) {
-        error = QStringLiteral("tun2proxy interface did not come up.");
+        error = QStringLiteral("TUN interface did not come up.");
         return false;
     }
     m_routesOrigGateway = origGw;
@@ -857,6 +861,16 @@ bool MacTunBackend::setupTunRoutes(QString &error)
         return false;
     }
     return true;
+}
+
+bool MacTunBackend::setupDefaultRoutes(QString &error)
+{
+    return setupTunRoutes(error);
+}
+
+bool MacTunBackend::removeDefaultRoutes()
+{
+    return removeTunRoutes();
 }
 
 bool MacTunBackend::removeTunRoutes()
@@ -879,27 +893,67 @@ bool MacTunBackend::removeTunRoutes()
 
 void MacTunBackend::applyInterfaceDns()
 {
-    // Per-interface DNS on the tunnel interface itself (dynamic store):
-    // the system resolver then prefers the tunnel DNS for its queries,
-    // without touching the Wi-Fi service DNS at all. This is the same
-    // mechanism other TUN clients use on macOS; scoped queries to the
-    // LAN resolver on en0 are what used to leak.
-    const QString script = QStringLiteral(
-        "d.init\n"
-        "d.add ServerAddresses * %1\n"
-        "set State:/Network/Interface/utun100/DNS\n"
-        "quit\n")
-                               .arg(m_dnsServer);
-    m_dnsApplied = true;
-    if (runSudoScutil(script))
-        logLineTun(trTun("Tunnel interface DNS set (%1).").arg(m_dnsServer));
-    else
+    // Route-based DNS capture WITHOUT touching any DNS setting: read the
+    // currently configured IPv4 DNS servers (scutil, read-only) and add a
+    // host route for each via the tunnel gateway, so resolver traffic
+    // enters the tunnel (sing-box hijack / tun2proxy virtual / xray dns
+    // outbound answers it) instead of exiting via en0 to the LAN resolver.
+    // Neither the Wi-Fi service DNS nor the scoped per-interface DNS
+    // (dynamic store) is modified; routes are removed on stop.
+    const QString gw = tunPeerGateway();
+    if (gw.isEmpty()) {
         logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
+        return;
+    }
+    QStringList ips;
+    {
+        QProcess proc;
+        proc.start(QStringLiteral("/usr/sbin/scutil"), {QStringLiteral("--dns")});
+        if (proc.waitForFinished(5000)) {
+            static const QRegularExpression nsRe(QStringLiteral("nameserver\\[\\d+\\]\\s*:\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
+            auto it = nsRe.globalMatch(QString::fromUtf8(proc.readAllStandardOutput()));
+            while (it.hasNext()) {
+                const QString ip = it.next().captured(1);
+                // Skip tunnel-internal addresses if a previous scoped
+                // entry is still listed.
+                if (ip != gw && ip != QStringLiteral("172.28.0.2") && ip != QStringLiteral("198.18.0.1")
+                    && ip != QStringLiteral("10.0.0.1") && !ips.contains(ip))
+                    ips.append(ip);
+            }
+        }
+    }
+    if (ips.isEmpty()) {
+        logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
+        return;
+    }
+    QList<QStringList> seq;
+    for (const QString &ip : ips)
+        seq.append({QStringLiteral("add"), QStringLiteral("-host"), ip, gw});
+    if (runRouteSequence(seq, 0)) {
+        m_dnsRouteIps = ips;
+        m_dnsRouteGateway = gw;
+        m_dnsApplied = true;
+        logLineTun(trTun("DNS capture routes installed for %1 server(s).").arg(ips.size()));
+    } else {
+        logLineTun(trTun("Could not set tunnel interface DNS; DNS may leak."));
+    }
 }
 void MacTunBackend::removeInterfaceDns()
 {
-    const QString script = QStringLiteral("remove State:/Network/Interface/utun100/DNS\nquit\n");
-    runSudoScutil(script);
+    if (m_dnsRouteIps.isEmpty()) {
+        // No capture routes from this session: fall back to removing any
+        // legacy scoped DNS state from older builds.
+        const QString script = QStringLiteral("remove State:/Network/Interface/utun100/DNS\nquit\n");
+        runSudoScutil(script);
+        m_dnsApplied = false;
+        return;
+    }
+    QList<QStringList> seq;
+    for (const QString &ip : m_dnsRouteIps)
+        seq.append({QStringLiteral("delete"), QStringLiteral("-host"), ip});
+    runRouteSequence(seq, seq.size()); // best-effort: ignore failures
+    m_dnsRouteIps.clear();
+    m_dnsRouteGateway.clear();
     m_dnsApplied = false;
 }
 void MacTunBackend::restoreLegacyDns(bool allowElevatedFallback)
