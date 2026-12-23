@@ -4,6 +4,7 @@
 
 #include "ProcessManager.h"
 #include "RegionCatalog.h"
+#include "TunBackend.h"
 
 bool Tun2ProxyTunnel::start(bool psiphonActive)
 {
@@ -32,10 +33,20 @@ bool Tun2ProxyTunnel::start(bool psiphonActive)
     }
     writePidFile();
     logLine(trTun("TUN mode on (tun2proxy)."));
-    // No system DNS changes in this mode (neither service DNS nor scoped
-    // DNS): tun2proxy's virtual DNS intercepts port-53 traffic routed
-    // into the tunnel and answers fake-pool IPs.
+    applyScopedDns();
     return true;
+}
+
+void Tun2ProxyTunnel::applyScopedDns()
+{
+    if (!m_backend)
+        return;
+    // Point-of-capture only: on macOS the backend adds host routes for the
+    // currently configured DNS servers via the tunnel gateway (no DNS
+    // setting is changed anywhere); on Linux/Windows it keeps the scoped
+    // mechanism with the virtual-pool address.
+    m_backend->setDnsServerAddress(QStringLiteral("198.18.0.1"));
+    m_backend->applyInterfaceDns();
 }
 
 void Tun2ProxyTunnel::stop()

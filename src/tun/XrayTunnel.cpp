@@ -70,6 +70,24 @@ QJsonObject buildXrayTunConfig(bool psiphonActive, const QString &bindInterface)
     finalRule.insert(QStringLiteral("outboundTag"),
                      psiphonActive ? QStringLiteral("psiphon") : QStringLiteral("engine"));
 
+    // DNS queries entering the tunnel are answered by Xray's built-in DNS
+    // outbound (real resolver 1.1.1.1) instead of being forwarded to the
+    // LAN resolver — this is what prevents DNS leaks without touching any
+    // system DNS setting. The rule must precede the private-range direct
+    // rule (the LAN resolver IP is private).
+    QJsonObject dnsOut;
+    dnsOut.insert(QStringLiteral("tag"), QStringLiteral("dns-out"));
+    dnsOut.insert(QStringLiteral("protocol"), QStringLiteral("dns"));
+    QJsonObject dnsSettings;
+    dnsSettings.insert(QStringLiteral("address"), QStringLiteral("1.1.1.1"));
+    dnsSettings.insert(QStringLiteral("port"), 53);
+    dnsOut.insert(QStringLiteral("settings"), dnsSettings);
+    QJsonObject dnsRule;
+    dnsRule.insert(QStringLiteral("type"), QStringLiteral("field"));
+    dnsRule.insert(QStringLiteral("port"), QStringLiteral("53"));
+    dnsRule.insert(QStringLiteral("network"), QStringLiteral("tcp,udp"));
+    dnsRule.insert(QStringLiteral("outboundTag"), QStringLiteral("dns-out"));
+
     QJsonObject cfg;
     QJsonObject log;
     log.insert(QStringLiteral("loglevel"), QStringLiteral("warning"));
@@ -78,9 +96,9 @@ QJsonObject buildXrayTunConfig(bool psiphonActive, const QString &bindInterface)
     cfg.insert(QStringLiteral("outbounds"),
                QJsonArray{socksOutbound(QStringLiteral("engine"), RegionCatalog::kXraySocksPort),
                           socksOutbound(QStringLiteral("psiphon"), RegionCatalog::kPsiphonSocksPort),
-                          direct});
+                          dnsOut, direct});
     QJsonObject routing;
-    routing.insert(QStringLiteral("rules"), QJsonArray{privateRule, finalRule});
+    routing.insert(QStringLiteral("rules"), QJsonArray{dnsRule, privateRule, finalRule});
     cfg.insert(QStringLiteral("routing"), routing);
     return cfg;
 }

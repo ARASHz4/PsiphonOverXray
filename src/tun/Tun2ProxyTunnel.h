@@ -15,6 +15,7 @@ public:
 
     bool start(bool psiphonActive) override;
     void stop() override;
-    // No scoped DNS and no selector for tun2proxy (both intentionally
-    // inherited no-ops from TunnelEngine).
+    // DNS capture via backend host routes to the virtual DNS (no system
+    // DNS setting is changed); no selector (restart instead).
+    void applyScopedDns() override;
 };
