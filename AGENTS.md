@@ -360,8 +360,18 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   nohup under osascript fails with "can't detach from console" and the
   core dies with the shell (no utun is ever created). The pid is mirrored
   to `tun.pid` (re-adopted on startup); output appends to `tun-core.log`.
-  macOS only for now; the system proxy is never applied while TUN mode
-  is on. Note: another TUN client running at the same time (auto_route
+  On Linux (since 0.3.76) the same pre-core config is launched through
+  `pkexec` (plain `sudo` fallback), owned by QProcess like the macOS sudo
+  path; on Windows (since 0.3.76) it is launched elevated via UAC
+  (`ShellExecuteExW` runas) and tracked by pid (no output capture;
+  sing-box needs `wintun.dll` next to its binary). The macOS paths above
+  are unchanged by the port — the new code lives in `#elif` branches of
+  `ProcessManager`/`TunManager` only. There is no password-less helper on
+  Linux/Windows yet: expect one elevation prompt per TUN start (and one
+  more for the per-interface DNS cleanup when it was applied). tun2proxy
+  TUN works on Linux; on Windows it returns an explicit unsupported
+  error (use the sing-box engine). The system proxy is never applied
+  while TUN mode is on. Note: another TUN client running at the same time (auto_route
   in both) fights over the default routes — only one TUN can own the
   table at a time; `startTunPreCore` refuses to start (with an error
   dialog) when the default route already points at a foreign utun.
@@ -401,7 +411,13 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   same mechanism other TUN clients use on macOS. It never rewrites the
   Wi-Fi service DNS (removed in 0.3.31 after repeated breakage; the
   legacy restore path remains only to clean `tun-dns-backup.txt`
-  leftovers, using the literal `empty` token).
+  leftovers, using the literal `empty` token). Linux equivalent:
+  `resolvectl dns utun100 172.28.0.2` + `resolvectl domain utun100 '~.'`
+  via pkexec/sudo (reverted with `resolvectl revert`); Windows: elevated
+  `netsh interface ip set dnsservers name="utun100" static 172.28.0.2`
+  (reverted to dhcp). Default-interface detection for the anti-loop bind:
+  macOS `networksetup`/`route`, Linux `ip route show default`,
+  Windows `Get-NetRoute` InterfaceAlias.
 - **Tunnel engine choice** (Settings, persisted `tunEngine`):
   `singbox` (default, selector-based pre-core above) or `tun2proxy`
   (needs a `tun2proxy` binary in `resources/`, launched as

@@ -141,8 +141,10 @@ in the platform-standard location (plist on macOS, registry on Windows,
 
 - This is a **system proxy** integration, not a native VPN/Network Extension —
   traffic that ignores the system proxy will bypass the tunnel. A **TUN mode**
-  (privileged sing-box pre-core owning a `utun` interface) exists on macOS only
-  for now; Windows/Linux builds use the system proxy.
+  (privileged sing-box pre-core owning a `utun100` interface) exists on macOS,
+  Linux (launched via `pkexec`/`sudo`) and Windows (launched elevated via UAC;
+  needs `wintun.dll` next to `sing-box`); it asks for administrator approval on
+  every TUN start on Linux/Windows.
 - One Psiphon tunnel runs at a time (fixed ports 1081/8081).
 - Helper binaries must match your OS/architecture and are not shipped in git.
 

@@ -1,6 +1,8 @@
 #include "TunManager.h"
 
+#include <QCoreApplication>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -12,6 +14,10 @@
 #include "ProcessManager.h"
 #include "RegionCatalog.h"
 #include "SingBoxConfigBuilder.h"
+
+#if defined(Q_OS_WIN)
+#include <windows.h>
+#endif
 
 namespace {
 const QRegularExpression kDefaultIfaceRe(QStringLiteral("interface:\\s*(\\S+)"));
@@ -90,6 +96,30 @@ QString TunManager::defaultInterfaceName() const
         if (m.hasMatch())
             return m.captured(1);
     }
+#elif defined(Q_OS_LINUX)
+    // Default-route device (e.g. wlan0/eth0): binding the engine outbound
+    // to it keeps its own egress out of the TUN interface (anti-loop).
+    QProcess ip;
+    ip.start(QStringLiteral("/usr/bin/ip"), {QStringLiteral("-4"), QStringLiteral("route"),
+                                             QStringLiteral("show"), QStringLiteral("default")});
+    if (ip.waitForFinished(3000)) {
+        static const QRegularExpression re(QStringLiteral("\\bdev\\s+(\\S+)"));
+        const auto m = re.match(QString::fromUtf8(ip.readAllStandardOutput()));
+        if (m.hasMatch())
+            return m.captured(1);
+    }
+#elif defined(Q_OS_WIN)
+    // Default-route adapter alias (e.g. "Wi-Fi"): same anti-loop bind.
+    QProcess ps;
+    ps.start(QStringLiteral("powershell.exe"),
+             {QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"), QStringLiteral("-Command"),
+              QStringLiteral("(Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric "
+                             "| Select-Object -First 1 -ExpandProperty InterfaceAlias)")});
+    if (ps.waitForFinished(10000)) {
+        const QString alias = QString::fromUtf8(ps.readAllStandardOutput()).trimmed();
+        if (!alias.isEmpty())
+            return alias;
+    }
 #endif
     return QString();
 }
@@ -110,6 +140,7 @@ void TunManager::injectBind(QJsonObject &outbound, CoreEngine engine) const
     }
 }
 
+#if defined(Q_OS_MACOS)
 QString TunManager::tunDnsServiceName() const
 {
     QProcess proc;
@@ -156,9 +187,11 @@ static bool runSudoScutil(const QString &script)
     proc.closeWriteChannel();
     return proc.waitForFinished(5000) && proc.exitCode() == 0;
 }
+#endif // Q_OS_MACOS
 
 void TunManager::applyInterfaceDns()
 {
+#if defined(Q_OS_MACOS)
     // Per-interface DNS on the tunnel interface itself (dynamic store):
     // the system resolver then prefers the tunnel DNS for its queries,
     // without touching the Wi-Fi service DNS at all. This is the same
@@ -169,20 +202,103 @@ void TunManager::applyInterfaceDns()
         "d.add ServerAddresses * 172.28.0.2\n"
         "set State:/Network/Interface/utun100/DNS\n"
         "quit\n");
+    m_interfaceDnsApplied = true;
     if (runSudoScutil(script))
         emit logLine(tr("Tunnel interface DNS set (172.28.0.2)."));
     else
         emit logLine(tr("Could not set tunnel interface DNS; DNS may leak."));
+#elif defined(Q_OS_LINUX)
+    // Same idea via systemd-resolved: point the tunnel interface's DNS at
+    // the pre-core's hijack address and route all queries (~.) there, so
+    // scoped queries to the LAN resolver cannot leak around the tunnel.
+    if (!QFileInfo::exists(QStringLiteral("/usr/bin/resolvectl"))) {
+        emit logLine(tr("resolvectl not found; tunnel interface DNS not set, DNS may leak."));
+        return;
+    }
+    m_interfaceDnsApplied = true;
+    const QString program = QFileInfo::exists(QStringLiteral("/usr/bin/pkexec"))
+                                ? QStringLiteral("/usr/bin/pkexec")
+                                : QStringLiteral("/usr/bin/sudo");
+    QProcess proc;
+    proc.start(program,
+               {QStringLiteral("sh"), QStringLiteral("-c"),
+                QStringLiteral("resolvectl dns utun100 172.28.0.2 && resolvectl domain utun100 '~.'")});
+    const bool ok = proc.waitForStarted(3000) && proc.waitForFinished(120000) && proc.exitCode() == 0;
+    if (ok)
+        emit logLine(tr("Tunnel interface DNS set (172.28.0.2)."));
+    else
+        emit logLine(tr("Could not set tunnel interface DNS; DNS may leak."));
+#elif defined(Q_OS_WIN)
+    // Point the wintun adapter's DNS at the pre-core hijack address so the
+    // Windows resolver sends its queries into the tunnel.
+    m_interfaceDnsApplied = true;
+    SHELLEXECUTEINFOW sei{};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS;
+    sei.lpVerb = L"runas";
+    sei.lpFile = L"netsh.exe";
+    const QString params = QStringLiteral("interface ip set dnsservers name=\"utun100\" static 172.28.0.2 primary");
+    sei.lpParameters = reinterpret_cast<LPCWSTR>(params.utf16());
+    sei.nShow = SW_HIDE;
+    if (!ShellExecuteExW(&sei)) {
+        emit logLine(tr("Could not set tunnel interface DNS; DNS may leak."));
+        return;
+    }
+    HANDLE h = sei.hProcess;
+    for (int i = 0; i < 300 && WaitForSingleObject(h, 100) != WAIT_OBJECT_0; ++i)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    DWORD code = 1;
+    GetExitCodeProcess(h, &code);
+    CloseHandle(h);
+    if (code == 0)
+        emit logLine(tr("Tunnel interface DNS set (172.28.0.2)."));
+    else
+        emit logLine(tr("Could not set tunnel interface DNS; DNS may leak."));
+#endif
 }
 
 void TunManager::removeInterfaceDns()
 {
+#if defined(Q_OS_MACOS)
     const QString script = QStringLiteral("remove State:/Network/Interface/utun100/DNS\nquit\n");
     runSudoScutil(script);
+    m_interfaceDnsApplied = false;
+#elif defined(Q_OS_LINUX)
+    if (!m_interfaceDnsApplied || !QFileInfo::exists(QStringLiteral("/usr/bin/resolvectl")))
+        return;
+    m_interfaceDnsApplied = false;
+    const QString program = QFileInfo::exists(QStringLiteral("/usr/bin/pkexec"))
+                                ? QStringLiteral("/usr/bin/pkexec")
+                                : QStringLiteral("/usr/bin/sudo");
+    QProcess proc;
+    proc.start(program, {QStringLiteral("resolvectl"), QStringLiteral("revert"),
+                         QStringLiteral("utun100")});
+    if (proc.waitForStarted(3000))
+        proc.waitForFinished(120000);
+#elif defined(Q_OS_WIN)
+    if (!m_interfaceDnsApplied)
+        return;
+    m_interfaceDnsApplied = false;
+    SHELLEXECUTEINFOW sei{};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS;
+    sei.lpVerb = L"runas";
+    sei.lpFile = L"netsh.exe";
+    const QString params = QStringLiteral("interface ip set dnsservers name=\"utun100\" dhcp");
+    sei.lpParameters = reinterpret_cast<LPCWSTR>(params.utf16());
+    sei.nShow = SW_HIDE;
+    if (ShellExecuteExW(&sei)) {
+        HANDLE h = sei.hProcess;
+        for (int i = 0; i < 300 && WaitForSingleObject(h, 100) != WAIT_OBJECT_0; ++i)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        CloseHandle(h);
+    }
+#endif
 }
 
 void TunManager::restoreLegacyDns(bool allowElevatedFallback)
 {
+#if defined(Q_OS_MACOS)
     QFile bf(tunDnsBackupPath());
     if (!bf.open(QIODevice::ReadOnly))
         return;
@@ -225,6 +341,11 @@ void TunManager::restoreLegacyDns(bool allowElevatedFallback)
         emit logLine(tr("System DNS restored."));
     else
         emit logLine(tr("Failed to restore system DNS."));
+#else
+    // Legacy Wi-Fi DNS backup only ever existed on macOS (pre-0.3.31);
+    // Linux/Windows DNS is per-interface and reverted in removeInterfaceDns.
+    Q_UNUSED(allowElevatedFallback);
+#endif
 }
 
 bool TunManager::startPreCore(bool psiphonActive)
@@ -241,6 +362,7 @@ bool TunManager::startPreCore(bool psiphonActive)
     // Another tunnel/VPN owning the default route (e.g. a second utun from
     // another client) fights our auto_route routes and blackholes traffic.
     // Fail loudly (caller rolls back to system proxy) instead of silently.
+#if defined(Q_OS_MACOS)
     {
         QProcess route;
         route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
@@ -257,6 +379,26 @@ bool TunManager::startPreCore(bool psiphonActive)
             }
         }
     }
+#elif defined(Q_OS_LINUX)
+    {
+        QProcess ip;
+        ip.start(QStringLiteral("/usr/bin/ip"), {QStringLiteral("-4"), QStringLiteral("route"),
+                                                 QStringLiteral("show"), QStringLiteral("default")});
+        if (ip.waitForFinished(3000)) {
+            static const QRegularExpression re(QStringLiteral("\\bdev\\s+(\\S+)"));
+            const auto m = re.match(QString::fromUtf8(ip.readAllStandardOutput()));
+            if (m.hasMatch()) {
+                const QString iface = m.captured(1);
+                if ((iface.startsWith(QStringLiteral("tun")) || iface.startsWith(QStringLiteral("utun")))
+                    && iface != QStringLiteral("utun100")) {
+                    emit logLine(tr("Another TUN/VPN is active (%1); turn it off first.").arg(iface));
+                    emit errorOccurred(tr("Another TUN/VPN (%1) is active and conflicts with this tunnel; turn it off first.").arg(iface));
+                    return false;
+                }
+            }
+        }
+    }
+#endif
     if (m_engine == QStringLiteral("tun2proxy")) {
         const QString bin2 = m_proc->findBinary(QStringLiteral("tun2proxy"));
         if (bin2.isEmpty()) {

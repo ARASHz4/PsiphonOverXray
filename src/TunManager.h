@@ -48,4 +48,8 @@ private:
     QString m_supportDir;
     bool m_mode = false;
     QString m_engine = QStringLiteral("singbox"); // singbox | tun2proxy
+    // Linux/Windows only: whether this session set the per-interface DNS,
+    // so cleanup does not prompt for elevation when nothing was changed.
+    // (macOS scutil cleanup is password-less and stays unconditional.)
+    bool m_interfaceDnsApplied = false;
 };
