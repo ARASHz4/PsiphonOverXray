@@ -11,6 +11,8 @@
 #   BUILD_DIR   build directory (default: ./build)
 #   BUILD_TYPE  CMake build type (default: Release)
 #   JOBS        parallel jobs (default: sysctl/nproc, fallback 4)
+#   TUN2PROXY_VERSION  tun2proxy release to fetch when resources/tun2proxy
+#               is missing (default: 0.8.10)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -101,6 +103,9 @@ echo "== PsiphonOverXray ${VERSION:-?} | platform=$PLATFORM | Qt=$QT_PREFIX | jo
 
 # --- Helper binaries must exist before deploy (they are not in git) -------
 HELPERS=(xray sing-box psiphon-tunnel-core)
+# tun2proxy is fetched automatically when missing (see ensure_tun2proxy
+# below) and always copied into the bundle alongside the required helpers.
+OPTIONAL_HELPERS=(tun2proxy)
 MISSING_HELPERS=()
 for h in "${HELPERS[@]}"; do
     [ -f "resources/$h" ] || MISSING_HELPERS+=("$h")
@@ -112,6 +117,47 @@ if [ "${#MISSING_HELPERS[@]}" -gt 0 ]; then
         echo "Aborting deploy check; rerun with --allow-missing-helpers to build anyway." >&2
         exit 1
     fi
+fi
+# tun2proxy must always ship in the bundle (the tun2proxy TUN engine needs
+# it at runtime): fetch the official release binary when missing. This runs
+# BEFORE configure so CMake's POST_BUILD copy rule picks the file up too.
+# Override the version with TUN2PROXY_VERSION.
+ensure_tun2proxy() {
+    [ -f resources/tun2proxy ] && return 0
+    local ver="${TUN2PROXY_VERSION:-0.8.10}" arch asset url tmp
+    case "$(uname -m)" in
+        arm64|aarch64) arch=aarch64 ;;
+        x86_64|amd64) arch=x86_64 ;;
+        *)
+            echo "WARNING: unsupported arch $(uname -m); cannot fetch tun2proxy." >&2
+            return 1
+            ;;
+    esac
+    case "$PLATFORM" in
+        macos) asset="tun2proxy-${arch}-apple-darwin.zip" ;;
+        linux) asset="tun2proxy-${arch}-unknown-linux-musl.zip" ;;
+        *) return 1 ;;
+    esac
+    url="https://github.com/tun2proxy/tun2proxy/releases/download/v${ver}/${asset}"
+    tmp="$(mktemp -d)"
+    echo "== Fetching tun2proxy ${ver} (${asset}) -> resources/tun2proxy"
+    if curl -fsSL --retry 3 -o "$tmp/tun2proxy.zip" "$url" \
+        && python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extract("tun2proxy-bin", sys.argv[2])' "$tmp/tun2proxy.zip" "$tmp" \
+        && cp "$tmp/tun2proxy-bin" resources/tun2proxy; then
+        chmod +x resources/tun2proxy
+        rm -rf "$tmp"
+        return 0
+    fi
+    rm -rf "$tmp"
+    echo "WARNING: failed to fetch tun2proxy from $url" >&2
+    return 1
+}
+if ! ensure_tun2proxy; then
+    if [ "$ALLOW_MISSING_HELPERS" -ne 1 ]; then
+        echo "Aborting: tun2proxy is required in the bundle; place it at resources/tun2proxy manually or rerun with --allow-missing-helpers." >&2
+        exit 1
+    fi
+    echo "WARNING: continuing without tun2proxy (--allow-missing-helpers)." >&2
 fi
 
 # --- Configure --------------------------------------------------------------
@@ -142,7 +188,7 @@ if [ "$PLATFORM" = macos ]; then
         # and the app exits immediately with "module is not installed".
         "$QT_PREFIX/bin/macdeployqt" "$APP" -qmldir=qml
         echo "== Copying helper binaries into Contents/Resources"
-        for h in "${HELPERS[@]}"; do
+        for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
             if [ -f "resources/$h" ]; then
                 cp -f "resources/$h" "$APP/Contents/Resources/$h"
                 chmod +x "$APP/Contents/Resources/$h"
@@ -159,7 +205,7 @@ else
     if [ "$SKIP_DEPLOY" -ne 1 ]; then
         echo "== Copying helper binaries next to the executable"
         mkdir -p "$BUILD_DIR/resources"
-        for h in "${HELPERS[@]}"; do
+        for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
             if [ -f "resources/$h" ]; then
                 cp -f "resources/$h" "$BUILD_DIR/$h"
                 cp -f "resources/$h" "$BUILD_DIR/resources/$h"

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.82 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.83 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -110,8 +110,8 @@ if(BUILD_TESTING)
     add_test(NAME core COMMAND PsiphonOverXrayTests)
 endif()
 
-# Copy helper binaries (xray / psiphon-tunnel-core) into the app bundle if present
-foreach(bin xray sing-box psiphon-tunnel-core)
+# Copy helper binaries (xray / psiphon-tunnel-core / tun2proxy) into the app bundle if present
+foreach(bin xray sing-box psiphon-tunnel-core tun2proxy)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/resources/${bin})
         add_custom_command(TARGET PsiphonOverXray POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different

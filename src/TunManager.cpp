@@ -152,7 +152,7 @@ bool TunManager::startPreCore(bool psiphonActive)
         const QString bin2 = m_proc->findBinary(QStringLiteral("tun2proxy"));
         if (bin2.isEmpty()) {
             emit logLine(tr("tun2proxy binary not found for TUN."));
-            emit errorOccurred(tr("The tun2proxy binary is missing from the app Resources folder; place it there and rebuild."));
+            emit errorOccurred(tr("The tun2proxy binary is missing; install it (brew install tun2proxy) or place a tun2proxy binary in the app Resources folder and rebuild."));
             return false;
         }
         emit logLine(tr("Starting tun2proxy — administrator approval required..."));

@@ -103,7 +103,10 @@ bool LinuxTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort, c
     if (tunRunning())
         return true;
     clearTun();
-    const QStringList tunArgs{QStringLiteral("--tun"), QStringLiteral("utun100"),
+    // --setup is required with root: without it tun2proxy creates the
+    // interface but never installs routes, so nothing enters the tunnel.
+    const QStringList tunArgs{QStringLiteral("--setup"),
+                              QStringLiteral("--tun"), QStringLiteral("utun100"),
                               QStringLiteral("--proxy"), QStringLiteral("socks5://127.0.0.1:%1").arg(socksPort),
                               QStringLiteral("--dns"), QStringLiteral("virtual"),
                               QStringLiteral("--dns-addr"), QStringLiteral("1.1.1.1")};

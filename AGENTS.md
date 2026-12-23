@@ -438,9 +438,13 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   Windows `Get-NetRoute` InterfaceAlias.
 - **Tunnel engine choice** (Settings, persisted `tunEngine`):
   `singbox` (default, selector-based pre-core above) or `tun2proxy`
-  (needs a `tun2proxy` binary in `resources/`, launched as
-  `--tun utun100 --proxy socks5://127.0.0.1:<engine|psiphon port>
-  --dns virtual --dns-addr 1.1.1.1`; Psiphon toggles restart it since it
+  (needs a `tun2proxy` binary — named exactly `tun2proxy` in
+  `resources/`, copied into the bundle by CMake/the deploy script, or on
+  PATH via Homebrew — launched as `--setup --tun utun100
+  --proxy socks5://127.0.0.1:<engine|psiphon port>
+  --dns virtual --dns-addr 1.1.1.1`; `--setup` is mandatory with root or
+  routes are never installed and nothing enters the tunnel. Verified
+  against tun2proxy 0.8.10 CLI. Psiphon toggles restart it since it
   has no runtime selector). Same macOS scoped-resolver limitation
   applies to tun2proxy's virtual DNS — it only sees queries actually
   sent to it, so the leak class is OS-level, not engine-level (Xray's

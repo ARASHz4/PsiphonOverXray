@@ -3,6 +3,7 @@ build/
 .qtcreator/
 resources/xray
 resources/psiphon-tunnel-core
+resources/tun2proxy
 .DS_Store
 *.user
 .idea/
