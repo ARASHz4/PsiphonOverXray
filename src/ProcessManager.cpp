@@ -62,6 +62,7 @@ ProcessManager::ProcessManager(QObject *parent)
                                     [this]() { emit stateChanged(); });
     m_psiphon->setProperty("isPsiphon", true);
     for (QProcess *p : {m_xray, m_psiphon, m_tunState.proc}) {
+        prepareHiddenConsoleProcess(p);
         p->setProcessChannelMode(QProcess::MergedChannels);
         connect(p, &QProcess::readyReadStandardOutput, this, [this, p]() { handleProcessOutput(p); });
         connect(p, &QProcess::stateChanged, this, [this](QProcess::ProcessState) { emit stateChanged(); });
@@ -160,6 +161,18 @@ bool ProcessManager::xrayRunning() const
 bool ProcessManager::psiphonRunning() const
 {
     return m_psiphon->state() == QProcess::Running || m_psiphon->state() == QProcess::Starting;
+}
+
+void prepareHiddenConsoleProcess(QProcess *process)
+{
+#if defined(Q_OS_WIN)
+    if (process) {
+        process->setCreateProcessArgumentsModifier(
+            [](QProcess::CreateProcessArguments *args) { args->flags |= 0x08000000; }); // CREATE_NO_WINDOW
+    }
+#else
+    Q_UNUSED(process);
+#endif
 }
 
 QString ProcessManager::findBinary(const QString &name) const

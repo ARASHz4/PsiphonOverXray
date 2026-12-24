@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QIcon>
 #include <QLibraryInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -15,6 +16,9 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("PsiphonOverXray"));
     app.setOrganizationName(QStringLiteral("Local"));
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
+    // Taskbar/window icon (the exe-embedded .ico alone does not reach the
+    // QML window on Windows, so the taskbar button showed no icon).
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/PsiphonOverXray.svg")));
 
     // Single-instance guard: two copies running at once fight over the
     // fixed engine/TUN ports (18080/1081/utun100) and the second one's

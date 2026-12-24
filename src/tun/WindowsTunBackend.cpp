@@ -11,6 +11,8 @@
 #include <QTimer>
 #include <windows.h>
 
+#include "ProcessManager.h"
+
 namespace {
 // Windows TUN helpers: the pre-core runs elevated (UAC "runas") and is not
 // a QProcess child, so it is tracked by pid like the macOS daemonizer path.
@@ -277,6 +279,7 @@ QString WindowsTunBackend::defaultInterfaceName() const
 {
     // Default-route adapter alias (e.g. "Wi-Fi"): same anti-loop bind.
     QProcess ps;
+    prepareHiddenConsoleProcess(&ps);
     ps.start(QStringLiteral("powershell.exe"),
              {QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"), QStringLiteral("-Command"),
               QStringLiteral("(Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric "

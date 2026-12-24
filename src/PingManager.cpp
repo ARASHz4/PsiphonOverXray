@@ -2,6 +2,8 @@
 
 #include "Version.h"
 
+#include "ProcessManager.h"
+
 #include <QNetworkAccessManager>
 #include <QNetworkProxy>
 #include <QNetworkReply>
@@ -184,6 +186,7 @@ void PingManager::startJob(int row)
     job->row = row;
     job->port = port;
     job->proc = new QProcess(this);
+    prepareHiddenConsoleProcess(job->proc);
     job->proc->setProcessChannelMode(QProcess::MergedChannels);
     connect(job->proc, &QProcess::readyReadStandardOutput, this, [this, proc = job->proc]() {
         emit logLine(QStringLiteral("[ping] ") + QString::fromUtf8(proc->readAllStandardOutput()).trimmed());

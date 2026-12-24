@@ -8,6 +8,11 @@
 class QProcess;
 class QTimer;
 
+// Windows: spawn helper console processes (engines, ping probes, reg.exe,
+// powershell, ...) without a briefly flashing console window. No-op on
+// other platforms.
+void prepareHiddenConsoleProcess(QProcess *process);
+
 // Owns the Xray and Psiphon child processes: start, restart, stop and log
 // forwarding. Restarts are asynchronous (terminate now, start on the
 // QProcess::finished signal, kill after 3s) so switching config/country

@@ -5,11 +5,14 @@
 #include <QEventLoop>
 #include <QProcess>
 
+#include "ProcessManager.h"
+
 namespace {
 
 bool runProgram(const QString &program, const QStringList &args, QString &error)
 {
     QProcess proc;
+    prepareHiddenConsoleProcess(&proc);
     proc.start(program, args);
     if (!proc.waitForFinished(30000)) {
         error = QStringLiteral("Timeout running ") + program;
@@ -89,9 +92,12 @@ void notifyWinInetChanged()
                        "InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);'; "
                        "[WinInet.NativeMethods]::InternetSetOption([IntPtr]::Zero, 39, [IntPtr]::Zero, 0) | Out-Null; "
                        "[WinInet.NativeMethods]::InternetSetOption([IntPtr]::Zero, 37, [IntPtr]::Zero, 0) | Out-Null");
-    QProcess::execute(QStringLiteral("powershell.exe"),
-                      {QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"),
-                       QStringLiteral("-Command"), ps});
+    QProcess proc;
+    prepareHiddenConsoleProcess(&proc);
+    proc.start(QStringLiteral("powershell.exe"),
+               {QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"),
+                QStringLiteral("-Command"), ps});
+    proc.waitForFinished();
 }
 #endif
 

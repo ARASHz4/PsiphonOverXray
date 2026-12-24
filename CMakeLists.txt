@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.119 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.120 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -78,7 +78,7 @@ endif()
 
 configure_file(src/Version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/Version.h @ONLY)
 
-add_executable(PsiphonOverXray MACOSX_BUNDLE ${SOURCES})
+add_executable(PsiphonOverXray WIN32 MACOSX_BUNDLE ${SOURCES})
 
 target_include_directories(PsiphonOverXray PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated ${CMAKE_CURRENT_SOURCE_DIR}/src)
 

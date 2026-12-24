@@ -15,6 +15,7 @@ TrafficMonitor::TrafficMonitor(ProcessManager *proc, QObject *parent)
     : QObject(parent), m_proc(proc)
 {
     m_trafficProc = new QProcess(this);
+    prepareHiddenConsoleProcess(m_trafficProc);
     m_trafficProc->setProcessChannelMode(QProcess::MergedChannels);
     connect(m_trafficProc, &QProcess::finished, this, [this](int, QProcess::ExitStatus) { parseTrafficSample(); });
     m_timer = new QTimer(this);
