@@ -183,6 +183,13 @@ void XrayTunnel::applyScopedDns()
 {
     if (!m_backend)
         return;
+#if defined(Q_OS_WIN)
+    // Windows: never point the interface DNS at the Xray TUN address —
+    // queries to it are not answered there (see WindowsTunBackend::
+    // startTun). Resolver queries to the LAN DNS server are captured by
+    // the port-53 -> dns-out rule in the TUN config instead.
+    return;
+#endif
     // Same hijack-address scheme as the sing-box pre-core: the Xray TUN
     // gateway is 172.28.0.1/30 with DNS at 172.28.0.2 (config above), and
     // port-53 traffic is routed onward to the engine like everything else.

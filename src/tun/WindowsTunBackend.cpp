@@ -134,12 +134,27 @@ bool WindowsTunBackend::startTun(const QString &binaryPath, const QString &confi
     // next to its binary on Windows.
     const QString pidFilePath = m_supportDir + QStringLiteral("/tun-elevated.pid");
     QFile::remove(pidFilePath);
-    const QString script = QStringLiteral(
+    // Xray TUN exception: queries addressed to Xray's TUN DNS address are
+    // never answered on Windows (verified live against Xray 26.12.22:
+    // packets to it enter the tun subnet/ping replies, but Xray never
+    // processes them, with the DNS address inside or outside the gateway
+    // subnet), while port-53 traffic to any other destination is captured
+    // by the dns-out rule. So for the Xray pre-core do not point the
+    // interface DNS at the tunnel address (XrayTunnel::applyScopedDns
+    // also skips it on Windows); the resolver's LAN-DNS queries are
+    // captured by that rule instead.
+    const bool isXrayCore =
+        QFileInfo(binaryPath).baseName().compare(QStringLiteral("xray"), Qt::CaseInsensitive) == 0;
+    QString script = QStringLiteral(
         "$p = Start-Process -FilePath %1 -ArgumentList 'run','-c',%2 -PassThru -WindowStyle Hidden; "
-        "$p.Id | Set-Content -Encoding Ascii %3; "
-        "for ($i = 0; $i -lt 25; $i++) { if (Get-NetAdapter -Name 'utun100' -ErrorAction SilentlyContinue) { break }; Start-Sleep -Milliseconds 200 }; "
-        "netsh interface ip set dnsservers name=utun100 static %4 primary | Out-Null")
-        .arg(psLiteral(binaryPath), psLiteral(configPath), psLiteral(pidFilePath), m_dnsServer);
+        "$p.Id | Set-Content -Encoding Ascii %3")
+        .arg(psLiteral(binaryPath), psLiteral(configPath), psLiteral(pidFilePath));
+    if (!isXrayCore) {
+        script += QStringLiteral(
+            "; for ($i = 0; $i -lt 75; $i++) { if ((Get-NetAdapter -Name 'utun100' -ErrorAction SilentlyContinue).Status -eq 'Up') { break }; Start-Sleep -Milliseconds 200 }; "
+            "netsh interface ip set dnsservers name=utun100 static %1 primary | Out-Null")
+            .arg(m_dnsServer);
+    }
     const QString params = QStringLiteral("-NoProfile -NonInteractive -Command \"%1\"").arg(script);
     QString scriptError;
     if (!runElevatedWait(QStringLiteral("powershell.exe"), params, scriptError)) {
@@ -154,7 +169,7 @@ bool WindowsTunBackend::startTun(const QString &binaryPath, const QString &confi
     }
     QFile::remove(pidFilePath);
     if (pid > 0) {
-        m_dnsApplied = true; // batched into the elevated start above
+        m_dnsApplied = !isXrayCore; // batched into the elevated start above (Xray: skipped, see above)
     } else {
         // The PowerShell launch produced no pid (e.g. execution policy):
         // fall back to the direct elevated launch; DNS then keeps its own
