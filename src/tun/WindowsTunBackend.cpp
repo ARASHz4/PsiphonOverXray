@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QThread>
@@ -42,6 +43,14 @@ QString quotedArg(const QString &value)
     QString v = value;
     v.replace(QLatin1Char('"'), QStringLiteral("\\\""));
     return QStringLiteral("\"%1\"").arg(v);
+}
+
+// Single-quoted PowerShell literal (internal single quotes doubled).
+QString psLiteral(const QString &value)
+{
+    QString v = value;
+    v.replace(QLatin1Char('\''), QStringLiteral("''"));
+    return QStringLiteral("'%1'").arg(v);
 }
 
 // Runs one elevated command via the UAC prompt and waits for it (pumping
@@ -112,15 +121,52 @@ bool startElevatedTun(const QString &binaryPath, const QString &params, qint64 &
 bool WindowsTunBackend::startTun(const QString &binaryPath, const QString &configPath,
                                const QString &logPath, QString &error, bool allowElevatedFallback)
 {
+    Q_UNUSED(logPath);
+    Q_UNUSED(allowElevatedFallback);
     if (tunRunning())
         return true;
     clearTun();
-    // Elevated via UAC; not a QProcess child, tracked by pid. sing-box
-    // needs wintun.dll next to its binary on Windows.
-    const QString params = QStringLiteral("run -c %1").arg(quotedArg(configPath));
-    qint64 pid = -1;
-    if (!startElevatedTun(binaryPath, params, pid, error))
+    // One elevated PowerShell session (a single UAC prompt) starts the
+    // pre-core, waits for the utun100 adapter, applies the per-interface
+    // DNS and writes the core pid to a file. Starting the core and setting
+    // DNS used to be two separate elevated launches. The core is not a
+    // QProcess child, so it is tracked by pid; sing-box needs wintun.dll
+    // next to its binary on Windows.
+    const QString pidFilePath = m_supportDir + QStringLiteral("/tun-elevated.pid");
+    QFile::remove(pidFilePath);
+    const QString script = QStringLiteral(
+        "$p = Start-Process -FilePath %1 -ArgumentList 'run','-c',%2 -PassThru -WindowStyle Hidden; "
+        "$p.Id | Set-Content -Encoding Ascii %3; "
+        "for ($i = 0; $i -lt 25; $i++) { if (Get-NetAdapter -Name 'utun100' -ErrorAction SilentlyContinue) { break }; Start-Sleep -Milliseconds 200 }; "
+        "netsh interface ip set dnsservers name=utun100 static %4 primary | Out-Null")
+        .arg(psLiteral(binaryPath), psLiteral(configPath), psLiteral(pidFilePath), m_dnsServer);
+    const QString params = QStringLiteral("-NoProfile -NonInteractive -Command \"%1\"").arg(script);
+    QString scriptError;
+    if (!runElevatedWait(QStringLiteral("powershell.exe"), params, scriptError)) {
+        error = scriptError;
         return false;
+    }
+    qint64 pid = -1;
+    QFile pidFile(pidFilePath);
+    if (pidFile.open(QIODevice::ReadOnly)) {
+        pid = QString::fromUtf8(pidFile.readAll()).trimmed().toLongLong();
+        pidFile.close();
+    }
+    QFile::remove(pidFilePath);
+    if (pid > 0) {
+        m_dnsApplied = true; // batched into the elevated start above
+    } else {
+        // The PowerShell launch produced no pid (e.g. execution policy):
+        // fall back to the direct elevated launch; DNS then keeps its own
+        // separate elevated path in applyInterfaceDns().
+        QString fallbackError;
+        if (!startElevatedTun(binaryPath, QStringLiteral("run -c %1").arg(quotedArg(configPath)), pid,
+                              fallbackError)) {
+            error = fallbackError;
+            return false;
+        }
+        m_dnsApplied = false;
+    }
     m_state->pid = pid;
     emitOutput(QStringLiteral("TUN core started elevated (pid %1); its output is not captured on Windows (no shared log file).").arg(pid));
     for (int i = 0; i < 30; ++i) {
@@ -133,6 +179,7 @@ bool WindowsTunBackend::startTun(const QString &binaryPath, const QString &confi
         }
         sleepWithEvents(100);
     }
+    m_dnsApplied = false;
     clearTun();
     error = QStringLiteral("TUN core exited immediately.");
     return false;
@@ -147,18 +194,26 @@ bool WindowsTunBackend::startTun2Proxy(const QString &binaryPath, int socksPort,
 void WindowsTunBackend::stopTun()
 {
     const qint64 pid = (m_state->childPid > 0 ? m_state->childPid : m_state->pid);
-    if (pid <= 0)
+    if (pid <= 0 && !m_dnsApplied)
         return;
-    HANDLE h = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
-    if (!h) {
-        emitOutput(QStringLiteral("Could not open elevated TUN core (pid %1) to stop it; terminate it from Task Manager.").arg(pid));
-        clearTun();
+    // The pre-core runs elevated, so TerminateProcess from this
+    // medium-integrity process cannot touch it (the old code gave up and
+    // left the core running orphaned). Stop + DNS revert run in one
+    // elevated PowerShell: a single prompt, and the core actually dies.
+    QString script;
+    if (pid > 0)
+        script = QStringLiteral("Stop-Process -Id %1 -Force -ErrorAction SilentlyContinue; ").arg(pid);
+    script += QStringLiteral("netsh interface ip set dnsservers name=utun100 dhcp | Out-Null");
+    const QString params = QStringLiteral("-NoProfile -NonInteractive -Command \"%1\"").arg(script);
+    QString error;
+    if (!runElevatedWait(QStringLiteral("powershell.exe"), params, error)) {
+        // Approval declined/failed: keep tracking the still-running core
+        // instead of pretending it stopped.
+        emitOutput(QStringLiteral("Stopping the elevated TUN core was not approved; it is still running (pid %1).").arg(pid));
         emitStateChanged();
         return;
     }
-    TerminateProcess(h, 1);
-    WaitForSingleObject(h, 3000);
-    CloseHandle(h);
+    m_dnsApplied = false;
     clearTun();
     emitStateChanged();
 }
@@ -167,7 +222,6 @@ bool WindowsTunBackend::tunRunning() const
     if (m_state->proc && m_state->proc->state() == QProcess::Running)
         return true;
     return pidAlive(m_state->pid);
-    return false;
 }
 void WindowsTunBackend::checkAlive()
 {
@@ -221,6 +275,12 @@ QString WindowsTunBackend::defaultInterfaceName() const
 }
 void WindowsTunBackend::applyInterfaceDns()
 {
+    if (m_dnsApplied) {
+        // Already applied inside the elevated TUN start (batched: one UAC
+        // prompt for core start + DNS); just report it like the old path.
+        logLineTun(trTun("Tunnel interface DNS set (%1).").arg(m_dnsServer));
+        return;
+    }
     // Point the wintun adapter's DNS at the pre-core hijack address so the
     // Windows resolver sends its queries into the tunnel.
     m_dnsApplied = true;
@@ -251,6 +311,14 @@ void WindowsTunBackend::removeInterfaceDns()
 {
     if (!m_dnsApplied)
         return;
+    const qint64 pid = (m_state->childPid > 0 ? m_state->childPid : m_state->pid);
+    if (pid > 0 && pidAlive(pid)) {
+        // Stop was declined (or has not run yet): never pull the DNS
+        // setting out from under a still-running core. The batched stop
+        // reverts DNS itself once the core is gone.
+        logLineTun(trTun("TUN core is still running; interface DNS left in place."));
+        return;
+    }
     m_dnsApplied = false;
     SHELLEXECUTEINFOW sei{};
     sei.cbSize = sizeof(sei);

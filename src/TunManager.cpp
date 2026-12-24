@@ -67,9 +67,15 @@ void TunManager::setMode(bool on)
 
 void TunManager::setEngine(const QString &engine)
 {
-    const QString normalized = (engine == QStringLiteral("singbox") || engine == QStringLiteral("xray"))
-                                   ? engine
-                                   : QStringLiteral("tun2proxy");
+    QString normalized = (engine == QStringLiteral("singbox") || engine == QStringLiteral("xray"))
+                               ? engine
+                               : QStringLiteral("tun2proxy");
+#if defined(Q_OS_WIN)
+    // tun2proxy TUN is not implemented on Windows (the backend rejects
+    // it); fall back to the sing-box pre-core instead of the default.
+    if (normalized == QStringLiteral("tun2proxy"))
+        normalized = QStringLiteral("singbox");
+#endif
     if (m_engine == normalized)
         return;
     m_engine = normalized;

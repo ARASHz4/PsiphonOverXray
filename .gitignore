@@ -9,3 +9,5 @@ resources/tun2proxy
 .idea/
 
 resources/sing-box
+resources/*.exe
+resources/*.dll

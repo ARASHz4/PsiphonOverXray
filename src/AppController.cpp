@@ -704,9 +704,14 @@ void AppController::applyTunSelector(bool restartTun2Proxy)
 
 void AppController::setTunEngine(const QString &engine)
 {
-    const QString normalized = (engine == QStringLiteral("singbox") || engine == QStringLiteral("xray"))
-                                   ? engine
-                                   : QStringLiteral("tun2proxy");
+    QString normalized = (engine == QStringLiteral("singbox") || engine == QStringLiteral("xray"))
+                               ? engine
+                               : QStringLiteral("tun2proxy");
+#if defined(Q_OS_WIN)
+    // Keep the persisted choice usable on Windows (no tun2proxy TUN there).
+    if (normalized == QStringLiteral("tun2proxy"))
+        normalized = QStringLiteral("singbox");
+#endif
     if (m_tun->engine() == normalized || m_tunTransition)
         return;
     const QString old = m_tun->engine();

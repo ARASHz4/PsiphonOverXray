@@ -44,6 +44,7 @@ ThemedDialog {
         }
         PButton { theme: dlg.theme
             text: "tun2proxy"
+            enabled: Qt.platform.os !== "windows" // no tun2proxy TUN on Windows
             primary: appController.tunEngine === "tun2proxy"
             onClicked: appController.setTunEngine("tun2proxy")
         }
