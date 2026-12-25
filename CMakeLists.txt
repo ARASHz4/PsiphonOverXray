@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PsiphonOverXray VERSION 0.3.120 LANGUAGES CXX)
+project(PsiphonOverXray VERSION 0.3.121 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -120,14 +120,49 @@ if(BUILD_TESTING)
     add_test(NAME core COMMAND PsiphonOverXrayTests)
 endif()
 
-# Copy helper binaries (xray / psiphon-tunnel-core / tun2proxy) into the app bundle if present
-foreach(bin xray sing-box psiphon-tunnel-core tun2proxy)
+# Copy helper binaries (xray / sing-box / psiphon-tunnel-core / tun2proxy)
+# from resources/ when present: into the .app bundle on macOS, next to the
+# executable elsewhere (ProcessManager::findBinary looks there). Windows
+# helpers carry the .exe suffix and need no chmod; the Windows-only runtime
+# DLLs (wintun for sing-box TUN, libcronet for psiphon-tunnel-core) go
+# along so a plain `windeployqt` build runs without manual copying.
+if(APPLE)
+    set(HELPER_DEST_DIR "$<TARGET_BUNDLE_DIR:PsiphonOverXray>/Contents/Resources")
+else()
+    set(HELPER_DEST_DIR "$<TARGET_FILE_DIR:PsiphonOverXray>")
+endif()
+
+set(HELPER_BINS xray sing-box psiphon-tunnel-core tun2proxy)
+if(WIN32)
+    list(TRANSFORM HELPER_BINS APPEND ".exe")
+endif()
+foreach(bin IN LISTS HELPER_BINS)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/resources/${bin})
-        add_custom_command(TARGET PsiphonOverXray POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    ${CMAKE_CURRENT_SOURCE_DIR}/resources/${bin}
-                    $<TARGET_BUNDLE_DIR:PsiphonOverXray>/Contents/Resources/${bin}
-            COMMAND chmod +x $<TARGET_BUNDLE_DIR:PsiphonOverXray>/Contents/Resources/${bin}
-            COMMENT "Copying helper binary ${bin} into bundle")
+        if(WIN32)
+            add_custom_command(TARGET PsiphonOverXray POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        ${CMAKE_CURRENT_SOURCE_DIR}/resources/${bin}
+                        ${HELPER_DEST_DIR}/${bin}
+                COMMENT "Copying helper binary ${bin} next to the executable")
+        else()
+            add_custom_command(TARGET PsiphonOverXray POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        ${CMAKE_CURRENT_SOURCE_DIR}/resources/${bin}
+                        ${HELPER_DEST_DIR}/${bin}
+                COMMAND chmod +x ${HELPER_DEST_DIR}/${bin}
+                COMMENT "Copying helper binary ${bin} next to the executable")
+        endif()
     endif()
 endforeach()
+
+if(WIN32)
+    foreach(dll wintun.dll libcronet.dll)
+        if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/resources/${dll})
+            add_custom_command(TARGET PsiphonOverXray POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        ${CMAKE_CURRENT_SOURCE_DIR}/resources/${dll}
+                        ${HELPER_DEST_DIR}/${dll}
+                COMMENT "Copying helper DLL ${dll} next to the executable")
+        endif()
+    endforeach()
+endif()
