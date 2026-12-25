@@ -66,8 +66,8 @@ region while the transport stays your own server.
   - `psiphon-tunnel-core` — built from the [official Psiphon tunnel-core](https://github.com/Psiphon-Inc/psiphon-tunnel-core) source with Go for your platform (keep the binary name `psiphon-tunnel-core`)
 
 > The helper binaries are not committed to git (see `.gitignore`); place the builds for
-> your OS/architecture in `resources/` before building — the build copies them into the
-> app bundle automatically.
+> your OS/architecture in `resources/` before building — the build copies them next to
+> the executable (into the app bundle on macOS) automatically.
 
 ## 🔨 Build
 
@@ -91,9 +91,9 @@ cp -f resources/xray resources/sing-box resources/psiphon-tunnel-core \
 chmod +x build/PsiphonOverXray.app/Contents/Resources/{xray,sing-box,psiphon-tunnel-core}
 codesign --force --deep -s - build/PsiphonOverXray.app
 
-# Windows — place the helpers next to the executable, then:
-windeployqt build/release/PsiphonOverXray.exe --qmldir=qml
-copy resources\xray.exe resources\sing-box.exe resources\psiphon-tunnel-core.exe build\release\
+# Windows — helpers in resources\ (*.exe + wintun.dll/libcronet.dll) are copied
+# next to the executable by the build automatically; deploy the Qt runtime with:
+windeployqt build\Release\PsiphonOverXray.exe --qmldir=qml
 
 # Linux — use linuxdeployqt/AppImage tooling, or ship the Qt .so libraries
 # alongside the binary with the helpers in the same directory.
@@ -119,7 +119,8 @@ qml/components/            PButton, Card, StatusPill, ThemedDialog
 src/main.cpp               Entry point; loads the QML UI
 src/AppController.*        Single QML controller (orchestration + QML-facing API)
 src/LibraryManager.*       Config library state and persistence
-src/TunManager.*           TUN mode (macOS), pre-core lifecycle, interface DNS
+src/TunManager.*           TUN mode (all platforms), pre-core lifecycle, interface DNS
+src/tun/                   Per-OS TUN backends (Mac/Linux/Windows) + SingBox/Tun2Proxy/Xray tunnel engines
 src/LinkConverter.*        Share-link & JSON → outbound conversion
 src/XrayConfigBuilder.*    Xray client config generation
 src/SingBoxConfigBuilder.* sing-box client config generation

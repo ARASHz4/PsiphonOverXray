@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.74** (branch `main`).
+exit region. Current version: **0.3.121** (branch `main`).
 
 ## Runtime flow
 
@@ -66,8 +66,18 @@ src/
   LibraryManager.*         config library state (entries/links/selection/ping
                            texts/collapsed groups) + JSON persistence
   TunManager.*             TUN mode/engine state, pre-core lifecycle
-                           orchestration (sing-box selector / tun2proxy) and
-                           outbound bind injection; platform work delegates to:
+                           orchestration (sing-box selector / tun2proxy / xray)
+                           and outbound bind injection; config generation and
+                           engine-specific route/DNS policy live in the tunnel
+                           engines below, platform primitives in the backends:
+  tun/TunnelEngine.*       shared base/interface for TUN engine impls (moved
+                           code keeps the "TunManager" tr context)
+  tun/SingBoxTunnel.*      sing-box selector pre-core (utun100, runtime
+                           engine|psiphon selector, scoped DNS)
+  tun/Tun2ProxyTunnel.*    tun2proxy TUN engine (no runtime selector;
+                           restarted on Psiphon toggles)
+  tun/XrayTunnel.*         Xray TUN-inbound pre-core (forwards to engine or
+                           Psiphon SOCKS chosen at config generation)
   tun/TunBackend.*         per-OS tunnel backend interface + factory and the
                            launch state shared with ProcessManager
   tun/MacTunBackend.*      macOS TUN: sudo helper/daemonizer, scutil DNS,
@@ -89,10 +99,14 @@ src/
   ProcessManager.*         Xray / sing-box / Psiphon process lifecycle
   SystemProxy.*            macOS (networksetup) / Windows (registry) / Linux (gsettings)
   Language.h               language enum + i18n helpers
-resources/                 helper binaries (git-ignored, copied into the bundle at build):
-  xray                     official darwin/arm64 build
-  sing-box                 official darwin/arm64 build
-  psiphon-tunnel-core      built from official Psiphon source with Go for darwin/arm64
+resources/                 helper binaries (git-ignored, copied next to the
+                           executable / into the bundle at build, see CMake):
+  xray[.exe]               official build for the host OS/arch
+  sing-box[.exe]           official build for the host OS/arch
+  psiphon-tunnel-core[.exe] built from official Psiphon source with Go
+  tun2proxy[.exe]          TUN helper (unsupported on Windows)
+  wintun.dll, libcronet.dll Windows-only runtime DLLs (sing-box TUN /
+                           psiphon-tunnel-core), copied next to the exe
 ```
 
 ## Internationalization (standard Qt)
@@ -104,7 +118,7 @@ resources/                 helper binaries (git-ignored, copied into the bundle 
   QML strings use `qsTr(...)` (context `main` in the `.ts` file).
 - The build runs `qt_add_translations` + `lrelease`; the `.qm` is embedded in
   the bundle (`:/i18n/`).
-- Language switching uses `QTranslator` (`MainWindow::applyLanguage`) and the
+- Language switching uses `QTranslator` (`AppController::applyLanguage`) and the
   choice is persisted under the `language` settings key.
 - RTL (standard Qt recipe): the fa `.ts` declares `QT_LAYOUT_DIRECTION`
   = `RTL` in the `QGuiApplication` context, `applyLanguage` calls
@@ -162,6 +176,15 @@ cp -f resources/xray resources/sing-box resources/psiphon-tunnel-core \
 chmod +x build/PsiphonOverXray.app/Contents/Resources/{xray,sing-box,psiphon-tunnel-core}
 codesign --force --deep -s - build/PsiphonOverXray.app
 ```
+
+Windows deploy (since 0.3.121): the CMake post-build step copies
+`resources/*.exe` (+ `wintun.dll`/`libcronet.dll`) next to the executable
+automatically (Linux: extensionless helpers next to the binary, where
+`ProcessManager::findBinary` looks; macOS: into the bundle as above) — only
+the Qt runtime remains manual (`windeployqt build\Release\PsiphonOverXray.exe
+--qmldir=qml`). `.github/workflows/build.yml` runs build + `ctest` on
+Windows/Linux/macOS runners; helper binaries are git-ignored and absent in
+CI, which the conditional copy tolerates.
 
 ## QML UI (0.3.0, on `main`)
 
