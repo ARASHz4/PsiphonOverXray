@@ -136,9 +136,10 @@ bool tunSudoReadyFor(const QString &bundledBinary)
         return false;
     const QString installedVersion = QString::fromUtf8(versionFile.readAll()).trimmed();
     // The stamp carries a suffix revision so older installs (whose sudoers
-    // lacks the quit-time rm rule) mismatch once and get rebuilt.
+    // lacks the quit-time rm rules for the helper copy and the sudoers file
+    // itself) mismatch once and get rebuilt.
     if (installedVersion.isEmpty()
-        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm6"))
+        || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm7"))
         return false;
     // Probe the exact sudo entry this binary will use.
     if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
@@ -542,15 +543,31 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
     // Single line (no embedded newline: AppleScript strings cannot span lines).
     // Both tunnel binaries are always allowed so either engine can be
     // installed first; networksetup stays for legacy DNS restore.
-    // The rm rule has NO wildcards and an exact argument list: it only ever
-    // deletes the helper copy + stamps on clean quit (removeInstalledHelper).
+    // Run commands are pinned to the exact argument shapes the app uses:
+    // sing-box/xray only with the app-generated TUN configs (fixed file
+    // names; the support-dir prefix varies per user and contains spaces, so
+    // it stays a leading wildcard), tun2proxy only with its fixed flag list
+    // for the two possible proxy ports. The probe commands above
+    // (run --help / --version / version) are exact entries of their own.
+    // route/kill/networksetup/scutil keep their broader patterns on purpose:
+    // their argument sequences are built dynamically (route sequences, pids,
+    // DNS server lists) and narrowing them risks breaking the password-less
+    // flow. The rm rules have NO wildcards and exact argument lists: they
+    // only ever delete the helper copy + stamps, then this sudoers file
+    // itself, on clean quit (removeInstalledHelper).
     const QString sudoers =
-        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run *, %2/tun2proxy *, %2/xray run *, %2/xray version, /bin/kill *, /sbin/pfctl -F states, "
+        QStringLiteral("%1 ALL=(root) NOPASSWD: %2/sing-box run -c *tun-pre-config.json, %2/sing-box run --help, "
+                       "%2/xray run -c *tun-xray-pre-config.json, %2/xray version, "
+                       "%2/tun2proxy --version, "
+                       "%2/tun2proxy --tun utun100 --proxy socks5://127.0.0.1:18080 --dns virtual --dns-addr 1.1.1.1 --verbosity warn, "
+                       "%2/tun2proxy --tun utun100 --proxy socks5://127.0.0.1:1081 --dns virtual --dns-addr 1.1.1.1 --verbosity warn, "
+                       "/bin/kill *, /bin/kill -HUP *, /sbin/pfctl -F states, "
                        "/sbin/route *, "
                        "/usr/sbin/scutil, "
                        "/usr/sbin/networksetup -setdnsservers *, "
                        "/usr/sbin/networksetup -getdnsservers *, "
-                       "/bin/rm -f %2/sing-box %2/tun2proxy %2/xray %2/VERSION-sing-box %2/VERSION-tun2proxy %2/VERSION-xray %2/VERSION")
+                       "/bin/rm -f %2/sing-box %2/tun2proxy %2/xray %2/VERSION-sing-box %2/VERSION-tun2proxy %2/VERSION-xray %2/VERSION, "
+                       "/bin/rm -f /etc/sudoers.d/psiphonoverxray")
             .arg(user, dir);
     const QString tmp = QStringLiteral("/tmp/psiphonoverxray.sudoers.tmp");
     // NOTE: %s must stay a bare %s (no %%): QString::arg only replaces
@@ -566,7 +583,7 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
                        "install -m 0440 %7 /etc/sudoers.d/psiphonoverxray && rm -f %7; "
                        "(grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null || printf '%s\\n' 'auth sufficient pam_tid.so' >> /etc/pam.d/sudo_local 2>/dev/null) || true")
             .arg(shellQuote(dir), shellQuote(bundledBinary), shellQuote(installed),
-                 shellQuote(version + QStringLiteral("-rm6")), shellQuote(versionFileFor(bundledBinary)),
+                 shellQuote(version + QStringLiteral("-rm7")), shellQuote(versionFileFor(bundledBinary)),
                  shellQuote(sudoers), shellQuote(tmp));
     QString out;
     if (installAttempted)
@@ -595,19 +612,41 @@ void MacTunBackend::removeInstalledHelper()
     bool anyPresent = false;
     for (const QString &f : files)
         anyPresent = anyPresent || QFile::exists(f);
-    if (!anyPresent)
+    // The sudoers file itself is removed last (see below), so even a quit
+    // that died between the two removals leaves only the inert rule behind,
+    // never a still-usable helper copy without its rule.
+    const QString sudoersFile = QStringLiteral("/etc/sudoers.d/psiphonoverxray");
+    const bool sudoersPresent = QFile::exists(sudoersFile);
+    if (!anyPresent && !sudoersPresent)
         return;
-    // Exact argv (order matters): matches the single wildcard-free sudoers
-    // rm rule. Legacy installs without that rule simply fail here and the
-    // copy is refreshed (and later removed) after the next helper rebuild.
-    QProcess proc;
-    QStringList args{QStringLiteral("-n"), QStringLiteral("/bin/rm"), QStringLiteral("-f")};
-    args += files;
-    proc.start(QStringLiteral("/usr/bin/sudo"), args);
-    if (proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0) {
-        emitOutput(QStringLiteral("Removed TUN helper copy on exit (recreated on next TUN start)."));
-    } else {
-        emitOutput(QStringLiteral("Could not remove TUN helper copy on exit; it will be refreshed on next TUN start."));
+    if (anyPresent) {
+        // Exact argv (order matters): matches the wildcard-free sudoers
+        // rm rule for the helper files. Legacy installs without that rule
+        // simply fail here and the copy is refreshed (and later removed)
+        // after the next helper rebuild.
+        QProcess proc;
+        QStringList args{QStringLiteral("-n"), QStringLiteral("/bin/rm"), QStringLiteral("-f")};
+        args += files;
+        proc.start(QStringLiteral("/usr/bin/sudo"), args);
+        if (proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0) {
+            emitOutput(QStringLiteral("Removed TUN helper copy on exit (recreated on next TUN start)."));
+        } else {
+            emitOutput(QStringLiteral("Could not remove TUN helper copy on exit; it will be refreshed on next TUN start."));
+        }
+    }
+    if (sudoersPresent) {
+        // Exact argv, matches the rm rule for the sudoers file itself. Must
+        // run last: once the file is gone no password-less sudo works until
+        // the next helper setup. Installs predating this rule (-rm6) fail
+        // the authorization here; their file is overwritten on next setup.
+        QProcess proc;
+        proc.start(QStringLiteral("/usr/bin/sudo"),
+                   {QStringLiteral("-n"), QStringLiteral("/bin/rm"), QStringLiteral("-f"), sudoersFile});
+        if (proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0) {
+            emitOutput(QStringLiteral("Removed TUN sudoers rule on exit (recreated on next TUN start)."));
+        } else {
+            emitOutput(QStringLiteral("Could not remove TUN sudoers rule on exit; it will be overwritten on next TUN start."));
+        }
     }
 }
 QString MacTunBackend::defaultInterfaceName() const

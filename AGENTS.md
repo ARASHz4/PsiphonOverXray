@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.121** (branch `main`).
+exit region. Current version: **0.3.122** (branch `main`).
 
 ## Runtime flow
 
@@ -441,12 +441,25 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
 - **Password-less TUN start/stop:** on first TUN use, a one-time elevated
   setup installs a root-owned copy of sing-box at
   `/usr/local/lib/psiphonoverxray/sing-box` plus a narrow sudoers rule
-  (`<user> ALL=(root) NOPASSWD: .../sing-box run *, /bin/kill *`, visudo-
-  validated, version-stamped). The installed copy (+ stamps) is deleted
-  again on clean quit (`shutdownCleanly` → `removeInstalledHelper`, via a
-  wildcard-free exact-argv `/bin/rm -f` sudoers rule), so no standing
-  copy persists between runs; the next TUN start recreates it with one
-  elevated prompt (`tunSudoReadyFor` fails on the missing copy/stamp).
+  (visudo-validated, version-stamped `-rm7`). Since 0.3.122 the run
+  commands are pinned to the exact shapes the app uses — `sing-box run -c
+  *tun-pre-config.json`, `xray run -c *tun-xray-pre-config.json` (fixed
+  config file names; the per-user support-dir prefix, which contains
+  spaces, stays a leading wildcard), the three sudo probes as exact
+  entries (`run --help` / `--version` / `version`), and tun2proxy with its
+  fixed flag list for both proxy ports (18080/1081) — while
+  `route`/`kill`/`networksetup` keep their broader patterns because their
+  argument sequences are built dynamically (route sequences, pids, DNS
+  lists) and narrowing them would risk the password-less flow. The
+  installed copy (+ stamps) **and the sudoers file itself** are deleted
+  again on clean quit (`shutdownCleanly` → `removeInstalledHelper`:
+  helper files first, then `/etc/sudoers.d/psiphonoverxray` last, each via
+  its own wildcard-free exact-argv `/bin/rm -f` sudoers rule), so no
+  standing copy or rule persists between runs; the next TUN start
+  recreates both with one elevated prompt (`tunSudoReadyFor` fails on the
+  missing copy/stamp). Installs from before the sudoers-file rm rule
+  simply fail that last removal and get the file overwritten on their next
+  helper rebuild.
   After that the pre-core runs as a
   QProcess-owned `sudo -n` child and stops via terminate/sudo-kill — no
   prompt on connect, disconnect or re-enable. If the helper is missing
@@ -459,7 +472,9 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   (`allowElevatedFallback`). The pam_tid step runs last in the install
   script and best-effort — its failure never aborts the core install.
   Trade-off: NOPASSWD sudo for a root-owned
-  binary is a standing privilege for the user account.
+  binary is a standing privilege for the user account for as long as the
+  helper is installed (removed on clean quit; a crash can leave copy +
+  rule until the next run).
 - **DNS in TUN mode:** the pre-core hijacks port-53 traffic
   (`hijack-dns` rule before the private-direct rule) and resolves via
   DoH (1.1.1.1, `detour: proxy`) inside the tunnel (`.local` via the
