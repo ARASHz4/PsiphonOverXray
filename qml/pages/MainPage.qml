@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Shapes
 import "../components"
 
 Item {
@@ -171,48 +172,39 @@ Item {
                             GradientStop { position: 0.0; color: "#22c55e" }
                             GradientStop { position: 1.0; color: "#06b6d4" }
                         }
-                        Canvas {
-                            id: connectSpinner
+                        Shape {
                             id: powerGlyph
                             anchors.centerIn: parent
                             width: 56
                             height: 56
                             property color symColor: mainPage.appController.running ? "white" : mainPage.theme.accent
-                            onSymColorChanged: requestPaint()
-                            Component.onCompleted: requestPaint()
-                            onPaint: {
-                                var ctx = getContext("2d")
-                                ctx.reset()
-                                ctx.strokeStyle = symColor
-                                ctx.lineWidth = 5
-                                ctx.lineCap = "round"
+                            ShapePath {
+                                strokeColor: powerGlyph.symColor
+                                strokeWidth: 5
+                                capStyle: ShapePath.RoundCap
+                                fillColor: "transparent"
                                 // Arc leaves a real gap at the top and the
                                 // bar stops short of it: the two must not touch.
-                                ctx.beginPath()
-                                ctx.arc(28, 30, 17, -Math.PI * 0.5 + 0.65, Math.PI * 1.5 - 0.65)
-                                ctx.stroke()
-                                ctx.beginPath()
-                                ctx.moveTo(28, 7)
-                                ctx.lineTo(28, 21)
-                                ctx.stroke()
+                                startX: 38.3; startY: 16.5
+                                PathArc { x: 17.7; y: 16.5; radiusX: 17; radiusY: 17; useLargeArc: true; direction: PathArc.Clockwise }
+                                PathMove { x: 28; y: 7 }
+                                PathLine { x: 28; y: 21 }
                             }
                         }
-                        Canvas {
+                        Shape {
+                            id: connectSpinner
                             anchors.centerIn: parent
                             width: 76
                             height: 76
                             visible: mainPage.appController.psiphonConnecting
-                            onPaint: {
-                                var ctx = getContext("2d")
-                                ctx.reset()
-                                ctx.strokeStyle = "white"
-                                ctx.lineWidth = 5
-                                ctx.lineCap = "round"
-                                ctx.beginPath()
-                                ctx.arc(width / 2, height / 2, width / 2 - 4, 0, 4.2)
-                                ctx.stroke()
+                            ShapePath {
+                                strokeColor: "white"
+                                strokeWidth: 5
+                                capStyle: ShapePath.RoundCap
+                                fillColor: "transparent"
+                                startX: 72; startY: 38
+                                PathArc { x: 21; y: 8.6; radiusX: 34; radiusY: 34; useLargeArc: true; direction: PathArc.Clockwise }
                             }
-                            Component.onCompleted: requestPaint()
                             RotationAnimation on rotation {
                                 from: 0; to: 360; duration: 900
                                 loops: Animation.Infinite

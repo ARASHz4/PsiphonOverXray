@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Shapes
 import QtQuick.Layouts
 import "../components"
 
@@ -38,23 +39,20 @@ Item {
                 font.pointSize: 18
                 font.bold: true
             }
-            Canvas {
+            Shape {
                 id: regionSpinner
                 visible: psiphonPage.appController.psiphonConnecting
                 Layout.preferredWidth: 26
                 Layout.preferredHeight: 26
                 Layout.alignment: Qt.AlignVCenter
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.reset()
-                    ctx.strokeStyle = psiphonPage.theme.accent
-                    ctx.lineWidth = 3
-                    ctx.lineCap = "round"
-                    ctx.beginPath()
-                    ctx.arc(width / 2, height / 2, width / 2 - 3, 0, 4.2)
-                    ctx.stroke()
+                ShapePath {
+                    strokeColor: psiphonPage.theme.accent
+                    strokeWidth: 3
+                    capStyle: ShapePath.RoundCap
+                    fillColor: "transparent"
+                    startX: 23; startY: 13
+                    PathArc { x: 8; y: 4.34; radiusX: 10; radiusY: 10; useLargeArc: true; direction: PathArc.Clockwise }
                 }
-                Component.onCompleted: requestPaint()
                 RotationAnimation on rotation {
                     from: 0; to: 360; duration: 900
                     loops: Animation.Infinite
