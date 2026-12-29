@@ -5,15 +5,13 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../components"
 
-// Log page: separate full-window page (opened from the Log button).
+// Log page: one route of the app shell (layout/AppShell.qml) —
+// StackLayout owns sizing/visibility now, so no anchors/visible here.
 Item {
     id: logPage
     required property Theme theme
     required property var appController
     signal backRequested()
-    anchors.fill: parent
-    visible: false
-    z: 20
     LayoutMirroring.enabled: logPage.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
     Rectangle {

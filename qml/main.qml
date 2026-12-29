@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Controls
 import "components"
-import "pages"
+import "layout"
 
 Window {
     id: window
@@ -45,25 +45,20 @@ Window {
         }
     }
 
-    MainPage {
+    // App shell: persistent sidebar + kept-alive routed screens
+    // (layout/AppShell.qml). Settings lives here, not on a page,
+    // because the sidebar's Settings row opens it from any route.
+    AppShell {
+        anchors.fill: parent
         theme: window.theme
         appController: window.appController
-        onOpenPsiphonRequested: psiphonPage.visible = true
-        onOpenLogRequested: logPage.visible = true
+        onSettingsRequested: settingsDialog.open()
     }
 
-    LogPage {
-        id: logPage
+    SettingsDialog {
         theme: window.theme
         appController: window.appController
-        onBackRequested: visible = false
-    }
-
-    PsiphonPage {
-        id: psiphonPage
-        theme: window.theme
-        appController: window.appController
-        onBackRequested: visible = false
+        id: settingsDialog
     }
 
     ThemedDialog { theme: window.theme

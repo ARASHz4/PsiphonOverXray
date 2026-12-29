@@ -10,6 +10,10 @@
         <file alias="qml/components/SettingsDialog.qml">qml/components/SettingsDialog.qml</file>
         <file alias="qml/components/Theme.qml">qml/components/Theme.qml</file>
         <file alias="qml/components/ThemedSwitch.qml">qml/components/ThemedSwitch.qml</file>
+        <file alias="qml/components/EmptyState.qml">qml/components/EmptyState.qml</file>
+        <file alias="qml/layout/AppShell.qml">qml/layout/AppShell.qml</file>
+        <file alias="qml/layout/Sidebar.qml">qml/layout/Sidebar.qml</file>
+        <file alias="qml/layout/NavButton.qml">qml/layout/NavButton.qml</file>
         <file alias="qml/pages/MainPage.qml">qml/pages/MainPage.qml</file>
         <file alias="qml/pages/PsiphonPage.qml">qml/pages/PsiphonPage.qml</file>
         <file alias="qml/pages/LogPage.qml">qml/pages/LogPage.qml</file>

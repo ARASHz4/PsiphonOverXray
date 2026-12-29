@@ -6,16 +6,14 @@ import QtQuick.Shapes
 import QtQuick.Layouts
 import "../components"
 
-// Psiphon page: separate full-window page opened from the button above.
-// Picking a region here activates/restarts the tunnel (selectRegion).
+// Psiphon page: one route of the app shell (layout/AppShell.qml) —
+// StackLayout owns sizing/visibility now, so no anchors/visible here.
+// Picking a region activates/restarts the tunnel (selectRegion).
 Item {
     id: psiphonPage
     required property Theme theme
     required property var appController
     signal backRequested()
-    anchors.fill: parent
-    visible: false
-    z: 20
     LayoutMirroring.enabled: psiphonPage.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
     Rectangle {

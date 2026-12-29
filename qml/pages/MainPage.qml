@@ -8,7 +8,7 @@ import "../components"
 
 Item {
     id: mainPage
-    anchors.fill: parent
+    // Route of the app shell (layout/AppShell.qml): StackLayout sizes us.
     required property Theme theme
     required property var appController
     signal openPsiphonRequested()
@@ -59,14 +59,8 @@ Item {
                 }
             }
             Item { Layout.fillWidth: true }
-            PButton { theme: mainFlick.theme
-                text: qsTr("Log")
-                onClicked: mainPage.openLogRequested()
-            }
-            PButton { theme: mainFlick.theme
-                text: qsTr("⚙ Settings")
-                onClicked: settingsDialog.open()
-            }
+            // Log/Settings navigation lives in the shell sidebar now;
+            // this header is only the page title + version.
         }
 
         // Hero connection card: status headline + big power button.
@@ -463,38 +457,31 @@ Item {
             Layout.fillWidth: true
             Layout.minimumHeight: 180
             Layout.fillHeight: true
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 10
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text {
-                        text: qsTr("Configs")
-                        color: mainPage.theme.textColor
-                        font.pointSize: 15
-                        font.bold: true
+            title: qsTr("Configs")
+            // Standard Card header action (see components/Card.qml).
+            headerRightData: PButton { theme: mainFlick.theme
+                id: addBtn
+                text: qsTr("Add ＋")
+                variant: "primary"
+                size: "sm"
+                onClicked: addMenu.open()
+                Menu {
+                    id: addMenu
+                    y: addBtn.height
+                    MenuItem {
+                        text: qsTr("Subscription")
+                        onTriggered: subDialog.open()
                     }
-                    Item { Layout.fillWidth: true }
-                    PButton { theme: mainFlick.theme
-                        id: addBtn
-                        text: qsTr("Add ＋")
-                        primary: true
-                        onClicked: addMenu.open()
-                        Menu {
-                            id: addMenu
-                            y: addBtn.height
-                            MenuItem {
-                                text: qsTr("Subscription")
-                                onTriggered: subDialog.open()
-                            }
-                            MenuItem {
-                                text: qsTr("Single config")
-                                onTriggered: singleDialog.open()
-                            }
-                        }
+                    MenuItem {
+                        text: qsTr("Single config")
+                        onTriggered: singleDialog.open()
                     }
                 }
+            }
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 2
+                spacing: 10
                 ListView {
                     id: configList
                     Layout.fillWidth: true
@@ -618,12 +605,15 @@ Item {
                             }
                         }
                     }
-                    Text {
+                    EmptyState {
                         anchors.centerIn: parent
                         visible: configList.count === 0
-                        text: qsTr("No configs yet. Use Add to import a subscription or a single config.")
-                        color: mainPage.theme.subTextColor
-                        font.pointSize: 13
+                        theme: mainPage.theme
+                        icon: "≣"
+                        title: qsTr("No configs yet")
+                        message: qsTr("Use Add to import a subscription or a single config.")
+                        actionText: qsTr("Add ＋")
+                        onActionClicked: addMenu.open()
                     }
                 }
                 RowLayout {
@@ -654,9 +644,5 @@ Item {
         appController: mainPage.appController
         id: singleDialog
     }
-
-    SettingsDialog { theme: mainPage.theme
-        appController: mainPage.appController
-        id: settingsDialog
-    }
+    // SettingsDialog is owned by main.qml (the shell's Settings row).
 }

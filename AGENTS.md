@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.129** (branch `main`).
+exit region. Current version: **0.3.130** (branch `main`).
 
 ## Runtime flow
 
@@ -34,6 +34,14 @@ resources.qrc              embeds qml/main.qml + app icon SVG
 PsiphonOverXray.svg        icon source (.icns/.ico/PNG generated from it)
 qml/
   main.qml                 slim root Window: theme props, page hosting, error dialog
+  layout/
+    AppShell.qml           persistent sidebar + StackLayout route table
+                           (0 home / 1 Psiphon / 2 log; screens kept alive,
+                           go() switches currentRoute — after ps5upload's
+                           AppShell/react-router/KeptScreens pattern)
+    Sidebar.qml            brand header, nav rows, status pill, Settings
+                           (collapses to an icon rail below ~640px)
+    NavButton.qml          one sidebar route row (icon + label, pill select)
   pages/
     MainPage.qml           config list, Connect, TUN row, status (signals open other pages)
     PsiphonPage.qml        region list page (backRequested signal)
@@ -49,6 +57,7 @@ qml/
     Theme.qml              typed theme tokens (single instance in main.qml;
                            components declare `required property Theme theme`)
     ThemedSwitch.qml       themed on/off switch (track+knob, RTL-aware knob)
+    EmptyState.qml         centered empty-list block (icon/title/message/action)
 translations/
   psiphonoverxray_fa.ts    Persian translation (standard Qt Linguist)
 src/

@@ -929,6 +929,14 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <source>Delete subscription</source>
       <translation>حذف اشتراک</translation>
     </message>
+    <message>
+      <source>No configs yet</source>
+      <translation>هنوز کانفیگی وجود ندارد</translation>
+    </message>
+    <message>
+      <source>Use Add to import a subscription or a single config.</source>
+      <translation>برای افزودن اشتراک یا یک کانفیگ تکی، از «افزودن» استفاده کنید.</translation>
+    </message>
 </context>
   <context>
     <name>PsiphonPage</name>
@@ -2071,6 +2079,37 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     <message>
       <source>Close</source>
       <translation>بستن</translation>
+    </message>
+  </context>
+  <context>
+    <name>Sidebar</name>
+    <message>
+      <source>Home</source>
+      <translation>خانه</translation>
+    </message>
+    <message>
+      <source>Psiphon</source>
+      <translation>سایفون</translation>
+    </message>
+    <message>
+      <source>Log</source>
+      <translation>گزارش</translation>
+    </message>
+    <message>
+      <source>Settings</source>
+      <translation>تنظیمات</translation>
+    </message>
+    <message>
+      <source>Psiphon: on (%1)</source>
+      <translation>سایفون: روشن (%1)</translation>
+    </message>
+    <message>
+      <source>Engine: on (%1)</source>
+      <translation>موتور: روشن (%1)</translation>
+    </message>
+    <message>
+      <source>Disconnected</source>
+      <translation>قطع شده</translation>
     </message>
   </context>
 </TS>
