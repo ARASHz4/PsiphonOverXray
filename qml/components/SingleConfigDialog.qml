@@ -14,41 +14,22 @@ ThemedDialog {
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
-    Rectangle {
+    TextArea {
+        id: singleText
         Layout.fillWidth: true
         Layout.preferredHeight: 150
-        radius: 10
-        color: dlg.theme.fieldBgColor
-        border.color: dlg.theme.fieldBorderColor
-        border.width: 1
-        Flickable {
-            id: singleFlick
-            anchors.fill: parent
-            anchors.margins: 8
-            clip: true
-            contentWidth: width
-            contentHeight: singleText.contentHeight
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 12 }
-            TextEdit {
-                id: singleText
-                width: singleFlick.width
-                height: Math.max(singleFlick.height, contentHeight)
-                color: dlg.theme.textColor
-                selectionColor: dlg.theme.accent
-                selectedTextColor: dlg.theme.onAccentColor
-                font.pointSize: 13
-                wrapMode: TextEdit.Wrap
-            }
-        }
-        Text {
-            visible: singleText.text === ""
-            anchors.left: parent.left
-            anchors.leftMargin: 18
-            anchors.top: parent.top
-            anchors.topMargin: 16
-            text: "vless://..."
-            color: dlg.theme.subTextColor
-            font.pointSize: 13
+        placeholderText: "vless://..."
+        placeholderTextColor: dlg.theme.subTextColor
+        color: dlg.theme.textColor
+        selectionColor: dlg.theme.accent
+        selectedTextColor: dlg.theme.onAccentColor
+        font.pointSize: 13
+        wrapMode: TextArea.Wrap
+        background: Rectangle {
+            radius: 10
+            color: dlg.theme.fieldBgColor
+            border.color: dlg.theme.fieldBorderColor
+            border.width: 1
         }
     }
     RowLayout {

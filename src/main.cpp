@@ -5,6 +5,7 @@
 #include <QLocalSocket>
 #include <QEventLoop>
 #include <QQmlApplicationEngine>
+#include <QQuickStyle>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -53,11 +54,10 @@ int main(int argc, char *argv[])
         }
     });
 
-    // No QT_QUICK_CONTROLS_STYLE override: Qt picks the OS default style
-    // (macOS Style on macOS, Windows Style on Windows, Fusion on Linux...).
-    // Trade-off: native styles ignore some QML background/contentItem
-    // customization (e.g. PButton colors on macOS), in exchange for native
-    // control behaviour (pressed/disabled states, scroll bars, menus).
+    // Unified control style: the Basic style is fully customizable
+    // (background/contentItem), so Buttons/TextFields/Dialog render with
+    // the app theme on every platform instead of the OS-native look.
+    QQuickStyle::setStyle(QStringLiteral("Basic"));
 
     QQmlApplicationEngine engine;
     controller.setQmlEngine(&engine); // lets applyLanguage() retranslate QML strings

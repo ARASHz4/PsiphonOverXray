@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.125** (branch `main`).
+exit region. Current version: **0.3.129** (branch `main`).
 
 ## Runtime flow
 
@@ -218,20 +218,17 @@ CI, which the conditional copy tolerates.
   360px wide with layout intact, switch labels clip below ~340&#8202;; overflow
   scrolls instead of clipping);
   the log lives on its own full-window page (`logPage`, same overlay
-  pattern as `psiphonPage`) with a Clear button (`clearLog()`). All
-  dialogs are custom `ThemedDialog` overlay cards and all input surfaces
-  are plain `TextInput`/`TextEdit` on themed rectangles
-  (`fieldBgColor`/`fieldBorderColor`): the native-styled `Dialog`/
-  `TextField`/`TextArea` take the OS appearance and ignore the app theme
-  (dark dialog in light mode, invisible text on forced themes).
-- `main.cpp` sets **no** `QT_QUICK_CONTROLS_STYLE`: Qt's OS-default style
-  is used (macOS Style / Windows Style / Fusion / Material...). Trade-off:
-  native styles silently ignore `background`/`contentItem` customization
-  in exchange for native control behaviour and states. `PButton` is
-  therefore *not* a styled `Button` but a custom Rectangle+MouseArea
-  (like the switches): its colors/borders are drawn explicitly so it
-  stays visible on the light cards in light mode, where the native
-  button face camouflages into the background.
+  pattern as `psiphonPage`) with a Clear button (`clearLog()`).
+- `main.cpp` sets the **Basic** control style via
+  `QQuickStyle::setStyle("Basic")` (fully customizable, unlike the
+  OS-native styles which ignore `background`/`contentItem`). Dialogs are
+  real `Dialog` controls (`ThemedDialog` shell: themed background,
+  `Popup.CloseOnEscape` only — scrim clicks do not dismiss), inputs are
+  real `TextField`/`TextArea` controls with themed backgrounds
+  (`fieldBgColor`/`fieldBorderColor`), and `PButton` is a styled
+  `Button` with theme-driven background/contentItem. Trade-off: controls
+  no longer follow OS-native appearance (menus/scrollbars use the Basic
+  look; menu backgrounds are themed explicitly).
 - `main.cpp` adds QML import paths (bundle `../Resources/qml` for deployed
   builds, `QLibraryInfo::Qml2ImportsPath` as dev fallback). Without
   `macdeployqt -qmldir=qml` the bundle has no QML modules and the app exits

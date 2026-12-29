@@ -57,38 +57,29 @@ Item {
                 font.pointSize: 14
                 font.bold: true
             }
-            Rectangle {
+            ScrollView {
+                id: logScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 10
-                color: logPage.theme.fieldBgColor
-                border.color: logPage.theme.fieldBorderColor
-                border.width: 1
-                Flickable {
-                    id: logFlick
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    clip: true
-                    contentWidth: width
-                    contentHeight: logEdit.contentHeight
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 12 }
-                    TextEdit {
-                        id: logEdit
-                        width: logFlick.width
-                        height: Math.max(logFlick.height, contentHeight)
-                        readOnly: true
-                        text: logPage.appController.logText
-                        color: logPage.theme.textColor
-                        selectionColor: logPage.theme.accent
-                        selectedTextColor: logPage.theme.onAccentColor
-                        font.family: "Menlo"
-                        font.pointSize: 12
-                        wrapMode: TextEdit.Wrap
-                        onTextChanged: {
-                            cursorPosition = length
-                            logFlick.contentY = Math.max(0, logFlick.contentHeight - logFlick.height)
-                        }
-                    }
+                background: Rectangle {
+                    radius: 10
+                    color: logPage.theme.fieldBgColor
+                    border.color: logPage.theme.fieldBorderColor
+                    border.width: 1
+                }
+                TextArea {
+                    id: logEdit
+                    width: logScroll.availableWidth
+                    readOnly: true
+                    text: logPage.appController.logText
+                    color: logPage.theme.textColor
+                    selectionColor: logPage.theme.accent
+                    selectedTextColor: logPage.theme.onAccentColor
+                    font.family: "Menlo"
+                    font.pointSize: 12
+                    wrapMode: TextArea.Wrap
+                    onTextChanged: logEdit.cursorPosition = logEdit.length // TextArea scrolls to the cursor
+                    background: Item {}
                 }
             }
         }

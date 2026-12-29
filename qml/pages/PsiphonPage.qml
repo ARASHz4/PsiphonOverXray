@@ -148,7 +148,13 @@ Item {
                         }
                         Menu {
                             id: regionMenu
-                            MenuItem {
+                            background: Rectangle {
+                                color: psiphonPage.theme.cardColor
+                                border.color: psiphonPage.theme.cardBorder
+                                border.width: 1
+                                radius: 6
+                            }
+                                                        MenuItem {
                                 text: qsTr("Ping this country")
                                 onTriggered: psiphonPage.appController.pingRegion(regionDelegate.index)
                             }

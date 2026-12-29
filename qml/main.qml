@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import QtQuick.Controls
 import "components"
 import "pages"
 
@@ -70,28 +71,21 @@ Window {
         id: errorDialog
         title: qsTr("Error")
         dialWidth: 440
-        // Read-only TextEdit so the message can be selected and copied
+        // Read-only TextArea so the message can be selected and copied
         // (mouse selection + Cmd+C, or the Copy button below) instead of
         // being trapped in an unselectable label.
-        Flickable {
+        TextArea {
+            id: errorEdit
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(errorEdit.contentHeight + 16, 200)
-            contentWidth: width
-            contentHeight: errorEdit.contentHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            TextEdit {
-                id: errorEdit
-                width: parent.width
-                height: Math.max(parent.height, contentHeight)
-                readOnly: true
-                selectByMouse: true
-                wrapMode: TextEdit.Wrap
-                color: window.theme.textColor
-                selectionColor: window.theme.accent
-                selectedTextColor: window.theme.onAccentColor
-                font.pointSize: 13
-            }
+            Layout.preferredHeight: Math.min(contentHeight + 16, 200)
+            readOnly: true
+            selectByMouse: true
+            wrapMode: TextArea.Wrap
+            color: window.theme.textColor
+            selectionColor: window.theme.accent
+            selectedTextColor: window.theme.onAccentColor
+            font.pointSize: 13
+            background: Item {}
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight

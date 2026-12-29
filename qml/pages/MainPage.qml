@@ -580,7 +580,13 @@ Item {
                             }
                             Menu {
                                 id: groupMenu
-                                MenuItem {
+                                background: Rectangle {
+                                color: mainPage.theme.cardColor
+                                border.color: mainPage.theme.cardBorder
+                                border.width: 1
+                                radius: 6
+                            }
+                                                            MenuItem {
                                     text: qsTr("Ping all in this subscription")
                                     onTriggered: mainPage.appController.pingSubscriptionEntry(cfgDelegate.entryIndex)
                                 }
@@ -595,7 +601,13 @@ Item {
                             }
                             Menu {
                                 id: configMenu
-                                MenuItem {
+                                background: Rectangle {
+                                color: mainPage.theme.cardColor
+                                border.color: mainPage.theme.cardBorder
+                                border.width: 1
+                                radius: 6
+                            }
+                                                            MenuItem {
                                     text: qsTr("Ping this config")
                                     onTriggered: mainPage.appController.pingConfig(cfgDelegate.flatIndex)
                                 }
