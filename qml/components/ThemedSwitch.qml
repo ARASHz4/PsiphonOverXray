@@ -19,16 +19,15 @@ Item {
         anchors.fill: parent
         radius: 15
         color: sw.checked
-               ? (swMouse.containsMouse ? "#3b82f6" : "#2563eb")
-               : (sw.theme.darkMode ? (swMouse.containsMouse ? "#4b5563" : "#374151")
-                                     : (swMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
+               ? (swMouse.containsMouse ? sw.theme.accentBright : sw.theme.accent)
+               : (swMouse.containsMouse ? sw.theme.switchOffHover : sw.theme.switchOff)
         Rectangle {
             width: 24
             height: 24
             radius: 12
             y: 3
             x: (sw.checked !== sw.rtl) ? sw.width - 27 : 3
-            color: "white"
+            color: sw.theme.onAccentColor
             Behavior on x { NumberAnimation { duration: 160 } }
         }
     }

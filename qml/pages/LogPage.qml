@@ -80,7 +80,7 @@ Item {
                         text: logPage.appController.logText
                         color: logPage.theme.textColor
                         selectionColor: logPage.theme.accent
-                        selectedTextColor: "white"
+                        selectedTextColor: logPage.theme.onAccentColor
                         font.family: "Menlo"
                         font.pointSize: 12
                         wrapMode: TextEdit.Wrap

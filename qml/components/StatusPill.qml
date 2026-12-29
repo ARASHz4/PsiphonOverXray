@@ -7,11 +7,11 @@ Rectangle {
     id: pillRoot
     required property Theme theme
     property string text: ""
-    property color dotColor: "#9ca3af"
+    property color dotColor: theme.subTextColor
     radius: 11
     implicitHeight: 34
     implicitWidth: pillRow.implicitWidth + 24
-    color: theme.darkMode ? "#1f2937" : "#eef1f6"
+    color: theme.pillBg
     border.color: theme.cardBorder
     RowLayout {
         id: pillRow

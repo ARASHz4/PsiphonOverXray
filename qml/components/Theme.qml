@@ -25,4 +25,26 @@ QtObject {
     readonly property color fieldBgColor: darkMode ? "#0b1220" : "#f9fafb"
     readonly property color fieldBorderColor: darkMode ? "#374151" : "#d1d5db"
     readonly property bool hasSelectedConfig: appController.configRows.some(function(r) { return r.selected; })
+
+    // Semantic colors formerly hardcoded across the UI.
+    readonly property color onAccentColor: "#ffffff"
+    readonly property color success: "#16a34a"
+    readonly property color successBright: "#22c55e"
+    readonly property color accentBright: "#3b82f6"
+    readonly property color accentCyanBright: "#22d3ee"
+    readonly property color accentPressed: "#1d4ed8"
+    readonly property color danger: "#dc2626"
+    readonly property color dangerHover: "#ef4444"
+    readonly property color dangerPressed: "#991b1b"
+    readonly property color scrim: "#000000"
+    readonly property color selectedBg: darkMode ? "#1e3a5f" : "#dbeafe"
+    readonly property color hoverBg: darkMode ? "#1f2937" : "#f3f4f6"
+    readonly property color pillBg: darkMode ? "#1f2937" : "#eef1f6"
+    readonly property color powerOffBg: darkMode ? "#1f2937" : "#ffffff"
+    readonly property color switchOff: darkMode ? "#374151" : "#d1d5db"
+    readonly property color switchOffHover: darkMode ? "#4b5563" : "#9ca3af"
+    readonly property color buttonNormal: darkMode ? "#1f2937" : "#ffffff"
+    readonly property color buttonHover: darkMode ? "#374151" : "#e5e7eb"
+    readonly property color buttonPressed: darkMode ? "#4b5563" : "#d1d5db"
+    readonly property color buttonBorder: darkMode ? "#6b7280" : "#9ca3af"
 }

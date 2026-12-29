@@ -35,7 +35,7 @@ ThemedDialog {
                 height: Math.max(singleFlick.height, contentHeight)
                 color: dlg.theme.textColor
                 selectionColor: dlg.theme.accent
-                selectedTextColor: "white"
+                selectedTextColor: dlg.theme.onAccentColor
                 font.pointSize: 13
                 wrapMode: TextEdit.Wrap
             }

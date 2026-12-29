@@ -89,7 +89,7 @@ Window {
                 wrapMode: TextEdit.Wrap
                 color: window.theme.textColor
                 selectionColor: window.theme.accent
-                selectedTextColor: "white"
+                selectedTextColor: window.theme.onAccentColor
                 font.pointSize: 13
             }
         }

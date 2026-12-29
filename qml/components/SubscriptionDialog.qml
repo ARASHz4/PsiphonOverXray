@@ -35,7 +35,7 @@ ThemedDialog {
             verticalAlignment: TextInput.AlignVCenter
             color: dlg.theme.textColor
             selectionColor: dlg.theme.accent
-            selectedTextColor: "white"
+            selectedTextColor: dlg.theme.onAccentColor
             font.pointSize: 13
         }
     }

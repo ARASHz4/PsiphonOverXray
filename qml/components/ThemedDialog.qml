@@ -21,7 +21,7 @@ Item {
     LayoutMirroring.childrenInherit: true
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: dlgRoot.theme.scrim
         opacity: 0.35
         MouseArea {
             anchors.fill: parent

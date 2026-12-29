@@ -108,7 +108,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: mainPage.appController.running ? qsTr("Connected") : qsTr("Disconnected")
-                    color: mainPage.appController.running ? "#16a34a" : mainPage.theme.textColor
+                    color: mainPage.appController.running ? mainPage.theme.success : mainPage.theme.textColor
                     font.pointSize: 22
                     font.bold: true
                 }
@@ -139,7 +139,7 @@ Item {
                         height: 112
                         radius: 56
                         color: "transparent"
-                        border.color: "#22c55e"
+                        border.color: mainPage.theme.successBright
                         border.width: 2
                         visible: mainPage.appController.running
                         opacity: 0.0
@@ -159,8 +159,8 @@ Item {
                         width: 112
                         height: 112
                         radius: 56
-                        color: mainPage.appController.running ? "#16a34a" : (mainPage.theme.darkMode ? "#1f2937" : "#ffffff")
-                        border.color: mainPage.appController.running ? "#22c55e" : mainPage.theme.accent
+                        color: mainPage.appController.running ? mainPage.theme.success : mainPage.theme.powerOffBg
+                        border.color: mainPage.appController.running ? mainPage.theme.successBright : mainPage.theme.accent
                         border.width: mainPage.appController.running ? 0 : 2
                         gradient: mainPage.appController.running ? powerGrad : null
                         opacity: (mainPage.appController.running || mainPage.theme.hasSelectedConfig) ? 1.0 : 0.45
@@ -169,15 +169,15 @@ Item {
                         Behavior on color { ColorAnimation { duration: 200 } }
                         Gradient {
                             id: powerGrad
-                            GradientStop { position: 0.0; color: "#22c55e" }
-                            GradientStop { position: 1.0; color: "#06b6d4" }
+                            GradientStop { position: 0.0; color: mainPage.theme.successBright }
+                            GradientStop { position: 1.0; color: mainPage.theme.accent2 }
                         }
                         Shape {
                             id: powerGlyph
                             anchors.centerIn: parent
                             width: 56
                             height: 56
-                            property color symColor: mainPage.appController.running ? "white" : mainPage.theme.accent
+                            property color symColor: mainPage.appController.running ? mainPage.theme.onAccentColor : mainPage.theme.accent
                             ShapePath {
                                 strokeColor: powerGlyph.symColor
                                 strokeWidth: 5
@@ -198,7 +198,7 @@ Item {
                             height: 76
                             visible: mainPage.appController.psiphonConnecting
                             ShapePath {
-                                strokeColor: "white"
+                                strokeColor: mainPage.theme.onAccentColor
                                 strokeWidth: 5
                                 capStyle: ShapePath.RoundCap
                                 fillColor: "transparent"
@@ -403,7 +403,7 @@ Item {
                     // Openable even while a tunnel is still connecting:
                     // picking another country then retargets the tunnel.
                     color: (pTileMouse.containsMouse && mainPage.appController.running)
-                           ? (mainPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"
+                           ? mainPage.theme.hoverBg : "transparent"
                     MouseArea {
                         id: pTileMouse
                         anchors.fill: parent
@@ -516,9 +516,9 @@ Item {
                         width: ListView.view.width
                         height: isGroup ? 30 : 40
                         radius: 9
-                        color: isGroup ? (cfgMouse.containsMouse ? (mainPage.theme.darkMode ? "#1f2937" : "#e5e7eb") : "transparent")
-                             : (selected ? (mainPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
-                                : (cfgMouse.containsMouse ? (mainPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"))
+                        color: isGroup ? (cfgMouse.containsMouse ? mainPage.theme.cardBorder : "transparent")
+                             : (selected ? mainPage.theme.selectedBg
+                                : (cfgMouse.containsMouse ? mainPage.theme.hoverBg : "transparent"))
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10

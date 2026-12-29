@@ -106,8 +106,8 @@ Item {
                     width: ListView.view.width
                     height: 46
                     radius: 12
-                    color: selected ? (psiphonPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
-                         : (regionMouse.containsMouse ? (psiphonPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent")
+                    color: selected ? psiphonPage.theme.selectedBg
+                         : (regionMouse.containsMouse ? psiphonPage.theme.hoverBg : "transparent")
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
@@ -124,7 +124,7 @@ Item {
                         Text {
                             visible: regionDelegate.active
                             text: "●"
-                            color: "#16a34a"
+                            color: psiphonPage.theme.success
                             font.pointSize: 12
                         }
                         Text {
