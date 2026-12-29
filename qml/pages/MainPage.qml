@@ -101,22 +101,6 @@ Item {
                     interval: 1000
                     onTriggered: heroColumn.elapsedSec++
                 }
-                function fmtBytes(b) {
-                    if (!b || b < 1024)
-                        return Math.round(b || 0) + " B"
-                    var units = ["KB", "MB", "GB", "TB"]
-                    var v = b / 1024
-                    var i = 0
-                    while (v >= 1024 && i < units.length - 1) {
-                        v /= 1024
-                        i++
-                    }
-                    return v.toFixed(1) + " " + units[i]
-                }
-                function fmtDuration(s) {
-                    function pad(n) { return (n < 10 ? "0" : "") + n }
-                    return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60)
-                }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.fillWidth: true
@@ -264,7 +248,7 @@ Item {
                         spacing: 0
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: heroColumn.fmtDuration(heroColumn.elapsedSec)
+                            text: mainPage.appController.formatDuration(heroColumn.elapsedSec)
                             color: mainPage.theme.textColor
                             font.pointSize: 15
                             font.bold: true
@@ -284,7 +268,7 @@ Item {
                         spacing: 0
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: heroColumn.fmtBytes(mainPage.appController.downloadTotalBytes)
+                            text: mainPage.appController.formatBytes(mainPage.appController.downloadTotalBytes)
                             color: mainPage.theme.textColor
                             font.pointSize: 15
                             font.bold: true
@@ -294,7 +278,7 @@ Item {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
-                            text: qsTr("Download") + " · " + heroColumn.fmtBytes(mainPage.appController.downloadRate) + "/s"
+                            text: qsTr("Download") + " · " + mainPage.appController.formatBytes(mainPage.appController.downloadRate) + "/s"
                             color: mainPage.theme.subTextColor
                             font.pointSize: 11
                         }
@@ -304,7 +288,7 @@ Item {
                         spacing: 0
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: heroColumn.fmtBytes(mainPage.appController.uploadTotalBytes)
+                            text: mainPage.appController.formatBytes(mainPage.appController.uploadTotalBytes)
                             color: mainPage.theme.textColor
                             font.pointSize: 15
                             font.bold: true
@@ -314,7 +298,7 @@ Item {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
-                            text: qsTr("Upload") + " · " + heroColumn.fmtBytes(mainPage.appController.uploadRate) + "/s"
+                            text: qsTr("Upload") + " · " + mainPage.appController.formatBytes(mainPage.appController.uploadRate) + "/s"
                             color: mainPage.theme.subTextColor
                             font.pointSize: 11
                         }

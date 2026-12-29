@@ -124,6 +124,8 @@ public:
     Q_INVOKABLE void selectRegion(int index);
     Q_INVOKABLE void pingRegion(int index);
     Q_INVOKABLE void setLanguageByCode(const QString &code);
+    Q_INVOKABLE QString formatBytes(qint64 bytes) const;
+    Q_INVOKABLE QString formatDuration(qint64 seconds) const;
     Q_INVOKABLE void quitCompletely();
     Q_INVOKABLE void clearLog();
 

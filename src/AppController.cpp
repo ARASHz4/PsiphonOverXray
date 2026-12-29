@@ -58,6 +58,31 @@ qint64 AppController::uploadTotalBytes() const
 }
 double AppController::downloadRate() const { return m_traffic ? m_traffic->downloadRate() : 0.0; }
 double AppController::uploadRate() const { return m_traffic ? m_traffic->uploadRate() : 0.0; }
+
+// Byte/duration formatting for the UI (moved out of QML JS): same
+// thresholds and rounding as the former in-QML helpers.
+QString AppController::formatBytes(qint64 bytes) const
+{
+    if (bytes < 1024)
+        return QStringLiteral("%1 B").arg(qMax<qint64>(bytes, 0));
+    static const char *units[] = {"KB", "MB", "GB", "TB"};
+    double v = static_cast<double>(bytes) / 1024.0;
+    int i = 0;
+    while (v >= 1024.0 && i < 3) {
+        v /= 1024.0;
+        ++i;
+    }
+    return QStringLiteral("%1 %2").arg(v, 0, 'f', 1).arg(QString::fromLatin1(units[i]));
+}
+
+QString AppController::formatDuration(qint64 seconds) const
+{
+    const qint64 s = qMax<qint64>(seconds, 0);
+    return QStringLiteral("%1:%2:%3")
+        .arg(s / 3600, 2, 10, QLatin1Char('0'))
+        .arg((s % 3600) / 60, 2, 10, QLatin1Char('0'))
+        .arg(s % 60, 2, 10, QLatin1Char('0'));
+}
 int AppController::selectedFlatIndex() const { return m_library->selectedFlat(); }
 
 bool AppController::isXrayRunning() const
