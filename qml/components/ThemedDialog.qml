@@ -8,7 +8,7 @@ import QtQuick.Layouts
 // light/dark theme, so dialogs are plain items using window colors.
 Item {
     id: dlgRoot
-    required property var theme
+    required property Theme theme
     required property var appController
     property string title: ""
     property int dialWidth: 520
@@ -30,7 +30,7 @@ Item {
     }
     Rectangle {
         anchors.centerIn: parent
-        width: Math.min(dlgRoot.dialWidth, dlgRoot.theme.width * 0.9)
+        width: Math.min(dlgRoot.dialWidth, dlgRoot.width * 0.9)
         height: dlgColumn.implicitHeight + 32
         radius: 16
         color: dlgRoot.theme.cardColor

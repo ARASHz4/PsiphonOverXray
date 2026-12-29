@@ -5,7 +5,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: pillRoot
-    required property var theme
+    required property Theme theme
     property string text: ""
     property color dotColor: "#9ca3af"
     radius: 11

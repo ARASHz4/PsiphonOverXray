@@ -8,7 +8,7 @@ import "../components"
 // Log page: separate full-window page (opened from the Log button).
 Item {
     id: logPage
-    required property var theme
+    required property Theme theme
     required property var appController
     signal backRequested()
     anchors.fill: parent

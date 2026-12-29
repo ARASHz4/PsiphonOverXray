@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.124** (branch `main`).
+exit region. Current version: **0.3.125** (branch `main`).
 
 ## Runtime flow
 
@@ -46,6 +46,9 @@ qml/
     SubscriptionDialog.qml "Add subscription" dialog (ThemedDialog-based)
     SingleConfigDialog.qml "Single config" dialog (ThemedDialog-based)
     SettingsDialog.qml     appearance / TUN engine / language dialog
+    Theme.qml              typed theme tokens (single instance in main.qml;
+                           components declare `required property Theme theme`)
+    ThemedSwitch.qml       themed on/off switch (track+knob, RTL-aware knob)
 translations/
   psiphonoverxray_fa.ts    Persian translation (standard Qt Linguist)
 src/

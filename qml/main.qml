@@ -20,7 +20,7 @@ Window {
     minimumWidth: 360
     minimumHeight: 480
     title: qsTr("PsiphonOverXray")
-    color: bgColor
+    color: theme.bgColor
 
     // Standard Qt RTL recipe: QT_LAYOUT_DIRECTION in the QGuiApplication
     // translation context (RTL in the fa .ts) drives
@@ -29,25 +29,13 @@ Window {
     // it here would not reach the content tree).
     readonly property string layoutDirectionMarker: qsTr("QT_LAYOUT_DIRECTION", "QGuiApplication")
 
-    SystemPalette {
-        id: sysPal
+    // Typed theme tokens (system/light/dark from the controller): the
+    // single Theme instance forwarded to every page/dialog/component.
+    Theme {
+        id: themeObj
+        appController: window.appController
     }
-    // Theme: system (follow OS) / light / dark, chosen in Settings.
-    readonly property bool darkMode: appController.themeMode === "dark" ? true
-                                   : appController.themeMode === "light" ? false
-                                   : sysPal.window.hslLightness < 0.5
-    readonly property color bgColor: darkMode ? "#0b1220" : "#f3f5f9"
-    readonly property color cardColor: darkMode ? "#111827" : "#ffffff"
-    readonly property color cardBorder: darkMode ? "#1f2937" : "#e5e7eb"
-    readonly property color textColor: darkMode ? "#e5e7eb" : "#111827"
-    readonly property color subTextColor: darkMode ? "#9ca3af" : "#6b7280"
-    readonly property color accent: "#2563eb"
-    readonly property color accent2: "#06b6d4"
-    // Input-field surfaces follow the theme like every other surface
-    // (native-styled fields would keep the OS appearance instead).
-    readonly property color fieldBgColor: darkMode ? "#0b1220" : "#f9fafb"
-    readonly property color fieldBorderColor: darkMode ? "#374151" : "#d1d5db"
-    readonly property bool hasSelectedConfig: appController.configRows.some(function(r) { return r.selected; })
+    readonly property Theme theme: themeObj
 
     onClosing: (close) => {
         if (!appController.quitting) {
@@ -57,7 +45,7 @@ Window {
     }
 
     MainPage {
-        theme: window
+        theme: window.theme
         appController: window.appController
         onOpenPsiphonRequested: psiphonPage.visible = true
         onOpenLogRequested: logPage.visible = true
@@ -65,19 +53,19 @@ Window {
 
     LogPage {
         id: logPage
-        theme: window
+        theme: window.theme
         appController: window.appController
         onBackRequested: visible = false
     }
 
     PsiphonPage {
         id: psiphonPage
-        theme: window
+        theme: window.theme
         appController: window.appController
         onBackRequested: visible = false
     }
 
-    ThemedDialog { theme: window
+    ThemedDialog { theme: window.theme
         appController: window.appController
         id: errorDialog
         title: qsTr("Error")
@@ -99,22 +87,22 @@ Window {
                 readOnly: true
                 selectByMouse: true
                 wrapMode: TextEdit.Wrap
-                color: window.textColor
-                selectionColor: window.accent
+                color: window.theme.textColor
+                selectionColor: window.theme.accent
                 selectedTextColor: "white"
                 font.pointSize: 13
             }
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight
-            PButton { theme: window
+            PButton { theme: window.theme
                 text: qsTr("Copy")
                 onClicked: {
                     errorEdit.selectAll()
                     errorEdit.copy()
                 }
             }
-            PButton { theme: window
+            PButton { theme: window.theme
                 text: qsTr("OK")
                 primary: true
                 onClicked: errorDialog.close()

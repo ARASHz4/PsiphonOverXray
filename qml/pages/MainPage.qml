@@ -8,14 +8,14 @@ import "../components"
 Item {
     id: mainPage
     anchors.fill: parent
-    required property var theme
+    required property Theme theme
     required property var appController
     signal openPsiphonRequested()
     signal openLogRequested()
 
     Flickable {
         id: mainFlick
-        property var theme: mainPage.theme
+        property Theme theme: mainPage.theme
         anchors.fill: parent
         LayoutMirroring.enabled: mainPage.appController.language === "fa"
         LayoutMirroring.childrenInherit: true
@@ -352,36 +352,13 @@ Item {
                             font.pointSize: 13
                             font.bold: true
                         }
-                        Item {
-                            id: tunSwitch
-                            implicitWidth: 54
-                            implicitHeight: 30
+                        ThemedSwitch {
+                            theme: mainPage.theme
+                            checked: mainPage.appController.tunMode
+                            rtl: mainPage.appController.language === "fa"
+                            enabled: mainPage.appController.running
                             Layout.alignment: Qt.AlignHCenter
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 15
-                                color: mainPage.appController.tunMode
-                                       ? (tunMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                       : (mainPage.theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
-                                                         : (tunMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                                Rectangle {
-                                    width: 24
-                                    height: 24
-                                    radius: 12
-                                    y: 3
-                                    x: (mainPage.appController.tunMode !== (mainPage.appController.language === "fa")) ? parent.width - 27 : 3
-                                    color: "white"
-                                    Behavior on x { NumberAnimation { duration: 160 } }
-                                }
-                            }
-                            MouseArea {
-                                id: tunMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: mainPage.appController.running
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: mainPage.appController.setTunMode(!mainPage.appController.tunMode)
-                            }
+                            onToggled: mainPage.appController.setTunMode(!mainPage.appController.tunMode)
                         }
                     }
                     ColumnLayout {
@@ -399,36 +376,13 @@ Item {
                             font.pointSize: 13
                             font.bold: true
                         }
-                        Item {
-                            id: proxySwitch
-                            implicitWidth: 54
-                            implicitHeight: 30
+                        ThemedSwitch {
+                            theme: mainPage.theme
+                            checked: mainPage.appController.systemProxyMode
+                            rtl: mainPage.appController.language === "fa"
+                            enabled: mainPage.appController.running
                             Layout.alignment: Qt.AlignHCenter
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 15
-                                color: mainPage.appController.systemProxyMode
-                                       ? (proxyMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                       : (mainPage.theme.darkMode ? (proxyMouse.containsMouse ? "#4b5563" : "#374151")
-                                                         : (proxyMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                                Rectangle {
-                                    width: 24
-                                    height: 24
-                                    radius: 12
-                                    y: 3
-                                    x: (mainPage.appController.systemProxyMode !== (mainPage.appController.language === "fa")) ? parent.width - 27 : 3
-                                    color: "white"
-                                    Behavior on x { NumberAnimation { duration: 160 } }
-                                }
-                            }
-                            MouseArea {
-                                id: proxyMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: mainPage.appController.running
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: mainPage.appController.setSystemProxyMode(!mainPage.appController.systemProxyMode)
-                            }
+                            onToggled: mainPage.appController.setSystemProxyMode(!mainPage.appController.systemProxyMode)
                         }
                     }
                     ColumnLayout {
@@ -446,36 +400,13 @@ Item {
                             font.pointSize: 13
                             font.bold: true
                         }
-                        Item {
-                            id: pSwitchMain
-                            implicitWidth: 54
-                            implicitHeight: 30
+                        ThemedSwitch {
+                            theme: mainPage.theme
+                            checked: mainPage.appController.usePsiphon
+                            rtl: mainPage.appController.language === "fa"
+                            enabled: mainPage.appController.running
                             Layout.alignment: Qt.AlignHCenter
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 15
-                                color: mainPage.appController.usePsiphon
-                                       ? (pSwitchMainMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                       : (mainPage.theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
-                                                         : (pSwitchMainMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
-                                Rectangle {
-                                    width: 24
-                                    height: 24
-                                    radius: 12
-                                    y: 3
-                                    x: (mainPage.appController.usePsiphon !== (mainPage.appController.language === "fa")) ? parent.width - 27 : 3
-                                    color: "white"
-                                    Behavior on x { NumberAnimation { duration: 160 } }
-                                }
-                            }
-                            MouseArea {
-                                id: pSwitchMainMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: mainPage.appController.running
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: mainPage.appController.setUsePsiphon(!mainPage.appController.usePsiphon)
-                            }
+                            onToggled: mainPage.appController.setUsePsiphon(!mainPage.appController.usePsiphon)
                         }
                     }
                 }
@@ -597,12 +528,20 @@ Item {
                     currentIndex: -1
                     delegate: Rectangle {
                         id: cfgDelegate
-                        required property var model
+                        required property bool isGroup
+                        required property bool selected
+                        required property bool collapsed
+                        required property string name
+                        required property string pingText
+                        required property string pingColor
+                        required property bool pingTimeout
+                        required property int entryIndex
+                        required property int flatIndex
                         width: ListView.view.width
-                        height: model.isGroup ? 30 : 40
+                        height: isGroup ? 30 : 40
                         radius: 9
-                        color: model.isGroup ? (cfgMouse.containsMouse ? (mainPage.theme.darkMode ? "#1f2937" : "#e5e7eb") : "transparent")
-                             : (model.selected ? (mainPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
+                        color: isGroup ? (cfgMouse.containsMouse ? (mainPage.theme.darkMode ? "#1f2937" : "#e5e7eb") : "transparent")
+                             : (selected ? (mainPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
                                 : (cfgMouse.containsMouse ? (mainPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"))
                         RowLayout {
                             anchors.fill: parent
@@ -610,15 +549,15 @@ Item {
                             anchors.rightMargin: 10
                             spacing: 8
                             Text {
-                                visible: !cfgDelegate.model.isGroup && cfgDelegate.model.selected
+                                visible: !cfgDelegate.isGroup && cfgDelegate.selected
                                 text: "✓"
                                 color: mainPage.theme.accent
                                 font.bold: true
                                 font.pointSize: 14
                             }
                             Text {
-                                text: (cfgDelegate.model.collapsed ? "▸ " : "▾ ") + cfgDelegate.model.name
-                                visible: cfgDelegate.model.isGroup
+                                text: (cfgDelegate.collapsed ? "▸ " : "▾ ") + cfgDelegate.name
+                                visible: cfgDelegate.isGroup
                                 color: cfgMouse.containsMouse ? mainPage.theme.textColor : mainPage.theme.subTextColor
                                 font.bold: true
                                 font.pointSize: 13
@@ -627,8 +566,8 @@ Item {
                                 elide: Text.ElideRight
                             }
                             Text {
-                                text: cfgDelegate.model.name
-                                visible: !cfgDelegate.model.isGroup
+                                text: cfgDelegate.name
+                                visible: !cfgDelegate.isGroup
                                 color: mainPage.theme.textColor
                                 font.pointSize: 13
                                 Layout.fillWidth: true
@@ -636,57 +575,57 @@ Item {
                                 elide: Text.ElideRight
                             }
                             Text {
-                                text: cfgDelegate.model.pingText
-                                visible: !cfgDelegate.model.isGroup && cfgDelegate.model.pingText !== ""
-                                color: cfgDelegate.model.pingColor
+                                text: cfgDelegate.pingText
+                                visible: !cfgDelegate.isGroup && cfgDelegate.pingText !== ""
+                                color: cfgDelegate.pingColor
                                 font.pointSize: 12
-                                font.bold: cfgDelegate.model.pingTimeout
+                                font.bold: cfgDelegate.pingTimeout
                             }
                         }
                         MouseArea {
                             id: cfgMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: cfgDelegate.model.isGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            cursorShape: cfgDelegate.isGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
-                                if (cfgDelegate.model.isGroup) {
+                                if (cfgDelegate.isGroup) {
                                     if (mouse.button === Qt.RightButton)
                                         groupMenu.popup()
                                     else if (mouse.button === Qt.LeftButton)
-                                        mainPage.appController.toggleGroup(cfgDelegate.model.entryIndex)
+                                        mainPage.appController.toggleGroup(cfgDelegate.entryIndex)
                                     return;
                                 }
                                 if (mouse.button === Qt.RightButton) {
                                     configMenu.popup()
                                 } else {
-                                    mainPage.appController.selectConfig(cfgDelegate.model.flatIndex)
+                                    mainPage.appController.selectConfig(cfgDelegate.flatIndex)
                                 }
                             }
                             Menu {
                                 id: groupMenu
                                 MenuItem {
                                     text: qsTr("Ping all in this subscription")
-                                    onTriggered: mainPage.appController.pingSubscriptionEntry(cfgDelegate.model.entryIndex)
+                                    onTriggered: mainPage.appController.pingSubscriptionEntry(cfgDelegate.entryIndex)
                                 }
                                 MenuItem {
                                     text: qsTr("Update subscription")
-                                    onTriggered: mainPage.appController.updateSubscriptionEntry(cfgDelegate.model.entryIndex)
+                                    onTriggered: mainPage.appController.updateSubscriptionEntry(cfgDelegate.entryIndex)
                                 }
                                 MenuItem {
                                     text: qsTr("Delete subscription")
-                                    onTriggered: mainPage.appController.deleteSubscriptionEntry(cfgDelegate.model.entryIndex)
+                                    onTriggered: mainPage.appController.deleteSubscriptionEntry(cfgDelegate.entryIndex)
                                 }
                             }
                             Menu {
                                 id: configMenu
                                 MenuItem {
                                     text: qsTr("Ping this config")
-                                    onTriggered: mainPage.appController.pingConfig(cfgDelegate.model.flatIndex)
+                                    onTriggered: mainPage.appController.pingConfig(cfgDelegate.flatIndex)
                                 }
                                 MenuItem {
                                     text: qsTr("Delete")
-                                    onTriggered: mainPage.appController.deleteConfig(cfgDelegate.model.flatIndex)
+                                    onTriggered: mainPage.appController.deleteConfig(cfgDelegate.flatIndex)
                                 }
                             }
                         }

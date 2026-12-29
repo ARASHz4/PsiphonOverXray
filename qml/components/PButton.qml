@@ -9,7 +9,7 @@ import QtQuick
 // button stays visible and readable in both light and dark mode.
 Rectangle {
     id: btn
-    required property var theme
+    required property Theme theme
     property bool primary: false
     property bool danger: false
     property string text: ""

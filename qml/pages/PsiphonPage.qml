@@ -9,7 +9,7 @@ import "../components"
 // Picking a region here activates/restarts the tunnel (selectRegion).
 Item {
     id: psiphonPage
-    required property var theme
+    required property Theme theme
     required property var appController
     signal backRequested()
     anchors.fill: parent
@@ -96,11 +96,19 @@ Item {
                 model: psiphonPage.appController.regions
                 delegate: Rectangle {
                     id: regionDelegate
-                    required property var model
+                    required property int index
+                    required property string code
+                    required property string name
+                    required property string flag
+                    required property string pingText
+                    required property string pingColor
+                    required property bool pingTimeout
+                    required property bool active
+                    required property bool selected
                     width: ListView.view.width
                     height: 46
                     radius: 12
-                    color: model.selected ? (psiphonPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
+                    color: selected ? (psiphonPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
                          : (regionMouse.containsMouse ? (psiphonPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent")
                     RowLayout {
                         anchors.fill: parent
@@ -108,24 +116,24 @@ Item {
                         anchors.rightMargin: 10
                         spacing: 8
                         Text {
-                            text: regionDelegate.model.flag + "  " + regionDelegate.model.name + " (" + regionDelegate.model.code + ")"
+                            text: regionDelegate.flag + "  " + regionDelegate.name + " (" + regionDelegate.code + ")"
                             color: psiphonPage.theme.textColor
                             font.pointSize: 14
-                            font.bold: regionDelegate.model.active
+                            font.bold: regionDelegate.active
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignLeft
                         }
                         Text {
-                            visible: regionDelegate.model.active
+                            visible: regionDelegate.active
                             text: "●"
                             color: "#16a34a"
                             font.pointSize: 12
                         }
                         Text {
-                            text: regionDelegate.model.pingText
-                            color: regionDelegate.model.pingColor
+                            text: regionDelegate.pingText
+                            color: regionDelegate.pingColor
                             font.pointSize: 12
-                            font.bold: regionDelegate.model.pingTimeout
+                            font.bold: regionDelegate.pingTimeout
                         }
                     }
                     MouseArea {
@@ -138,13 +146,13 @@ Item {
                             if (mouse.button === Qt.RightButton)
                                 regionMenu.popup()
                             else
-                                psiphonPage.appController.selectRegion(regionDelegate.model.index)
+                                psiphonPage.appController.selectRegion(regionDelegate.index)
                         }
                         Menu {
                             id: regionMenu
                             MenuItem {
                                 text: qsTr("Ping this country")
-                                onTriggered: psiphonPage.appController.pingRegion(regionDelegate.model.index)
+                                onTriggered: psiphonPage.appController.pingRegion(regionDelegate.index)
                             }
                         }
                     }

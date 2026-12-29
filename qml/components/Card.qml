@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 Rectangle {
-    required property var theme
+    required property Theme theme
     radius: 16
     color: theme.cardColor
     border.color: theme.cardBorder
