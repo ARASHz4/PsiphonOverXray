@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
@@ -6,6 +8,9 @@ import "pages"
 
 Window {
     id: window
+    // Context property injected from C++ (main.cpp), captured once
+    // here and passed explicitly to the pages/dialogs below.
+    readonly property var ctrl: appController // qmllint disable
     visible: false
     width: 980
     height: 760
@@ -28,8 +33,8 @@ Window {
         id: sysPal
     }
     // Theme: system (follow OS) / light / dark, chosen in Settings.
-    readonly property bool darkMode: appController.themeMode === "dark" ? true
-                                   : appController.themeMode === "light" ? false
+    readonly property bool darkMode: ctrl.themeMode === "dark" ? true
+                                   : ctrl.themeMode === "light" ? false
                                    : sysPal.window.hslLightness < 0.5
     readonly property color bgColor: darkMode ? "#0b1220" : "#f3f5f9"
     readonly property color cardColor: darkMode ? "#111827" : "#ffffff"
@@ -42,10 +47,10 @@ Window {
     // (native-styled fields would keep the OS appearance instead).
     readonly property color fieldBgColor: darkMode ? "#0b1220" : "#f9fafb"
     readonly property color fieldBorderColor: darkMode ? "#374151" : "#d1d5db"
-    readonly property bool hasSelectedConfig: appController.configRows.some(function(r) { return r.selected; })
+    readonly property bool hasSelectedConfig: ctrl.configRows.some(function(r) { return r.selected; })
 
     onClosing: (close) => {
-        if (!appController.quitting) {
+        if (!ctrl.quitting) {
             close.accepted = false;
             window.visible = false;
         }
@@ -53,6 +58,7 @@ Window {
 
     MainPage {
         theme: window
+        appController: window.ctrl
         onOpenPsiphonRequested: psiphonPage.visible = true
         onOpenLogRequested: logPage.visible = true
     }
@@ -60,16 +66,19 @@ Window {
     LogPage {
         id: logPage
         theme: window
+        appController: window.ctrl
         onBackRequested: visible = false
     }
 
     PsiphonPage {
         id: psiphonPage
         theme: window
+        appController: window.ctrl
         onBackRequested: visible = false
     }
 
     ThemedDialog { theme: window
+        appController: window.ctrl
         id: errorDialog
         title: qsTr("Error")
         dialWidth: 440
@@ -114,7 +123,7 @@ Window {
     }
 
     Connections {
-        target: appController
+        target: window.ctrl
         function onErrorOccurred(message) {
             errorEdit.text = message
             errorDialog.open()

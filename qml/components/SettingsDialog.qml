@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 
@@ -18,18 +20,18 @@ ThemedDialog {
         }
         PButton { theme: dlg.theme
             text: qsTr("System")
-            primary: appController.themeMode === "system"
-            onClicked: appController.setThemeMode("system")
+            primary: dlg.appController.themeMode === "system"
+            onClicked: dlg.appController.setThemeMode("system")
         }
         PButton { theme: dlg.theme
             text: qsTr("Light")
-            primary: appController.themeMode === "light"
-            onClicked: appController.setThemeMode("light")
+            primary: dlg.appController.themeMode === "light"
+            onClicked: dlg.appController.setThemeMode("light")
         }
         PButton { theme: dlg.theme
             text: qsTr("Dark")
-            primary: appController.themeMode === "dark"
-            onClicked: appController.setThemeMode("dark")
+            primary: dlg.appController.themeMode === "dark"
+            onClicked: dlg.appController.setThemeMode("dark")
         }
     }
     RowLayout {
@@ -45,18 +47,18 @@ ThemedDialog {
         PButton { theme: dlg.theme
             text: "tun2proxy"
             enabled: Qt.platform.os !== "windows" // no tun2proxy TUN on Windows
-            primary: appController.tunEngine === "tun2proxy"
-            onClicked: appController.setTunEngine("tun2proxy")
+            primary: dlg.appController.tunEngine === "tun2proxy"
+            onClicked: dlg.appController.setTunEngine("tun2proxy")
         }
         PButton { theme: dlg.theme
             text: "sing-box"
-            primary: appController.tunEngine === "singbox"
-            onClicked: appController.setTunEngine("singbox")
+            primary: dlg.appController.tunEngine === "singbox"
+            onClicked: dlg.appController.setTunEngine("singbox")
         }
         PButton { theme: dlg.theme
             text: "Xray"
-            primary: appController.tunEngine === "xray"
-            onClicked: appController.setTunEngine("xray")
+            primary: dlg.appController.tunEngine === "xray"
+            onClicked: dlg.appController.setTunEngine("xray")
         }
     }
     RowLayout {
@@ -71,13 +73,13 @@ ThemedDialog {
         }
         PButton { theme: dlg.theme
             text: qsTr("Persian")
-            primary: appController.language === "fa"
-            onClicked: appController.setLanguageByCode("fa")
+            primary: dlg.appController.language === "fa"
+            onClicked: dlg.appController.setLanguageByCode("fa")
         }
         PButton { theme: dlg.theme
             text: qsTr("English")
-            primary: appController.language === "en"
-            onClicked: appController.setLanguageByCode("en")
+            primary: dlg.appController.language === "en"
+            onClicked: dlg.appController.setLanguageByCode("en")
         }
     }
     RowLayout {

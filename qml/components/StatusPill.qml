@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 
@@ -28,7 +30,7 @@ Rectangle {
         }
         Text {
             text: pillRoot.text
-            color: theme.textColor
+            color: pillRoot.theme.textColor
             font.pointSize: 12
             font.bold: true
             Layout.alignment: Qt.AlignVCenter

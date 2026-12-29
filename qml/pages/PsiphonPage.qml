@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -8,15 +10,16 @@ import "../components"
 Item {
     id: psiphonPage
     required property var theme
+    required property var appController
     signal backRequested()
     anchors.fill: parent
     visible: false
     z: 20
-    LayoutMirroring.enabled: appController.language === "fa"
+    LayoutMirroring.enabled: psiphonPage.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
     Rectangle {
         anchors.fill: parent
-        color: theme.bgColor
+        color: psiphonPage.theme.bgColor
     }
     ColumnLayout {
         anchors.fill: parent
@@ -31,19 +34,20 @@ Item {
             }
             Text {
                 text: qsTr("Psiphon")
-                color: theme.textColor
+                color: psiphonPage.theme.textColor
                 font.pointSize: 18
                 font.bold: true
             }
             Canvas {
-                visible: appController.psiphonConnecting
+                id: regionSpinner
+                visible: psiphonPage.appController.psiphonConnecting
                 Layout.preferredWidth: 26
                 Layout.preferredHeight: 26
                 Layout.alignment: Qt.AlignVCenter
                 onPaint: {
                     var ctx = getContext("2d")
                     ctx.reset()
-                    ctx.strokeStyle = theme.accent
+                    ctx.strokeStyle = psiphonPage.theme.accent
                     ctx.lineWidth = 3
                     ctx.lineCap = "round"
                     ctx.beginPath()
@@ -54,7 +58,7 @@ Item {
                 RotationAnimation on rotation {
                     from: 0; to: 360; duration: 900
                     loops: Animation.Infinite
-                    running: visible
+                    running: regionSpinner.visible
                 }
             }
         }
@@ -63,7 +67,7 @@ Item {
         id: psiphonCard
         Layout.fillWidth: true
         Layout.fillHeight: true
-        opacity: (appController.usePsiphon && appController.running) ? 1.0 : 0.55
+        opacity: (psiphonPage.appController.usePsiphon && psiphonPage.appController.running) ? 1.0 : 0.55
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 14
@@ -72,7 +76,7 @@ Item {
                 Layout.fillWidth: true
                 Text {
                     text: qsTr("Psiphon country")
-                    color: theme.textColor
+                    color: psiphonPage.theme.textColor
                     font.pointSize: 15
                     font.bold: true
                 }
@@ -88,39 +92,40 @@ Item {
                 // Region picking only makes sense once the engine is up:
                 // locked until Connect. While a previous tunnel is still
                 // connecting, picking another country retargets it.
-                enabled: appController.usePsiphon && appController.running
-                model: appController.regions
+                enabled: psiphonPage.appController.usePsiphon && psiphonPage.appController.running
+                model: psiphonPage.appController.regions
                 delegate: Rectangle {
+                    id: regionDelegate
                     required property var model
                     width: ListView.view.width
                     height: 46
                     radius: 12
-                    color: model.selected ? (theme.darkMode ? "#1e3a5f" : "#dbeafe")
-                         : (regionMouse.containsMouse ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent")
+                    color: model.selected ? (psiphonPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
+                         : (regionMouse.containsMouse ? (psiphonPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent")
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
                         spacing: 8
                         Text {
-                            text: model.flag + "  " + model.name + " (" + model.code + ")"
-                            color: theme.textColor
+                            text: regionDelegate.model.flag + "  " + regionDelegate.model.name + " (" + regionDelegate.model.code + ")"
+                            color: psiphonPage.theme.textColor
                             font.pointSize: 14
-                            font.bold: model.active
+                            font.bold: regionDelegate.model.active
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignLeft
                         }
                         Text {
-                            visible: model.active
+                            visible: regionDelegate.model.active
                             text: "●"
                             color: "#16a34a"
                             font.pointSize: 12
                         }
                         Text {
-                            text: model.pingText
-                            color: model.pingColor
+                            text: regionDelegate.model.pingText
+                            color: regionDelegate.model.pingColor
                             font.pointSize: 12
-                            font.bold: model.pingTimeout
+                            font.bold: regionDelegate.model.pingTimeout
                         }
                     }
                     MouseArea {
@@ -128,18 +133,18 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        enabled: appController.usePsiphon && appController.running
+                        enabled: psiphonPage.appController.usePsiphon && psiphonPage.appController.running
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton)
                                 regionMenu.popup()
                             else
-                                appController.selectRegion(model.index)
+                                psiphonPage.appController.selectRegion(regionDelegate.model.index)
                         }
                         Menu {
                             id: regionMenu
                             MenuItem {
                                 text: qsTr("Ping this country")
-                                onTriggered: appController.pingRegion(model.index)
+                                onTriggered: psiphonPage.appController.pingRegion(regionDelegate.model.index)
                             }
                         }
                     }
@@ -150,18 +155,18 @@ Item {
                 spacing: 8
                 PButton { theme: psiphonPage.theme
                     text: qsTr("Ping selected country")
-                    enabled: appController.usePsiphon && appController.xrayRunning && !appController.psiphonConnecting
-                    onClicked: appController.pingRegion(appController.selectedRegionIndex)
+                    enabled: psiphonPage.appController.usePsiphon && psiphonPage.appController.xrayRunning && !psiphonPage.appController.psiphonConnecting
+                    onClicked: psiphonPage.appController.pingRegion(psiphonPage.appController.selectedRegionIndex)
                 }
                 Text {
-                    text: appController.psiphonConnecting
-                          ? qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
-                          : (appController.psiphonRunning
-                             ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                             : (!appController.running
+                    text: psiphonPage.appController.psiphonConnecting
+                          ? qsTr("Connecting to Psiphon (%1)...").arg(psiphonPage.appController.activeRegionCode)
+                          : (psiphonPage.appController.psiphonRunning
+                             ? qsTr("Psiphon: on (%1)").arg(psiphonPage.appController.activeRegionCode)
+                             : (!psiphonPage.appController.running
                                 ? qsTr("Connect first, then pick a country")
                                 : qsTr("Psiphon: ready — pick a country")))
-                    color: theme.subTextColor
+                    color: psiphonPage.theme.subTextColor
                     font.pointSize: 12
                 }
             }

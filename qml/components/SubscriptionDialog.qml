@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 
@@ -48,7 +50,7 @@ ThemedDialog {
             primary: true
             onClicked: {
                 if (subUrlField.text.trim() !== "") {
-                    appController.fetchSubscriptionUrl(subUrlField.text.trim())
+                    dlg.appController.fetchSubscriptionUrl(subUrlField.text.trim())
                     dlg.close()
                 }
             }

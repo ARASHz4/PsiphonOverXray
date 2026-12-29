@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 // Custom button built from plain items (not a styled Button): the
@@ -45,7 +47,7 @@ Rectangle {
         anchors.centerIn: parent
         width: Math.max(0, btn.width - 16)
         text: btn.text
-        color: (btn.primary || btn.danger) ? "white" : theme.textColor
+        color: (btn.primary || btn.danger) ? "white" : btn.theme.textColor
         font.pointSize: 13
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

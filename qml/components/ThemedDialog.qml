@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 
@@ -7,6 +9,7 @@ import QtQuick.Layouts
 Item {
     id: dlgRoot
     required property var theme
+    required property var appController
     property string title: ""
     property int dialWidth: 520
     function open() { visible = true }
@@ -14,7 +17,7 @@ Item {
     anchors.fill: parent
     visible: false
     z: 30
-    LayoutMirroring.enabled: appController.language === "fa"
+    LayoutMirroring.enabled: dlgRoot.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
     Rectangle {
         anchors.fill: parent
@@ -27,11 +30,11 @@ Item {
     }
     Rectangle {
         anchors.centerIn: parent
-        width: Math.min(dlgRoot.dialWidth, theme.width * 0.9)
+        width: Math.min(dlgRoot.dialWidth, dlgRoot.theme.width * 0.9)
         height: dlgColumn.implicitHeight + 32
         radius: 16
-        color: theme.cardColor
-        border.color: theme.cardBorder
+        color: dlgRoot.theme.cardColor
+        border.color: dlgRoot.theme.cardBorder
         border.width: 1
         MouseArea { anchors.fill: parent; onClicked: {} } // block scrim clicks through the card
         ColumnLayout {
@@ -42,7 +45,7 @@ Item {
             Text {
                 visible: dlgRoot.title !== ""
                 text: dlgRoot.title
-                color: theme.textColor
+                color: dlgRoot.theme.textColor
                 font.pointSize: 16
                 font.bold: true
             }

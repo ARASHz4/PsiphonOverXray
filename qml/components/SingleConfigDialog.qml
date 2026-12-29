@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -59,7 +61,7 @@ ThemedDialog {
             text: qsTr("Add")
             primary: true
             onClicked: {
-                if (appController.addSingleConfigText(singleText.text)) {
+                if (dlg.appController.addSingleConfigText(singleText.text)) {
                     singleText.text = ""
                     dlg.close()
                 }

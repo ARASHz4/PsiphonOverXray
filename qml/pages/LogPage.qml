@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -7,15 +9,16 @@ import "../components"
 Item {
     id: logPage
     required property var theme
+    required property var appController
     signal backRequested()
     anchors.fill: parent
     visible: false
     z: 20
-    LayoutMirroring.enabled: appController.language === "fa"
+    LayoutMirroring.enabled: logPage.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
     Rectangle {
         anchors.fill: parent
-        color: theme.bgColor
+        color: logPage.theme.bgColor
     }
     ColumnLayout {
         anchors.fill: parent
@@ -30,14 +33,14 @@ Item {
             }
             Text {
                 text: qsTr("Log")
-                color: theme.textColor
+                color: logPage.theme.textColor
                 font.pointSize: 18
                 font.bold: true
             }
             Item { Layout.fillWidth: true }
             PButton { theme: logPage.theme
                 text: qsTr("Clear")
-                onClicked: appController.clearLog()
+                onClicked: logPage.appController.clearLog()
             }
         }
     // Log
@@ -50,7 +53,7 @@ Item {
             spacing: 8
             Text {
                 text: qsTr("Log")
-                color: theme.textColor
+                color: logPage.theme.textColor
                 font.pointSize: 14
                 font.bold: true
             }
@@ -58,8 +61,8 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 10
-                color: theme.fieldBgColor
-                border.color: theme.fieldBorderColor
+                color: logPage.theme.fieldBgColor
+                border.color: logPage.theme.fieldBorderColor
                 border.width: 1
                 Flickable {
                     id: logFlick
@@ -74,9 +77,9 @@ Item {
                         width: logFlick.width
                         height: Math.max(logFlick.height, contentHeight)
                         readOnly: true
-                        text: appController.logText
-                        color: theme.textColor
-                        selectionColor: theme.accent
+                        text: logPage.appController.logText
+                        color: logPage.theme.textColor
+                        selectionColor: logPage.theme.accent
                         selectedTextColor: "white"
                         font.family: "Menlo"
                         font.pointSize: 12

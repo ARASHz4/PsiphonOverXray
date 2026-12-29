@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -7,6 +9,7 @@ Item {
     id: mainPage
     anchors.fill: parent
     required property var theme
+    required property var appController
     signal openPsiphonRequested()
     signal openLogRequested()
 
@@ -14,7 +17,7 @@ Item {
         id: mainFlick
         property var theme: mainPage.theme
         anchors.fill: parent
-        LayoutMirroring.enabled: appController.language === "fa"
+        LayoutMirroring.enabled: mainPage.appController.language === "fa"
         LayoutMirroring.childrenInherit: true
         clip: true
         contentWidth: width
@@ -40,7 +43,7 @@ Item {
                 Layout.minimumWidth: 0
                 Text {
                     text: qsTr("PsiphonOverXray")
-                    color: theme.textColor
+                    color: mainPage.theme.textColor
                     font.pointSize: 17
                     font.bold: true
                     elide: Text.ElideRight
@@ -48,8 +51,8 @@ Item {
                     Layout.minimumWidth: 0
                 }
                 Text {
-                    text: "v" + appController.version
-                    color: theme.subTextColor
+                    text: "v" + mainPage.appController.version
+                    color: mainPage.theme.subTextColor
                     font.pointSize: 11
                     horizontalAlignment: Text.AlignLeft
                 }
@@ -85,15 +88,15 @@ Item {
                 property int elapsedSec: 0
                 property bool wasRunning: false
                 Connections {
-                    target: appController
+                    target: mainPage.appController
                     function onUiStateChanged() {
-                        if (appController.running && !heroColumn.wasRunning)
+                        if (mainPage.appController.running && !heroColumn.wasRunning)
                             heroColumn.elapsedSec = 0
-                        heroColumn.wasRunning = appController.running
+                        heroColumn.wasRunning = mainPage.appController.running
                     }
                 }
                 Timer {
-                    running: appController.running
+                    running: mainPage.appController.running
                     repeat: true
                     interval: 1000
                     onTriggered: heroColumn.elapsedSec++
@@ -119,8 +122,8 @@ Item {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: appController.running ? qsTr("Connected") : qsTr("Disconnected")
-                    color: appController.running ? "#16a34a" : theme.textColor
+                    text: mainPage.appController.running ? qsTr("Connected") : qsTr("Disconnected")
+                    color: mainPage.appController.running ? "#16a34a" : mainPage.theme.textColor
                     font.pointSize: 22
                     font.bold: true
                 }
@@ -128,15 +131,15 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    text: appController.psiphonConnecting
-                          ? qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
-                          : (appController.psiphonRunning
-                             ? qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                             : (appController.running
-                                ? qsTr("Engine: on (%1)").arg(appController.engineName)
-                                : (theme.hasSelectedConfig ? qsTr("Ready to connect")
+                    text: mainPage.appController.psiphonConnecting
+                          ? qsTr("Connecting to Psiphon (%1)...").arg(mainPage.appController.activeRegionCode)
+                          : (mainPage.appController.psiphonRunning
+                             ? qsTr("Psiphon: on (%1)").arg(mainPage.appController.activeRegionCode)
+                             : (mainPage.appController.running
+                                ? qsTr("Engine: on (%1)").arg(mainPage.appController.engineName)
+                                : (mainPage.theme.hasSelectedConfig ? qsTr("Ready to connect")
                                                            : qsTr("Add a config to get started"))))
-                    color: theme.subTextColor
+                    color: mainPage.theme.subTextColor
                     font.pointSize: 13
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -153,11 +156,11 @@ Item {
                         color: "transparent"
                         border.color: "#22c55e"
                         border.width: 2
-                        visible: appController.running
+                        visible: mainPage.appController.running
                         opacity: 0.0
                     }
                     SequentialAnimation {
-                        running: appController.running
+                        running: mainPage.appController.running
                         loops: Animation.Infinite
                         ParallelAnimation {
                             NumberAnimation { target: pulseRing; property: "scale"; from: 1.0; to: 1.25; duration: 1600; easing.type: Easing.OutCubic }
@@ -171,11 +174,11 @@ Item {
                         width: 112
                         height: 112
                         radius: 56
-                        color: appController.running ? "#16a34a" : (theme.darkMode ? "#1f2937" : "#ffffff")
-                        border.color: appController.running ? "#22c55e" : theme.accent
-                        border.width: appController.running ? 0 : 2
-                        gradient: appController.running ? powerGrad : null
-                        opacity: (appController.running || theme.hasSelectedConfig) ? 1.0 : 0.45
+                        color: mainPage.appController.running ? "#16a34a" : (mainPage.theme.darkMode ? "#1f2937" : "#ffffff")
+                        border.color: mainPage.appController.running ? "#22c55e" : mainPage.theme.accent
+                        border.width: mainPage.appController.running ? 0 : 2
+                        gradient: mainPage.appController.running ? powerGrad : null
+                        opacity: (mainPage.appController.running || mainPage.theme.hasSelectedConfig) ? 1.0 : 0.45
                         scale: powerMouse.pressed ? 0.96 : (powerMouse.containsMouse ? 1.04 : 1.0)
                         Behavior on scale { NumberAnimation { duration: 140 } }
                         Behavior on color { ColorAnimation { duration: 200 } }
@@ -185,11 +188,12 @@ Item {
                             GradientStop { position: 1.0; color: "#06b6d4" }
                         }
                         Canvas {
+                            id: connectSpinner
                             id: powerGlyph
                             anchors.centerIn: parent
                             width: 56
                             height: 56
-                            property color symColor: appController.running ? "white" : theme.accent
+                            property color symColor: mainPage.appController.running ? "white" : mainPage.theme.accent
                             onSymColorChanged: requestPaint()
                             Component.onCompleted: requestPaint()
                             onPaint: {
@@ -213,7 +217,7 @@ Item {
                             anchors.centerIn: parent
                             width: 76
                             height: 76
-                            visible: appController.psiphonConnecting
+                            visible: mainPage.appController.psiphonConnecting
                             onPaint: {
                                 var ctx = getContext("2d")
                                 ctx.reset()
@@ -228,24 +232,24 @@ Item {
                             RotationAnimation on rotation {
                                 from: 0; to: 360; duration: 900
                                 loops: Animation.Infinite
-                                running: visible
+                                running: connectSpinner.visible
                             }
                         }
                         MouseArea {
                             id: powerMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            enabled: (appController.running || theme.hasSelectedConfig)
-                                     && !appController.psiphonConnecting
+                            enabled: (mainPage.appController.running || mainPage.theme.hasSelectedConfig)
+                                     && !mainPage.appController.psiphonConnecting
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: appController.toggleConnect()
+                            onClicked: mainPage.appController.toggleConnect()
                         }
                     }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: appController.running ? qsTr("Disconnect") : qsTr("Connect")
-                    color: theme.subTextColor
+                    text: mainPage.appController.running ? qsTr("Disconnect") : qsTr("Connect")
+                    color: mainPage.theme.subTextColor
                     font.pointSize: 13
                     font.bold: true
                 }
@@ -253,7 +257,7 @@ Item {
                 // proxy/tunnel traffic totals + current rates.
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: appController.running
+                    visible: mainPage.appController.running
                     spacing: 8
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -261,7 +265,7 @@ Item {
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: heroColumn.fmtDuration(heroColumn.elapsedSec)
-                            color: theme.textColor
+                            color: mainPage.theme.textColor
                             font.pointSize: 15
                             font.bold: true
                         }
@@ -271,7 +275,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
                             text: qsTr("Duration")
-                            color: theme.subTextColor
+                            color: mainPage.theme.subTextColor
                             font.pointSize: 11
                         }
                     }
@@ -280,8 +284,8 @@ Item {
                         spacing: 0
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: heroColumn.fmtBytes(appController.downloadTotalBytes)
-                            color: theme.textColor
+                            text: heroColumn.fmtBytes(mainPage.appController.downloadTotalBytes)
+                            color: mainPage.theme.textColor
                             font.pointSize: 15
                             font.bold: true
                         }
@@ -290,8 +294,8 @@ Item {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
-                            text: qsTr("Download") + " · " + heroColumn.fmtBytes(appController.downloadRate) + "/s"
-                            color: theme.subTextColor
+                            text: qsTr("Download") + " · " + heroColumn.fmtBytes(mainPage.appController.downloadRate) + "/s"
+                            color: mainPage.theme.subTextColor
                             font.pointSize: 11
                         }
                     }
@@ -300,8 +304,8 @@ Item {
                         spacing: 0
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: heroColumn.fmtBytes(appController.uploadTotalBytes)
-                            color: theme.textColor
+                            text: heroColumn.fmtBytes(mainPage.appController.uploadTotalBytes)
+                            color: mainPage.theme.textColor
                             font.pointSize: 15
                             font.bold: true
                         }
@@ -310,8 +314,8 @@ Item {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
-                            text: qsTr("Upload") + " · " + heroColumn.fmtBytes(appController.uploadRate) + "/s"
-                            color: theme.subTextColor
+                            text: qsTr("Upload") + " · " + heroColumn.fmtBytes(mainPage.appController.uploadRate) + "/s"
+                            color: mainPage.theme.subTextColor
                             font.pointSize: 11
                         }
                     }
@@ -336,7 +340,7 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
-                        opacity: appController.running ? 1.0 : 0.55
+                        opacity: mainPage.appController.running ? 1.0 : 0.55
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.fillWidth: true
@@ -344,7 +348,7 @@ Item {
                             elide: Text.ElideRight
                             Layout.minimumWidth: 0
                             text: qsTr("TUN mode")
-                            color: theme.textColor
+                            color: mainPage.theme.textColor
                             font.pointSize: 13
                             font.bold: true
                         }
@@ -356,16 +360,16 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 15
-                                color: appController.tunMode
+                                color: mainPage.appController.tunMode
                                        ? (tunMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                       : (theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
+                                       : (mainPage.theme.darkMode ? (tunMouse.containsMouse ? "#4b5563" : "#374151")
                                                          : (tunMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
                                 Rectangle {
                                     width: 24
                                     height: 24
                                     radius: 12
                                     y: 3
-                                    x: (appController.tunMode !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                    x: (mainPage.appController.tunMode !== (mainPage.appController.language === "fa")) ? parent.width - 27 : 3
                                     color: "white"
                                     Behavior on x { NumberAnimation { duration: 160 } }
                                 }
@@ -374,16 +378,16 @@ Item {
                                 id: tunMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                enabled: appController.running
+                                enabled: mainPage.appController.running
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: appController.setTunMode(!appController.tunMode)
+                                onClicked: mainPage.appController.setTunMode(!mainPage.appController.tunMode)
                             }
                         }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
-                        opacity: appController.running ? 1.0 : 0.55
+                        opacity: mainPage.appController.running ? 1.0 : 0.55
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.fillWidth: true
@@ -391,7 +395,7 @@ Item {
                             elide: Text.ElideRight
                             Layout.minimumWidth: 0
                             text: qsTr("System proxy")
-                            color: theme.textColor
+                            color: mainPage.theme.textColor
                             font.pointSize: 13
                             font.bold: true
                         }
@@ -403,16 +407,16 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 15
-                                color: appController.systemProxyMode
+                                color: mainPage.appController.systemProxyMode
                                        ? (proxyMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                       : (theme.darkMode ? (proxyMouse.containsMouse ? "#4b5563" : "#374151")
+                                       : (mainPage.theme.darkMode ? (proxyMouse.containsMouse ? "#4b5563" : "#374151")
                                                          : (proxyMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
                                 Rectangle {
                                     width: 24
                                     height: 24
                                     radius: 12
                                     y: 3
-                                    x: (appController.systemProxyMode !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                    x: (mainPage.appController.systemProxyMode !== (mainPage.appController.language === "fa")) ? parent.width - 27 : 3
                                     color: "white"
                                     Behavior on x { NumberAnimation { duration: 160 } }
                                 }
@@ -421,16 +425,16 @@ Item {
                                 id: proxyMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                enabled: appController.running
+                                enabled: mainPage.appController.running
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: appController.setSystemProxyMode(!appController.systemProxyMode)
+                                onClicked: mainPage.appController.setSystemProxyMode(!mainPage.appController.systemProxyMode)
                             }
                         }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
-                        opacity: appController.running ? 1.0 : 0.55
+                        opacity: mainPage.appController.running ? 1.0 : 0.55
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.fillWidth: true
@@ -438,7 +442,7 @@ Item {
                             elide: Text.ElideRight
                             Layout.minimumWidth: 0
                             text: qsTr("Psiphon")
-                            color: theme.textColor
+                            color: mainPage.theme.textColor
                             font.pointSize: 13
                             font.bold: true
                         }
@@ -450,16 +454,16 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 15
-                                color: appController.usePsiphon
+                                color: mainPage.appController.usePsiphon
                                        ? (pSwitchMainMouse.containsMouse ? "#3b82f6" : "#2563eb")
-                                       : (theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
+                                       : (mainPage.theme.darkMode ? (pSwitchMainMouse.containsMouse ? "#4b5563" : "#374151")
                                                          : (pSwitchMainMouse.containsMouse ? "#9ca3af" : "#d1d5db"))
                                 Rectangle {
                                     width: 24
                                     height: 24
                                     radius: 12
                                     y: 3
-                                    x: (appController.usePsiphon !== (appController.language === "fa")) ? parent.width - 27 : 3
+                                    x: (mainPage.appController.usePsiphon !== (mainPage.appController.language === "fa")) ? parent.width - 27 : 3
                                     color: "white"
                                     Behavior on x { NumberAnimation { duration: 160 } }
                                 }
@@ -468,9 +472,9 @@ Item {
                                 id: pSwitchMainMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                enabled: appController.running
+                                enabled: mainPage.appController.running
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: appController.setUsePsiphon(!appController.usePsiphon)
+                                onClicked: mainPage.appController.setUsePsiphon(!mainPage.appController.usePsiphon)
                             }
                         }
                     }
@@ -478,26 +482,26 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
-                    color: theme.cardBorder
-                    visible: appController.usePsiphon
+                    color: mainPage.theme.cardBorder
+                    visible: mainPage.appController.usePsiphon
                 }
                 // Country tile: clicking it opens the country picker page.
                 // Hidden while the Psiphon switch is off.
                 Rectangle {
-                    visible: appController.usePsiphon
+                    visible: mainPage.appController.usePsiphon
                     Layout.fillWidth: true
                     Layout.preferredHeight: 52
                     radius: 10
-                    opacity: appController.running ? 1.0 : 0.55
+                    opacity: mainPage.appController.running ? 1.0 : 0.55
                     // Openable even while a tunnel is still connecting:
                     // picking another country then retargets the tunnel.
-                    color: (pTileMouse.containsMouse && appController.running)
-                           ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"
+                    color: (pTileMouse.containsMouse && mainPage.appController.running)
+                           ? (mainPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"
                     MouseArea {
                         id: pTileMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: appController.running
+                        enabled: mainPage.appController.running
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: mainPage.openPsiphonRequested()
                     }
@@ -511,7 +515,7 @@ Item {
                             Layout.fillWidth: true
                             Text {
                                 text: qsTr("Psiphon country")
-                                color: theme.textColor
+                                color: mainPage.theme.textColor
                                 font.pointSize: 13
                                 font.bold: true
                                 Layout.minimumWidth: 0
@@ -519,26 +523,26 @@ Item {
                             }
                             Text {
                                 text: {
-                                    if (appController.psiphonConnecting)
-                                        return qsTr("Connecting to Psiphon (%1)...").arg(appController.activeRegionCode)
-                                    if (appController.psiphonRunning)
-                                        return qsTr("Psiphon: on (%1)").arg(appController.activeRegionCode)
-                                    var idx = appController.selectedRegionIndex
-                                    if (idx < 0 || idx >= appController.regions.length)
+                                    if (mainPage.appController.psiphonConnecting)
+                                        return qsTr("Connecting to Psiphon (%1)...").arg(mainPage.appController.activeRegionCode)
+                                    if (mainPage.appController.psiphonRunning)
+                                        return qsTr("Psiphon: on (%1)").arg(mainPage.appController.activeRegionCode)
+                                    var idx = mainPage.appController.selectedRegionIndex
+                                    if (idx < 0 || idx >= mainPage.appController.regions.length)
                                         return qsTr("Psiphon: ready — pick a country")
-                                    var r = appController.regions[idx]
+                                    var r = mainPage.appController.regions[idx]
                                     return r.flag + " " + r.name + " (" + r.code + ")"
                                 }
-                                color: theme.subTextColor
+                                color: mainPage.theme.subTextColor
                                 font.pointSize: 11
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
                         }
                         Text {
-                            text: appController.language === "fa" ? "‹" : "›"
-                            visible: appController.running
-                            color: theme.subTextColor
+                            text: mainPage.appController.language === "fa" ? "‹" : "›"
+                            visible: mainPage.appController.running
+                            color: mainPage.theme.subTextColor
                             font.pointSize: 20
                             font.bold: true
                         }
@@ -560,7 +564,7 @@ Item {
                     Layout.fillWidth: true
                     Text {
                         text: qsTr("Configs")
-                        color: theme.textColor
+                        color: mainPage.theme.textColor
                         font.pointSize: 15
                         font.bold: true
                     }
@@ -589,32 +593,33 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: appController.configRows
+                    model: mainPage.appController.configRows
                     currentIndex: -1
                     delegate: Rectangle {
+                        id: cfgDelegate
                         required property var model
                         width: ListView.view.width
                         height: model.isGroup ? 30 : 40
                         radius: 9
-                        color: model.isGroup ? (cfgMouse.containsMouse ? (theme.darkMode ? "#1f2937" : "#e5e7eb") : "transparent")
-                             : (model.selected ? (theme.darkMode ? "#1e3a5f" : "#dbeafe")
-                                : (cfgMouse.containsMouse ? (theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"))
+                        color: model.isGroup ? (cfgMouse.containsMouse ? (mainPage.theme.darkMode ? "#1f2937" : "#e5e7eb") : "transparent")
+                             : (model.selected ? (mainPage.theme.darkMode ? "#1e3a5f" : "#dbeafe")
+                                : (cfgMouse.containsMouse ? (mainPage.theme.darkMode ? "#1f2937" : "#f3f4f6") : "transparent"))
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
                             anchors.rightMargin: 10
                             spacing: 8
                             Text {
-                                visible: !model.isGroup && model.selected
+                                visible: !cfgDelegate.model.isGroup && cfgDelegate.model.selected
                                 text: "✓"
-                                color: theme.accent
+                                color: mainPage.theme.accent
                                 font.bold: true
                                 font.pointSize: 14
                             }
                             Text {
-                                text: (model.collapsed ? "▸ " : "▾ ") + model.name
-                                visible: model.isGroup
-                                color: cfgMouse.containsMouse ? theme.textColor : theme.subTextColor
+                                text: (cfgDelegate.model.collapsed ? "▸ " : "▾ ") + cfgDelegate.model.name
+                                visible: cfgDelegate.model.isGroup
+                                color: cfgMouse.containsMouse ? mainPage.theme.textColor : mainPage.theme.subTextColor
                                 font.bold: true
                                 font.pointSize: 13
                                 Layout.fillWidth: true
@@ -622,66 +627,66 @@ Item {
                                 elide: Text.ElideRight
                             }
                             Text {
-                                text: model.name
-                                visible: !model.isGroup
-                                color: theme.textColor
+                                text: cfgDelegate.model.name
+                                visible: !cfgDelegate.model.isGroup
+                                color: mainPage.theme.textColor
                                 font.pointSize: 13
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignLeft
                                 elide: Text.ElideRight
                             }
                             Text {
-                                text: model.pingText
-                                visible: !model.isGroup && model.pingText !== ""
-                                color: model.pingColor
+                                text: cfgDelegate.model.pingText
+                                visible: !cfgDelegate.model.isGroup && cfgDelegate.model.pingText !== ""
+                                color: cfgDelegate.model.pingColor
                                 font.pointSize: 12
-                                font.bold: model.pingTimeout
+                                font.bold: cfgDelegate.model.pingTimeout
                             }
                         }
                         MouseArea {
                             id: cfgMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: model.isGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            cursorShape: cfgDelegate.model.isGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
-                                if (model.isGroup) {
+                                if (cfgDelegate.model.isGroup) {
                                     if (mouse.button === Qt.RightButton)
                                         groupMenu.popup()
                                     else if (mouse.button === Qt.LeftButton)
-                                        appController.toggleGroup(model.entryIndex)
+                                        mainPage.appController.toggleGroup(cfgDelegate.model.entryIndex)
                                     return;
                                 }
                                 if (mouse.button === Qt.RightButton) {
                                     configMenu.popup()
                                 } else {
-                                    appController.selectConfig(model.flatIndex)
+                                    mainPage.appController.selectConfig(cfgDelegate.model.flatIndex)
                                 }
                             }
                             Menu {
                                 id: groupMenu
                                 MenuItem {
                                     text: qsTr("Ping all in this subscription")
-                                    onTriggered: appController.pingSubscriptionEntry(model.entryIndex)
+                                    onTriggered: mainPage.appController.pingSubscriptionEntry(cfgDelegate.model.entryIndex)
                                 }
                                 MenuItem {
                                     text: qsTr("Update subscription")
-                                    onTriggered: appController.updateSubscriptionEntry(model.entryIndex)
+                                    onTriggered: mainPage.appController.updateSubscriptionEntry(cfgDelegate.model.entryIndex)
                                 }
                                 MenuItem {
                                     text: qsTr("Delete subscription")
-                                    onTriggered: appController.deleteSubscriptionEntry(model.entryIndex)
+                                    onTriggered: mainPage.appController.deleteSubscriptionEntry(cfgDelegate.model.entryIndex)
                                 }
                             }
                             Menu {
                                 id: configMenu
                                 MenuItem {
                                     text: qsTr("Ping this config")
-                                    onTriggered: appController.pingConfig(model.flatIndex)
+                                    onTriggered: mainPage.appController.pingConfig(cfgDelegate.model.flatIndex)
                                 }
                                 MenuItem {
                                     text: qsTr("Delete")
-                                    onTriggered: appController.deleteConfig(model.flatIndex)
+                                    onTriggered: mainPage.appController.deleteConfig(cfgDelegate.model.flatIndex)
                                 }
                             }
                         }
@@ -690,7 +695,7 @@ Item {
                         anchors.centerIn: parent
                         visible: configList.count === 0
                         text: qsTr("No configs yet. Use Add to import a subscription or a single config.")
-                        color: theme.subTextColor
+                        color: mainPage.theme.subTextColor
                         font.pointSize: 13
                     }
                 }
@@ -699,11 +704,11 @@ Item {
                     spacing: 8
                     PButton { theme: mainFlick.theme
                         text: qsTr("Ping selected")
-                        onClicked: appController.pingSelected()
+                        onClicked: mainPage.appController.pingSelected()
                     }
                     PButton { theme: mainFlick.theme
                         text: qsTr("Ping all")
-                        onClicked: appController.pingAllConfigs()
+                        onClicked: mainPage.appController.pingAllConfigs()
                     }
                     Item { Layout.fillWidth: true }
                 }
@@ -714,14 +719,17 @@ Item {
     }
 
     SubscriptionDialog { theme: mainPage.theme
+        appController: mainPage.appController
         id: subDialog
     }
 
     SingleConfigDialog { theme: mainPage.theme
+        appController: mainPage.appController
         id: singleDialog
     }
 
     SettingsDialog { theme: mainPage.theme
+        appController: mainPage.appController
         id: settingsDialog
     }
 }
