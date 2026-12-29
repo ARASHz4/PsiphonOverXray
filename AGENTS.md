@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.130** (branch `main`).
+exit region. Current version: **0.3.131** (branch `main`).
 
 ## Runtime flow
 
@@ -561,6 +561,26 @@ Each Psiphon config is generated from the official PsiphonLinux template
 (public key for verifying the server list signature). Per-instance dynamic
 fields: ports, `EgressRegion`, a separate `DataRootDirectory`, and
 `UpstreamProxyURL` (the engine SOCKS).
+
+## App icons (per platform)
+
+- Source: `PsiphonOverXray.svg` (rounded-rect artwork, transparent
+  corners). `.icns` (macOS) and `.ico` (Windows, 16..256 PNG entries)
+  are generated from it by rendering at each size with an explicit
+  rounded-rect clip — Qt's QSvgRenderer does not reliably apply the
+  SVG clipPath, and rendering on an opaque/white background leaves
+  square white corners in the Dock. Regenerate both together whenever
+  the SVG changes.
+- macOS: **no `setWindowIcon`** (main.cpp) — the Dock/Finder icon stays
+  the bundle `.icns` (system squircle) for the whole run; setting a
+  window icon replaces the NSApplication icon at launch with a square
+  pixmap. The menu-bar (tray) icon is a template/mask image
+  (`QIcon::setIsMask(true)`, droplet silhouette, state in alpha/shape)
+  so the system tints it; color tray icons there render as-is.
+- Windows: `setWindowIcon(:/icons/PsiphonOverXray.ico)` (multi-size)
+  so the QML window/taskbar button has an icon; the exe-embedded
+  `ICON` resource alone does not reach the QML window. Linux keeps
+  the SVG window icon.
 
 ## Versioning and release checklist (standing rule)
 

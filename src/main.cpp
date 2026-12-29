@@ -19,9 +19,19 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("PsiphonOverXray"));
     app.setOrganizationName(QStringLiteral("Local"));
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
-    // Taskbar/window icon (the exe-embedded .ico alone does not reach the
-    // QML window on Windows, so the taskbar button showed no icon).
+    // Window/taskbar icon, per platform:
+    //  - macOS: none. The Dock/Finder icon must stay the bundle .icns
+    //    (system-rounded squircle) for the whole run; setWindowIcon()
+    //    would replace the NSApplication icon at launch with a square
+    //    pixmap, so the Dock icon visibly changed and lost its rounding.
+    //  - Windows: the multi-size .ico (exe-embedded ICON alone does not
+    //    reach the QML window, so the taskbar button showed no icon).
+    //  - elsewhere: the SVG source.
+#if defined(Q_OS_WIN)
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/PsiphonOverXray.ico")));
+#elif !defined(Q_OS_MACOS)
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/PsiphonOverXray.svg")));
+#endif
 
     // Single-instance guard: two copies running at once fight over the
     // fixed engine/TUN ports (18080/1081/utun100) and the second one's
