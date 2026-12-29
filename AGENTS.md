@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.122** (branch `main`).
+exit region. Current version: **0.3.124** (branch `main`).
 
 ## Runtime flow
 
@@ -190,12 +190,14 @@ CI, which the conditional copy tolerates.
 
 - The main UI is `qml/main.qml` (Qt Quick Controls): automatic light/dark
   theme from the system palette, top-to-bottom flow — configs → Connect →
-  Psiphon region list → status pills → log. `.qmllint.ini` disables the
-  `UnqualifiedAccess` category project-wide (the file intentionally uses
-  unqualified outer-id/context-property access from nested components;
-  `pragma ComponentBehavior: Bound` would require restructuring them).
+  Psiphon region list → status pills → log. All QML files carry
+  `pragma ComponentBehavior: Bound` and `.qmllint.ini` keeps
+  `UnqualifiedAccess=warning` with zero warnings (outer access is
+  id-qualified, delegates declare required properties).
 - `AppController` (plain QObject, no widget window) is the single QML
-  controller (`appController` context property): it owns all logic and
+  controller (injected by main.cpp as the root window's initial
+  `appController` property via `QQmlComponent::createWithInitialProperties`,
+  then forwarded as a required property — no context property): it owns all logic and
   the `Q_PROPERTY` / `Q_INVOKABLE` surface — config/region models, ping
   results, connection state, log text. QML is the only UI. **Every method QML calls must be
   `Q_INVOKABLE`** (including property setters used as functions and

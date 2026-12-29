@@ -3,7 +3,9 @@
 #include <QLibraryInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QEventLoop>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickWindow>
 
@@ -63,12 +65,33 @@ int main(int argc, char *argv[])
     // Dev builds: fall back to the Qt installation's qml import path.
     engine.addImportPath(QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/qml"));
     engine.addImportPath(QLibraryInfo::path(QLibraryInfo::Qml2ImportsPath));
-    engine.rootContext()->setContextProperty(QStringLiteral("appController"), &controller);
-    engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
-    if (engine.rootObjects().isEmpty())
+    // No context property: the controller is passed as an initial
+    // property of the root window (main.qml declares it and forwards it
+    // explicitly), keeping every QML file Bound-clean with no lint
+    // suppression.
+    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/qml/main.qml")));
+    if (component.status() != QQmlComponent::Ready) {
+        // Local imports can still make the component load asynchronously;
+        // createWithInitialProperties requires Ready, so wait for the
+        // status change (QQmlApplicationEngine::load handles this itself).
+        QEventLoop loop;
+        QObject::connect(&component, &QQmlComponent::statusChanged, &loop,
+                         [&](QQmlComponent::Status status) {
+                             if (status == QQmlComponent::Ready
+                                 || status == QQmlComponent::Error)
+                                 loop.quit();
+                         });
+        loop.exec();
+    }
+    if (component.status() != QQmlComponent::Ready)
+        return -1;
+    QObject *rootObj = component.createWithInitialProperties(
+        {{QStringLiteral("appController"), QVariant::fromValue(&controller)}},
+        engine.rootContext());
+    if (!rootObj)
         return -1;
 
-    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    auto *window = qobject_cast<QQuickWindow *>(rootObj);
     controller.setQmlWindow(window);
     const bool maximized = controller.restoreWindowState(window); // saved size/position/maximized state
     if (window) {
