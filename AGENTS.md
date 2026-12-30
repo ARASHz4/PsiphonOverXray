@@ -156,18 +156,43 @@ resources/                 helper binaries (git-ignored, copied next to the
   x-coordinate positioning (switch knobs) is not mirrored by Qt — those
   bindings XOR with the layout direction explicitly.
 - App version single source: `project VERSION` in `CMakeLists.txt`, generated
-  into `Version.h`, the bundle `Info.plist`, the About dialog, the tray
-  tooltip and the UI version label.
+  into `Version.h`, the bundle `Info.plist` and the About page (the version
+  number is displayed only there).
 
 ## Build
 
-One-shot build + test + deploy + sign (macOS; Linux builds without
-`macdeployqt`): `scripts/build-deploy.sh` (`--help` for flags;
-`--launch-test` adds a 5-second launch smoke test). The script
-auto-fetches official `xray`, `sing-box` and `tun2proxy` release binaries
-into `resources/` when missing (versions pinned in the script, env
-overridable) before configuring; `psiphon-tunnel-core` has no prebuilt
-download and must be placed there manually.
+One-shot build + test + deploy + sign: `scripts/build-deploy.sh`
+(`--help` for flags; `--launch-test` adds a 5-second launch smoke test).
+Build tree (`build/`, CMake) and distributables (`dist/`) are separate
+folders (`BUILD_DIR`/`DIST_DIR` overridable). Before configuring, the
+script ensures every helper binary in `resources/`: official `xray`,
+`sing-box` and `tun2proxy` releases are fetched when missing (versions
+pinned in the script, env overridable; tun2proxy is skipped on Windows),
+and `psiphon-tunnel-core` — which has no prebuilt download — is built
+from the official Psiphon source with Go (`go build ./ConsoleClient`,
+source tarball cached under `build/psiphon-core-src/`; needs `go` and
+network the first time). Packaging (into `dist/`): macOS gets a DMG by
+default (app + `/Applications` shortcut, custom background from
+`packaging/macos/dmg-background*.png`, Finder-automated icon layout;
+`--no-dmg` skips); Windows gets an Inno Setup installer from
+`packaging/windows/PsiphonOverXray.iss` (sidebar art
+`wizard-sidebar.bmp`, needs ISCC; `--setup` makes it mandatory,
+`--no-setup` skips); Linux packages are opt-in per run with `--deb`,
+`--rpm`, `--appimage` or `--packages` (all three; `.desktop`/spec live in
+`packaging/linux/`).
+
+CI/CD: `.github/workflows/build.yml` is the fast PR/push gate (cmake
+build + `ctest` on all three OSes). `.github/workflows/release.yml` is
+the packaging pipeline: pushing a tag `vX.Y.Z` matching the CMake
+`project VERSION` (enforced) runs `scripts/build-deploy.sh` for both
+architectures on every OS (macOS arm64 + Intel via `macos-15-intel`,
+Windows x64 + ARM64 via `windows-11-arm`, Linux x64 + ARM64 via
+`ubuntu-24.04-arm`; DMG/Inno/package file names carry the arch), caches
+the git-ignored helper binaries
++ psiphon source between runs, and attaches every `dist/` artifact to
+the GitHub Release for the tag. Manual `workflow_dispatch` runs only
+build and upload workflow artifacts (no release). The macOS DMG's
+Finder layout automation is best-effort in CI (plain layout fallback).
 
 This repo is public: **no machine-specific absolute paths** (user home,
 local SDK locations) in source, scripts or docs — locate Qt/CMake from

@@ -1,0 +1,115 @@
+name: release
+
+# Tag-driven packaging pipeline: push a tag matching the CMake project
+# VERSION (e.g. v0.3.151) and every OS job builds + packages via
+# scripts/build-deploy.sh (macOS DMG, Windows Inno Setup installer,
+# Linux deb+rpm+AppImage), then a release job attaches all dist/
+# artifacts to the GitHub Release for the tag. Manual runs
+# (workflow_dispatch) only build and upload workflow artifacts.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: package (${{ matrix.os }}, ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+          - os: windows-latest
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
+          - os: ubuntu-latest
+            arch: x64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libegl1 libxkbcommon-dev \
+            libfontconfig1-dev libdbus-1-dev rpm
+
+      - name: Install Inno Setup (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      # Helper binaries are git-ignored; cache them (and the downloaded
+      # psiphon-core source tree) between runs. The key tracks the pinned
+      # tool versions inside the deploy script.
+      - name: Cache helper binaries and psiphon source
+        uses: actions/cache@v4
+        with:
+          path: |
+            resources
+            build/psiphon-core-src
+          key: helpers-${{ matrix.os }}-${{ hashFiles('scripts/build-deploy.sh') }}
+          restore-keys: |
+            helpers-${{ matrix.os }}-
+
+      - name: Build + package
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            scripts/build-deploy.sh --packages
+          else
+            scripts/build-deploy.sh
+          fi
+
+      - name: Upload distributables
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify tag matches CMake version
+        shell: bash
+        run: |
+          ver="$(sed -n 's/.*project(PsiphonOverXray VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$ver" != "$tag" ]; then
+            echo "Tag v$tag does not match CMake project version $ver" >&2
+            exit 1
+          fi
+          echo "Releasing PsiphonOverXray $ver"
+
+      - name: Collect artifacts from all OS jobs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release with packages attached
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
