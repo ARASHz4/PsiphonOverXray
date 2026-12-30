@@ -13,5 +13,9 @@
   </defs>
   <rect x="0" y="0" width="1024" height="1024" rx="230" ry="230" fill="url(#bg)"/>
   <path fill="#ffffff" d="M512 94 L826 205 L826 503 C826 751 695 872 512 936 C329 872 198 751 198 503 L198 205 Z"/>
-  <text x="512" y="515" font-family="'Arial Rounded MT Bold', 'Arial Rounded Bold', Arial, sans-serif" font-size="660" font-weight="bold" fill="url(#bg)" text-anchor="middle" dominant-baseline="central">P</text>
+  <!-- Explicit baseline (y=747 for font-size 660) instead of
+       dominant-baseline, which some renderers ignore (letter then sits
+       too high); x=501 compensates the glyph's side bearings so the ink
+       itself is centered in the shield, matching the generated assets. -->
+  <text x="501" y="747" font-family="'Arial Rounded MT Bold', 'Arial Rounded Bold', Arial, sans-serif" font-size="660" font-weight="bold" fill="url(#bg)" text-anchor="middle">P</text>
 </svg>
