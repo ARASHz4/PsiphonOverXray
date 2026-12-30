@@ -172,6 +172,15 @@ Item {
                         toolName: "tun2proxy"
                         toolVersion: aboutPage.appController.tun2ProxyVersion
                     }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: aboutPage.theme.cardBorder
+                    }
+                    ToolRow { theme: aboutPage.theme
+                        toolName: "psiphon-tunnel-core"
+                        toolVersion: aboutPage.appController.psiphonVersion
+                    }
                     RowLayout {
                         Layout.fillWidth: true
                         Item { Layout.fillWidth: true }

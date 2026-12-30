@@ -68,6 +68,7 @@ public:
     Q_PROPERTY(QString xrayVersion READ xrayVersion NOTIFY toolVersionsChanged)
     Q_PROPERTY(QString singBoxVersion READ singBoxVersion NOTIFY toolVersionsChanged)
     Q_PROPERTY(QString tun2ProxyVersion READ tun2ProxyVersion NOTIFY toolVersionsChanged)
+    Q_PROPERTY(QString psiphonVersion READ psiphonVersion NOTIFY toolVersionsChanged)
     Q_PROPERTY(QString logText READ logText NOTIFY logChanged)
     Q_PROPERTY(QVariantList configRows READ configRows NOTIFY uiStateChanged)
     Q_PROPERTY(QVariantList regions READ regionRows NOTIFY uiStateChanged)
@@ -103,6 +104,7 @@ public:
     QString xrayVersion() const { return m_xrayVersion; }
     QString singBoxVersion() const { return m_singBoxVersion; }
     QString tun2ProxyVersion() const { return m_tun2ProxyVersion; }
+    QString psiphonVersion() const { return m_psiphonVersion; }
     // (Re)query the bundled helper binaries' version strings asynchronously
     // (`xray version`, `sing-box version`, `tun2proxy --version`); results
     // land in the *Version properties above. Called by the About page.
@@ -179,6 +181,7 @@ private:
     void startAll();
     void stopAll();
     void queryToolVersion(const QString &binName, const QStringList &args, QString &dest);
+    void queryPsiphonVersion();
     void toggleConnection();
     void quitApp();
     void deleteConfigAtFlat(int flat);
@@ -232,6 +235,7 @@ private:
     QString m_xrayVersion;
     QString m_singBoxVersion;
     QString m_tun2ProxyVersion;
+    QString m_psiphonVersion;
     bool m_wantConnected = false;  // user asked for a live session (watchdog restarts dropped parts)
     bool m_watchdogCooling = false;
     int m_watchdogMisses = 0;

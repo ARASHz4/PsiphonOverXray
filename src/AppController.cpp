@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QPointer>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QSettings>
@@ -45,10 +46,46 @@ void AppController::refreshToolVersions()
     m_xrayVersion.clear();
     m_singBoxVersion.clear();
     m_tun2ProxyVersion.clear();
+    m_psiphonVersion.clear();
     emit toolVersionsChanged();
     queryToolVersion(QStringLiteral("xray"), {QStringLiteral("version")}, m_xrayVersion);
     queryToolVersion(QStringLiteral("sing-box"), {QStringLiteral("version")}, m_singBoxVersion);
     queryToolVersion(QStringLiteral("tun2proxy"), {QStringLiteral("--version")}, m_tun2ProxyVersion);
+    queryPsiphonVersion();
+}
+
+void AppController::queryPsiphonVersion()
+{
+    // psiphon-tunnel-core's `--version` only prints labeled Build fields
+    // (empty in local builds — no numeric release there). The exact build
+    // identity is embedded in the binary as Go module build info
+    // ("mod github.com/Psiphon-Labs/psiphon-tunnel-core vX.Y.Z" or the
+    // pseudo-version v0.0.0-<commit date>-<hash> for untagged builds), so
+    // scan the binary for that line: tagged builds show the plain number,
+    // untagged ones show "<commit date> · <short hash>".
+    const QString bin = m_proc ? m_proc->findBinary(QStringLiteral("psiphon-tunnel-core")) : QString();
+    if (bin.isEmpty()) {
+        m_psiphonVersion = trText("Not found");
+        emit toolVersionsChanged();
+        return;
+    }
+    QFile f(bin);
+    if (f.open(QIODevice::ReadOnly)) {
+        const QString text = QString::fromLatin1(f.readAll());
+        const QRegularExpression re(
+            QStringLiteral("Psiphon-Labs/psiphon-tunnel-core\\s+v(?:0\\.0\\.0-(\\d{4})(\\d{2})(\\d{2})\\d{6}-([0-9a-f]+)|(\\d+\\.\\d+\\.\\d+))"));
+        const QRegularExpressionMatch m = re.match(text);
+        if (m.hasMatch()) {
+            m_psiphonVersion = !m.captured(5).isEmpty()
+                                   ? m.captured(5)
+                                   : QStringLiteral("%1-%2-%3 · %4")
+                                         .arg(m.captured(1), m.captured(2), m.captured(3), m.captured(4).left(8));
+            emit toolVersionsChanged();
+            return;
+        }
+    }
+    // Fallback: parse the Revision field of `--version` output when present.
+    queryToolVersion(QStringLiteral("psiphon-tunnel-core"), {QStringLiteral("--version")}, m_psiphonVersion);
 }
 
 void AppController::queryToolVersion(const QString &binName, const QStringList &args, QString &dest)
@@ -77,7 +114,15 @@ void AppController::queryToolVersion(const QString &binName, const QStringList &
         QString out = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
         if (out.isEmpty())
             out = QString::fromUtf8(proc->readAllStandardError()).trimmed();
-        settle(out.isEmpty() ? trText("Unknown") : out.split(QLatin1Char('\n')).first().trimmed());
+        if (out.isEmpty()) {
+            settle(trText("Unknown"));
+            return;
+        }
+        // Show only the numeric version (e.g. "26.12.22"), not the whole
+        // banner line ("Xray 26.12.22 (Xray, Penetrates Everything.) ...").
+        const QRegularExpression numRe(QStringLiteral("(\\d+\\.\\d+\\.\\d+)"));
+        const QRegularExpressionMatch num = numRe.match(out);
+        settle(num.hasMatch() ? num.captured(1) : out.split(QLatin1Char('\n')).first().trimmed());
     });
     connect(proc, &QProcess::errorOccurred, this, [this, settle](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
