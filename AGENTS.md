@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.131** (branch `main`).
+exit region. Current version: **0.3.157** (branch `main`).
 
 ## Runtime flow
 
@@ -615,10 +615,15 @@ fields: ports, `EgressRegion`, a separate `DataRootDirectory`, and
 - macOS: **no `setWindowIcon`** (main.cpp) — the Dock/Finder icon stays
   the bundle `.icns` (system squircle) for the whole run; setting a
   window icon replaces the NSApplication icon at launch with a square
-  pixmap. The menu-bar (tray) icon is a template/mask image
-  (`QIcon::setIsMask(true)`, shield+"P" silhouette drawn in
-  `TrayManager::makeIcon`, state in alpha/shape)
-  so the system tints it; color tray icons there render as-is.
+  pixmap. The menu-bar (tray) icon is a template/mask (tint) image
+  (`QIcon::setIsMask(true)` in `TrayManager::makeIcon`): a monochrome
+  shield+"P" silhouette the system tints to match the menu bar — color
+  icons there are wrong (the 0.3.155 color-dot experiment was reverted
+  in 0.3.156; tint is per-image, so a tinted shield with a colored dot
+  cannot exist in one icon). State is encoded in the silhouette's
+  opacity only (since 0.3.157, after the user rejected dot/notch
+  indicators as invisible clutter): faint shield (alpha ~115) when
+  disconnected, solid full-opacity shield when connected. No dot.
 - Windows: `setWindowIcon(:/icons/PsiphonOverXray.ico)` (multi-size)
   so the QML window/taskbar button has an icon; the exe-embedded
   `ICON` resource alone does not reach the QML window. Linux keeps

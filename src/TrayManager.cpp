@@ -32,12 +32,12 @@ TrayManager::TrayManager(QObject *parent) : QObject(parent)
 QIcon TrayManager::makeIcon(bool connected, bool psiphon)
 {
 #if defined(Q_OS_MACOS)
-    // macOS menu-bar extras must be template (mask) images: a monochrome
-    // silhouette whose alpha the system tints black/white to match the
-    // menu bar. A color image renders as-is (a big colored square) and
-    // never adapts. State is encoded in the silhouette itself: faint
-    // when disconnected, solid when connected, solid + a punched badge
-    // dot at the lower-right when the Psiphon tunnel is on.
+    // macOS menu-bar extras must be template (mask/tint) images: the
+    // system tints the silhouette black/white to match the menu bar.
+    // Color is impossible in that mode (tint is per-image: a colored dot
+    // on a tinted shield cannot exist), so state is encoded purely in
+    // the silhouette's opacity: faint shield when disconnected, solid
+    // (full-opacity) shield when connected. No dot/notch at all.
     const int px = 36; // 18pt @2x
     QPixmap pix(px, px);
     pix.fill(Qt::transparent);
@@ -70,8 +70,6 @@ QIcon TrayManager::makeIcon(bool connected, bool psiphon)
         painter.setPen(Qt::black);
         painter.drawText(QRectF(8, 7, 20, 22), Qt::AlignCenter, QStringLiteral("P"));
     }
-    if (connected && psiphon)
-        painter.drawEllipse(QPointF(28, 28), 4.2, 4.2);
     painter.end();
     pix.setDevicePixelRatio(2.0); // 36px backing for an 18pt menu-bar slot
     QIcon icon;
