@@ -110,7 +110,7 @@ Rectangle {
                      ? qsTr("Psiphon: on (%1)").arg(sidebar.appController.activeRegionCode)
                      : qsTr("Engine: on (%1)").arg(sidebar.appController.engineName))
                   : qsTr("Disconnected")
-            dotColor: sidebar.appController.running ? sidebar.theme.success : sidebar.theme.subTextColor
+            dotColor: sidebar.appController.running ? sidebar.theme.success : sidebar.theme.danger
         }
         Rectangle {
             visible: sidebar.compact
@@ -119,7 +119,7 @@ Rectangle {
             Layout.preferredWidth: 10
             Layout.preferredHeight: 10
             radius: 5
-            color: sidebar.appController.running ? sidebar.theme.success : sidebar.theme.subTextColor
+            color: sidebar.appController.running ? sidebar.theme.success : sidebar.theme.danger
         }
 
         NavButton {

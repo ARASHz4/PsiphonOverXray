@@ -54,22 +54,21 @@ Item {
                 onOpenLogRequested: shell.go(2)
             }
 
+            // No per-page Back buttons: the persistent sidebar (always
+            // visible) is the way back to Home from every route.
             PsiphonPage {
                 theme: shell.theme
                 appController: shell.appController
-                onBackRequested: shell.go(0)
             }
 
             LogPage {
                 theme: shell.theme
                 appController: shell.appController
-                onBackRequested: shell.go(0)
             }
 
             SettingsPage {
                 theme: shell.theme
                 appController: shell.appController
-                onBackRequested: shell.go(0)
             }
         }
     }

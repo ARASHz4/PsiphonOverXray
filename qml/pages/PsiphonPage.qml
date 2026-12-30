@@ -13,7 +13,6 @@ Item {
     id: psiphonPage
     required property Theme theme
     required property var appController
-    signal backRequested()
     LayoutMirroring.enabled: psiphonPage.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
     Rectangle {
@@ -27,10 +26,6 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
-            PButton { theme: psiphonPage.theme
-                text: "‹ " + qsTr("Back")
-                onClicked: psiphonPage.backRequested()
-            }
             Text {
                 text: qsTr("Psiphon")
                 color: psiphonPage.theme.textColor

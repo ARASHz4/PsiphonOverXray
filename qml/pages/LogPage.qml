@@ -11,7 +11,6 @@ Item {
     id: logPage
     required property Theme theme
     required property var appController
-    signal backRequested()
     LayoutMirroring.enabled: logPage.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
     Rectangle {
@@ -25,10 +24,6 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
-            PButton { theme: logPage.theme
-                text: "‹ " + qsTr("Back")
-                onClicked: logPage.backRequested()
-            }
             Text {
                 text: qsTr("Log")
                 color: logPage.theme.textColor

@@ -18,7 +18,6 @@ Item {
     id: settingsPage
     required property Theme theme
     required property var appController
-    signal backRequested()
     LayoutMirroring.enabled: settingsPage.appController.language === "fa"
     LayoutMirroring.childrenInherit: true
 
@@ -212,7 +211,7 @@ Item {
                     anchors.centerIn: parent
                     text: rowCard.icon
                     color: rowCard.selected ? settingsPage.theme.onAccentColor : settingsPage.theme.accent
-                    font.pointSize: 16
+                    font.pointSize: 19
                     font.bold: true
                 }
             }
@@ -282,14 +281,11 @@ Item {
             height: Math.max(implicitHeight, flick.height - 44)
             spacing: 18
 
-            // Header: back (like the other pages) + title block.
+            // Header: title block (no Back button — the sidebar is always
+            // visible and navigates Home from any route).
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                PButton { theme: settingsPage.theme
-                    text: "‹ " + qsTr("Back")
-                    onClicked: settingsPage.backRequested()
-                }
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true

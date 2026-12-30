@@ -44,10 +44,11 @@ qml/
     NavButton.qml          one sidebar route row (icon + label, pill select)
   pages/
     MainPage.qml           config list, Connect, TUN row, status (signals open other pages)
-    PsiphonPage.qml        region list page (backRequested signal)
-    LogPage.qml            log page (backRequested signal)
+    PsiphonPage.qml        region list page (no Back button: the persistent
+                           sidebar navigates Home from every route)
+    LogPage.qml            log page (same, no Back button)
     SettingsPage.qml       settings page (route 3; category rail + detail
-                           panes with selectable cards, backRequested signal)
+                           panes with selectable cards)
   components/
     PButton.qml            custom button (explicit colors, style-independent)
     Card.qml               themed card surface
