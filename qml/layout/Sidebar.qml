@@ -18,7 +18,6 @@ Rectangle {
     // is always < 640, so it cannot decide this itself).
     property bool compact: false
     signal navigated(int index)
-    signal settingsRequested()
 
     Layout.preferredWidth: compact ? 60 : 208
     Layout.fillHeight: true
@@ -72,7 +71,7 @@ Rectangle {
         }
 
         // Route rows. Indices are the shell's route table:
-        // 0 home (configs + connect), 1 Psiphon country, 2 log.
+        // 0 home (configs + connect), 1 Psiphon country, 2 log, 3 settings.
         NavButton {
             theme: sidebar.theme
             icon: "⌂"
@@ -127,9 +126,9 @@ Rectangle {
             theme: sidebar.theme
             icon: "⚙"
             label: qsTr("Settings")
-            selected: false
+            selected: sidebar.currentIndex === 3
             compact: sidebar.compact
-            onClicked: sidebar.settingsRequested()
+            onClicked: sidebar.navigated(3)
         }
     }
 }

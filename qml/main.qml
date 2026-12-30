@@ -46,19 +46,12 @@ Window {
     }
 
     // App shell: persistent sidebar + kept-alive routed screens
-    // (layout/AppShell.qml). Settings lives here, not on a page,
-    // because the sidebar's Settings row opens it from any route.
+    // (layout/AppShell.qml). Settings is route 3 in the shell, opened
+    // from the sidebar's Settings row like every other screen.
     AppShell {
         anchors.fill: parent
         theme: window.theme
         appController: window.appController
-        onSettingsRequested: settingsDialog.open()
-    }
-
-    SettingsDialog {
-        theme: window.theme
-        appController: window.appController
-        id: settingsDialog
     }
 
     ThemedDialog { theme: window.theme

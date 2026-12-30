@@ -36,9 +36,9 @@ qml/
   main.qml                 slim root Window: theme props, page hosting, error dialog
   layout/
     AppShell.qml           persistent sidebar + StackLayout route table
-                           (0 home / 1 Psiphon / 2 log; screens kept alive,
-                           go() switches currentRoute — after ps5upload's
-                           AppShell/react-router/KeptScreens pattern)
+                           (0 home / 1 Psiphon / 2 log / 3 settings; screens
+                           kept alive, go() switches currentRoute — after
+                           ps5upload's AppShell/react-router/KeptScreens pattern)
     Sidebar.qml            brand header, nav rows, status pill, Settings
                            (collapses to an icon rail below ~640px)
     NavButton.qml          one sidebar route row (icon + label, pill select)
@@ -46,6 +46,8 @@ qml/
     MainPage.qml           config list, Connect, TUN row, status (signals open other pages)
     PsiphonPage.qml        region list page (backRequested signal)
     LogPage.qml            log page (backRequested signal)
+    SettingsPage.qml       settings page (route 3; category rail + detail
+                           panes with selectable cards, backRequested signal)
   components/
     PButton.qml            custom button (explicit colors, style-independent)
     Card.qml               themed card surface
@@ -53,7 +55,6 @@ qml/
     ThemedDialog.qml       theme-colored modal dialog shell (default-property content)
     SubscriptionDialog.qml "Add subscription" dialog (ThemedDialog-based)
     SingleConfigDialog.qml "Single config" dialog (ThemedDialog-based)
-    SettingsDialog.qml     appearance / TUN engine / language dialog
     Theme.qml              typed theme tokens (single instance in main.qml;
                            components declare `required property Theme theme`)
     ThemedSwitch.qml       themed on/off switch (track+knob, RTL-aware knob)
@@ -220,8 +221,10 @@ CI, which the conditional copy tolerates.
   never appears and the button looks frozen. Language switching must call
   `QQmlEngine::retranslate()` (engine handed over via `setQmlEngine` from
   `main.cpp`) or QML `qsTr` bindings keep the old language. Settings
-  (appearance + language) live in a modal `Dialog` opened from the header
-  ⚙ button; theme is a `themeMode` property (`system` follows the palette).
+  (appearance + tunnel engine + language) are a full routed page
+  (`SettingsPage`, route 3, opened from the sidebar ⚙ row) — a category
+  rail plus detail panes of selectable cards, applied immediately with no
+  OK/Close; theme is a `themeMode` property (`system` follows the palette).
   The main page is wrapped in a `Flickable` with a vertical `ScrollBar`
   (window minimum is 360×480 — verified by offscreen renders down to
   360px wide with layout intact, switch labels clip below ~340&#8202;; overflow

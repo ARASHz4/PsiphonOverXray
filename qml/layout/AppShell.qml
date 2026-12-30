@@ -11,14 +11,14 @@ import "../pages"
 // screen stays instantiated (kept alive), so list scroll, trip state and
 // half-typed dialogs survive navigation exactly like the web original.
 //
-// Route table: 0 = home (MainPage), 1 = Psiphon country, 2 = log.
+// Route table: 0 = home (MainPage), 1 = Psiphon country, 2 = log,
+// 3 = settings.
 // Pages ask to move with signals instead of toggling `visible` overlays.
 Item {
     id: shell
     required property Theme theme
     required property var appController
     property int currentRoute: 0
-    signal settingsRequested()
 
     function go(route) {
         shell.currentRoute = route;
@@ -40,7 +40,6 @@ Item {
             compact: shell.width < 640
             currentIndex: shell.currentRoute
             onNavigated: (index) => shell.go(index)
-            onSettingsRequested: shell.settingsRequested()
         }
 
         StackLayout {
@@ -62,6 +61,12 @@ Item {
             }
 
             LogPage {
+                theme: shell.theme
+                appController: shell.appController
+                onBackRequested: shell.go(0)
+            }
+
+            SettingsPage {
                 theme: shell.theme
                 appController: shell.appController
                 onBackRequested: shell.go(0)

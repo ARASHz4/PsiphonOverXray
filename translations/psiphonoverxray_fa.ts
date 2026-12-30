@@ -2039,7 +2039,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
   </context>
   <context>
-    <name>SettingsDialog</name>
+    <name>SettingsPage</name>
     <message>
       <source>Settings</source>
       <translation>تنظیمات</translation>
@@ -2077,8 +2077,36 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>موتور تونل</translation>
     </message>
     <message>
-      <source>Close</source>
-      <translation>بستن</translation>
+      <source>Back</source>
+      <translation>بازگشت</translation>
+    </message>
+    <message>
+      <source>Appearance, tunnel engine and language</source>
+      <translation>ظاهر، موتور تونل و زبان</translation>
+    </message>
+    <message>
+      <source>Follow the system appearance, or pin light or dark.</source>
+      <translation>از ظاهر سیستم پیروی کنید یا روشن/تیره را ثابت کنید.</translation>
+    </message>
+    <message>
+      <source>Engine that carries traffic in TUN mode.</source>
+      <translation>موتوری که ترافیک را در حالت TUN منتقل می‌کند.</translation>
+    </message>
+    <message>
+      <source>Lightweight — restarts when Psiphon toggles.</source>
+      <translation>سبک — با تغییر سایفون از نو شروع می‌شود.</translation>
+    </message>
+    <message>
+      <source>Runtime selector — Psiphon toggles without restarting it.</source>
+      <translation>انتخاب‌گر زنده — سایفون بدون راه‌اندازی مجدد تغییر می‌کند.</translation>
+    </message>
+    <message>
+      <source>Xray TUN inbound — restarts when Psiphon toggles.</source>
+      <translation>تونل ورودی Xray — با تغییر سایفون از نو شروع می‌شود.</translation>
+    </message>
+    <message>
+      <source>Interface language. Changes apply immediately.</source>
+      <translation>زبان رابط کاربری. تغییرات بلافاصله اعمال می‌شوند.</translation>
     </message>
   </context>
   <context>

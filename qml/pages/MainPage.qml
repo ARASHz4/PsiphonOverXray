@@ -644,5 +644,5 @@ Item {
         appController: mainPage.appController
         id: singleDialog
     }
-    // SettingsDialog is owned by main.qml (the shell's Settings row).
+    // Settings is a routed page (route 3 in AppShell), not a dialog here.
 }
