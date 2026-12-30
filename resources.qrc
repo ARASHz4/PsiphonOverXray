@@ -5,6 +5,8 @@
         <file alias="qml/components/Card.qml">qml/components/Card.qml</file>
         <file alias="qml/components/StatusPill.qml">qml/components/StatusPill.qml</file>
         <file alias="qml/components/ThemedDialog.qml">qml/components/ThemedDialog.qml</file>
+        <file alias="qml/components/ThemedMenu.qml">qml/components/ThemedMenu.qml</file>
+        <file alias="qml/components/ThemedMenuItem.qml">qml/components/ThemedMenuItem.qml</file>
         <file alias="qml/components/SubscriptionDialog.qml">qml/components/SubscriptionDialog.qml</file>
         <file alias="qml/components/SingleConfigDialog.qml">qml/components/SingleConfigDialog.qml</file>
         <file alias="qml/pages/SettingsPage.qml">qml/pages/SettingsPage.qml</file>

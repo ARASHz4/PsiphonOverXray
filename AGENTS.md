@@ -56,6 +56,10 @@ qml/
     Card.qml               themed card surface
     StatusPill.qml         status pill
     ThemedDialog.qml       theme-colored modal dialog shell (default-property content)
+    ThemedMenu.qml         theme-colored Menu shell (pair with ThemedMenuItem)
+    ThemedMenuItem.qml     theme-colored MenuItem, RTL-aware label alignment
+                           (stock Basic item text is palette-colored and
+                           left-aligned: invisible in dark theme)
     SubscriptionDialog.qml "Add subscription" dialog (ThemedDialog-based)
     SingleConfigDialog.qml "Single config" dialog (ThemedDialog-based)
     Theme.qml              typed theme tokens (single instance in main.qml;

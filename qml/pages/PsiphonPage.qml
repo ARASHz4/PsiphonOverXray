@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Shapes
 import QtQuick.Layouts
 import "../components"
@@ -134,20 +133,20 @@ Item {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         enabled: psiphonPage.appController.usePsiphon && psiphonPage.appController.running
                         onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton)
-                                regionMenu.popup()
-                            else
+                            if (mouse.button === Qt.RightButton) {
+                                const rtl = psiphonPage.appController.language === "fa";
+                                regionMenu.x = mouse.x - (rtl ? regionMenu.implicitWidth : 0);
+                                regionMenu.y = mouse.y;
+                                regionMenu.open();
+                            } else
                                 psiphonPage.appController.selectRegion(regionDelegate.index)
                         }
-                        Menu {
+                        ThemedMenu {
                             id: regionMenu
-                            background: Rectangle {
-                                color: psiphonPage.theme.cardColor
-                                border.color: psiphonPage.theme.cardBorder
-                                border.width: 1
-                                radius: 6
-                            }
-                                                        MenuItem {
+                            theme: psiphonPage.theme
+                            ThemedMenuItem {
+                                theme: psiphonPage.theme
+                                rtl: psiphonPage.appController.language === "fa"
                                 text: qsTr("Ping this country")
                                 onTriggered: psiphonPage.appController.pingRegion(regionDelegate.index)
                             }

@@ -465,14 +465,21 @@ Item {
                 variant: "primary"
                 size: "sm"
                 onClicked: addMenu.open()
-                Menu {
+                ThemedMenu {
                     id: addMenu
-                    y: addBtn.height
-                    MenuItem {
+                    theme: mainFlick.theme
+                    y: addBtn.height + 4
+                    // RTL: grow leftwards from the button's end edge.
+                    x: mainPage.appController.language === "fa" ? addBtn.width - addMenu.implicitWidth : 0
+                    ThemedMenuItem {
+                        theme: mainFlick.theme
+                        rtl: mainPage.appController.language === "fa"
                         text: qsTr("Subscription")
                         onTriggered: subDialog.open()
                     }
-                    MenuItem {
+                    ThemedMenuItem {
+                        theme: mainFlick.theme
+                        rtl: mainPage.appController.language === "fa"
                         text: qsTr("Single config")
                         onTriggered: singleDialog.open()
                     }
@@ -552,53 +559,58 @@ Item {
                             cursorShape: cfgDelegate.isGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
+                                const rtl = mainPage.appController.language === "fa";
                                 if (cfgDelegate.isGroup) {
-                                    if (mouse.button === Qt.RightButton)
-                                        groupMenu.popup()
-                                    else if (mouse.button === Qt.LeftButton)
+                                    if (mouse.button === Qt.RightButton) {
+                                        groupMenu.x = mouse.x - (rtl ? groupMenu.implicitWidth : 0);
+                                        groupMenu.y = mouse.y;
+                                        groupMenu.open();
+                                    } else if (mouse.button === Qt.LeftButton)
                                         mainPage.appController.toggleGroup(cfgDelegate.entryIndex)
                                     return;
                                 }
                                 if (mouse.button === Qt.RightButton) {
-                                    configMenu.popup()
+                                    configMenu.x = mouse.x - (rtl ? configMenu.implicitWidth : 0);
+                                    configMenu.y = mouse.y;
+                                    configMenu.open();
                                 } else {
                                     mainPage.appController.selectConfig(cfgDelegate.flatIndex)
                                 }
                             }
-                            Menu {
+                            ThemedMenu {
                                 id: groupMenu
-                                background: Rectangle {
-                                color: mainPage.theme.cardColor
-                                border.color: mainPage.theme.cardBorder
-                                border.width: 1
-                                radius: 6
-                            }
-                                                            MenuItem {
+                                theme: mainPage.theme
+                                ThemedMenuItem {
+                                    theme: mainPage.theme
+                                    rtl: mainPage.appController.language === "fa"
                                     text: qsTr("Ping all in this subscription")
                                     onTriggered: mainPage.appController.pingSubscriptionEntry(cfgDelegate.entryIndex)
                                 }
-                                MenuItem {
+                                ThemedMenuItem {
+                                    theme: mainPage.theme
+                                    rtl: mainPage.appController.language === "fa"
                                     text: qsTr("Update subscription")
                                     onTriggered: mainPage.appController.updateSubscriptionEntry(cfgDelegate.entryIndex)
                                 }
-                                MenuItem {
+                                ThemedMenuItem {
+                                    theme: mainPage.theme
+                                    rtl: mainPage.appController.language === "fa"
                                     text: qsTr("Delete subscription")
                                     onTriggered: mainPage.appController.deleteSubscriptionEntry(cfgDelegate.entryIndex)
                                 }
                             }
-                            Menu {
+                            ThemedMenu {
                                 id: configMenu
-                                background: Rectangle {
-                                color: mainPage.theme.cardColor
-                                border.color: mainPage.theme.cardBorder
-                                border.width: 1
-                                radius: 6
-                            }
-                                                            MenuItem {
+                                theme: mainPage.theme
+                                ThemedMenuItem {
+                                    theme: mainPage.theme
+                                    rtl: mainPage.appController.language === "fa"
                                     text: qsTr("Ping this config")
                                     onTriggered: mainPage.appController.pingConfig(cfgDelegate.flatIndex)
                                 }
-                                MenuItem {
+                                ThemedMenuItem {
+                                    theme: mainPage.theme
+                                    rtl: mainPage.appController.language === "fa"
                                     text: qsTr("Delete")
                                     onTriggered: mainPage.appController.deleteConfig(cfgDelegate.flatIndex)
                                 }
