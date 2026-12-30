@@ -2011,6 +2011,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
   <context>
     <name>SubscriptionDialog</name>
     <message>
+      <source>Paste</source>
+      <translation>چسباندن</translation>
+    </message>
+    <message>
       <source>Add subscription</source>
       <translation>افزودن اشتراک</translation>
     </message>
@@ -2029,6 +2033,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
   </context>
   <context>
     <name>SingleConfigDialog</name>
+    <message>
+      <source>Paste</source>
+      <translation>چسباندن</translation>
+    </message>
     <message>
       <source>Single config</source>
       <translation>کانفیگ تکی</translation>

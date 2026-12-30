@@ -12,6 +12,9 @@ ThemedDialog {
         text: qsTr("Subscription URL:")
         color: dlg.theme.textColor
     }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
     TextField {
         id: subUrlField
         Layout.fillWidth: true
@@ -28,6 +31,19 @@ ThemedDialog {
             color: dlg.theme.fieldBgColor
             border.color: dlg.theme.fieldBorderColor
             border.width: 1
+        }
+    }
+        PButton { theme: dlg.theme
+            text: qsTr("Paste")
+            Layout.preferredHeight: 38
+            onClicked: {
+                const t = dlg.appController.clipboardText().trim();
+                if (t !== "") {
+                    subUrlField.text = t;
+                    subUrlField.cursorPosition = subUrlField.length;
+                }
+                subUrlField.forceActiveFocus();
+            }
         }
     }
     RowLayout {

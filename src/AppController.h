@@ -140,6 +140,8 @@ public:
     Q_INVOKABLE QString formatDuration(qint64 seconds) const;
     Q_INVOKABLE void quitCompletely();
     Q_INVOKABLE void clearLog();
+    // Current clipboard text (for the dialogs' Paste buttons).
+    Q_INVOKABLE QString clipboardText() const;
 
 signals:
     void uiStateChanged();

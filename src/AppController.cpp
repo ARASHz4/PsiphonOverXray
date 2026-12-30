@@ -1,7 +1,9 @@
 #include "AppController.h"
 
+#include <QClipboard>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QGuiApplication>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -602,6 +604,12 @@ void AppController::appendLog(const QString &text)
 void AppController::clearLog()
 {
     m_log->clear();
+}
+
+QString AppController::clipboardText() const
+{
+    const QClipboard *clip = QGuiApplication::clipboard();
+    return clip ? clip->text() : QString();
 }
 
 void AppController::pingSelected()

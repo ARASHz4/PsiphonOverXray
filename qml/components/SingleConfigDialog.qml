@@ -14,6 +14,9 @@ ThemedDialog {
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
     TextArea {
         id: singleText
         Layout.fillWidth: true
@@ -30,6 +33,19 @@ ThemedDialog {
             color: dlg.theme.fieldBgColor
             border.color: dlg.theme.fieldBorderColor
             border.width: 1
+        }
+    }
+        PButton { theme: dlg.theme
+            text: qsTr("Paste")
+            Layout.alignment: Qt.AlignTop
+            onClicked: {
+                const t = dlg.appController.clipboardText();
+                if (t !== "") {
+                    singleText.text = t;
+                    singleText.cursorPosition = singleText.length;
+                }
+                singleText.forceActiveFocus();
+            }
         }
     }
     RowLayout {
