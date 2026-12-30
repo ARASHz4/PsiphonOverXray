@@ -464,8 +464,9 @@ Item {
                     id: addMenu
                     theme: mainFlick.theme
                     y: addBtn.height + 4
-                    // RTL: grow leftwards from the button's end edge.
-                    x: mainPage.appController.language === "fa" ? addBtn.width - addMenu.implicitWidth : 0
+                    // RTL: grow leftwards from the button's end edge (width
+                    // is already fitted by ThemedMenu's onAboutToShow).
+                    onAboutToShow: x = mainPage.appController.language === "fa" ? addBtn.width - width : 0
                     ThemedMenuItem {
                         theme: mainFlick.theme
                         rtl: mainPage.appController.language === "fa"
@@ -502,6 +503,10 @@ Item {
                         required property bool pingTimeout
                         required property int entryIndex
                         required property int flatIndex
+                        // Last right-click position, consumed by the menus'
+                        // onAboutToShow to anchor at the cursor.
+                        property real pressX: 0
+                        property real pressY: 0
                         width: ListView.view.width
                         height: isGroup ? 30 : 40
                         radius: 9
@@ -554,19 +559,18 @@ Item {
                             cursorShape: cfgDelegate.isGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
-                                const rtl = mainPage.appController.language === "fa";
                                 if (cfgDelegate.isGroup) {
                                     if (mouse.button === Qt.RightButton) {
-                                        groupMenu.x = mouse.x - (rtl ? groupMenu.implicitWidth : 0);
-                                        groupMenu.y = mouse.y;
+                                        cfgDelegate.pressX = mouse.x;
+                                        cfgDelegate.pressY = mouse.y;
                                         groupMenu.open();
                                     } else if (mouse.button === Qt.LeftButton)
                                         mainPage.appController.toggleGroup(cfgDelegate.entryIndex)
                                     return;
                                 }
                                 if (mouse.button === Qt.RightButton) {
-                                    configMenu.x = mouse.x - (rtl ? configMenu.implicitWidth : 0);
-                                    configMenu.y = mouse.y;
+                                    cfgDelegate.pressX = mouse.x;
+                                    cfgDelegate.pressY = mouse.y;
                                     configMenu.open();
                                 } else {
                                     mainPage.appController.selectConfig(cfgDelegate.flatIndex)
@@ -575,6 +579,10 @@ Item {
                             ThemedMenu {
                                 id: groupMenu
                                 theme: mainPage.theme
+                                onAboutToShow: {
+                                    x = cfgDelegate.pressX - (mainPage.appController.language === "fa" ? width : 0);
+                                    y = cfgDelegate.pressY;
+                                }
                                 ThemedMenuItem {
                                     theme: mainPage.theme
                                     rtl: mainPage.appController.language === "fa"
@@ -597,6 +605,10 @@ Item {
                             ThemedMenu {
                                 id: configMenu
                                 theme: mainPage.theme
+                                onAboutToShow: {
+                                    x = cfgDelegate.pressX - (mainPage.appController.language === "fa" ? width : 0);
+                                    y = cfgDelegate.pressY;
+                                }
                                 ThemedMenuItem {
                                     theme: mainPage.theme
                                     rtl: mainPage.appController.language === "fa"

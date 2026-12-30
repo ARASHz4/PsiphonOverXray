@@ -95,6 +95,9 @@ Item {
                     required property bool pingTimeout
                     required property bool active
                     required property bool selected
+                    // Last right-click position for the menu's anchor.
+                    property real pressX: 0
+                    property real pressY: 0
                     width: ListView.view.width
                     height: 46
                     radius: 12
@@ -134,9 +137,8 @@ Item {
                         enabled: psiphonPage.appController.usePsiphon && psiphonPage.appController.running
                         onClicked: (mouse) => {
                             if (mouse.button === Qt.RightButton) {
-                                const rtl = psiphonPage.appController.language === "fa";
-                                regionMenu.x = mouse.x - (rtl ? regionMenu.implicitWidth : 0);
-                                regionMenu.y = mouse.y;
+                                regionDelegate.pressX = mouse.x;
+                                regionDelegate.pressY = mouse.y;
                                 regionMenu.open();
                             } else
                                 psiphonPage.appController.selectRegion(regionDelegate.index)
@@ -144,6 +146,10 @@ Item {
                         ThemedMenu {
                             id: regionMenu
                             theme: psiphonPage.theme
+                            onAboutToShow: {
+                                x = regionDelegate.pressX - (psiphonPage.appController.language === "fa" ? width : 0);
+                                y = regionDelegate.pressY;
+                            }
                             ThemedMenuItem {
                                 theme: psiphonPage.theme
                                 rtl: psiphonPage.appController.language === "fa"
