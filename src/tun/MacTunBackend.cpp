@@ -8,6 +8,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QThread>
@@ -102,14 +103,40 @@ QStringList versionArgsFor(const QString &binaryPath)
                : QStringList{QStringLiteral("version")};
 }
 
+// Per-session caches for the helper readiness probes. A TUN start used to
+// run bundledVersionOf + sudo probes (each a spawned process waited on
+// synchronously) twice — once in ensureTunSudoers and again in startTun —
+// and country switches in tun2proxy/xray mode restarted the pre-core and
+// paid it again. The bundled binary cannot change mid-session, and a
+// cached "ready" is still re-validated cheaply on every call (installed
+// file exists + VERSION stamp still matches) before being trusted.
+// Only positive results are cached, so a failed probe is retried next
+// time. Invalidated on helper rebuild and on removeInstalledHelper.
+QHash<QString, QString> g_bundledVersionCache;
+QHash<QString, bool> g_sudoReadyCache;
+
+void invalidateSudoReadyCache(const QString &path = QString())
+{
+    if (path.isEmpty())
+        g_sudoReadyCache.clear();
+    else
+        g_sudoReadyCache.remove(path);
+}
+
 QString bundledVersionOf(const QString &binaryPath)
 {
+    const auto cached = g_bundledVersionCache.constFind(binaryPath);
+    if (cached != g_bundledVersionCache.constEnd())
+        return cached.value();
     QProcess proc;
     proc.start(binaryPath, versionArgsFor(binaryPath));
-    if (!proc.waitForStarted(3000) || !proc.waitForFinished(5000))
+    if (!proc.waitForStarted(3000) || !waitWithEvents(proc, 5000))
         return QString();
     const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
-    return lines.isEmpty() ? QString() : lines.first().trimmed();
+    const QString version = lines.isEmpty() ? QString() : lines.first().trimmed();
+    if (!version.isEmpty())
+        g_bundledVersionCache.insert(binaryPath, version);
+    return version;
 }
 
 bool sudoProbeOk(const QStringList &args)
@@ -118,7 +145,7 @@ bool sudoProbeOk(const QStringList &args)
     QStringList full{QStringLiteral("-n")};
     full += args;
     probe.start(QStringLiteral("/usr/bin/sudo"), full);
-    return probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
+    return probe.waitForStarted(3000) && waitWithEvents(probe, 5000) && probe.exitCode() == 0;
 }
 
 bool tunSudoReadyFor(const QString &bundledBinary)
@@ -141,6 +168,11 @@ bool tunSudoReadyFor(const QString &bundledBinary)
     if (installedVersion.isEmpty()
         || installedVersion != bundledVersionOf(bundledBinary) + QStringLiteral("-rm7"))
         return false;
+    // The cheap checks above (installed copy + stamp) already passed on
+    // this call; a cached positive from earlier this session means the
+    // sudo probes below also passed then — skip re-spawning them.
+    if (g_sudoReadyCache.value(bundledBinary, false))
+        return true;
     // Probe the exact sudo entry this binary will use.
     if (bundledBinary.contains(QStringLiteral("tun2proxy"))) {
         if (!sudoProbeOk({installed, QStringLiteral("--version")}))
@@ -159,14 +191,17 @@ bool tunSudoReadyFor(const QString &bundledBinary)
         return false;
     probe.write("quit\n");
     probe.closeWriteChannel();
-    return probe.waitForFinished(5000) && probe.exitCode() == 0;
+    if (!waitWithEvents(probe, 5000) || probe.exitCode() != 0)
+        return false;
+    g_sudoReadyCache.insert(bundledBinary, true);
+    return true;
 }
 
 qint64 childPidOf(qint64 parentPid)
 {
     QProcess proc;
     proc.start(QStringLiteral("/usr/bin/pgrep"), {QStringLiteral("-P"), QString::number(parentPid)});
-    if (!proc.waitForStarted(3000) || !proc.waitForFinished(3000))
+    if (!proc.waitForStarted(3000) || !waitWithEvents(proc, 3000))
         return -1;
     bool okNum = false;
     const qint64 pid = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n')).first().trimmed().toLongLong(&okNum);
@@ -181,7 +216,7 @@ void waitTunIfaceFree(const QString &name)
     for (int i = 0; i < 20; ++i) {
         QProcess proc;
         proc.start(QStringLiteral("/sbin/ifconfig"), {name});
-        const bool exists = proc.waitForStarted(2000) && proc.waitForFinished(2000)
+        const bool exists = proc.waitForStarted(2000) && waitWithEvents(proc, 2000)
                             && proc.exitCode() == 0;
         if (!exists)
             return;
@@ -590,6 +625,10 @@ bool MacTunBackend::ensureTunSudoers(const QString &bundledBinary, QString &erro
         *installAttempted = true;
     if (!runElevatedCapture(shell, out, error))
         return false;
+    // The helper copy/stamp/sudoers were just rewritten: drop any cached
+    // probe result for this binary so the verification below probes once
+    // and re-caches the fresh state.
+    invalidateSudoReadyCache(bundledBinary);
     if (!tunSudoReadyFor(bundledBinary)) {
         error = QStringLiteral("TUN helper setup finished but verification failed.");
         return false;
@@ -617,6 +656,10 @@ void MacTunBackend::removeInstalledHelper()
     // never a still-usable helper copy without its rule.
     const QString sudoersFile = QStringLiteral("/etc/sudoers.d/psiphonoverxray");
     const bool sudoersPresent = QFile::exists(sudoersFile);
+    // The removal below deletes the helper copy and sudoers rule (quit-time
+    // cleanup, unchanged): invalidate cached probe results so a later call
+    // in this process can never trust a stale "ready".
+    invalidateSudoReadyCache();
     if (!anyPresent && !sudoersPresent)
         return;
     if (anyPresent) {
@@ -656,7 +699,7 @@ QString MacTunBackend::defaultInterfaceName() const
     // protection, same anti-loop idea).
     QProcess proc;
     proc.start(QStringLiteral("/usr/sbin/networksetup"), {QStringLiteral("-listallhardwareports")});
-    if (proc.waitForFinished(3000)) {
+    if (waitWithEvents(proc, 3000)) {
         const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
         QString currentPort;
         for (const QString &line : lines) {
@@ -672,7 +715,7 @@ QString MacTunBackend::defaultInterfaceName() const
     }
     QProcess route;
     route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
-    if (route.waitForFinished(3000)) {
+    if (waitWithEvents(route, 3000)) {
         const auto &re = kDefaultIfaceRe;
         const auto m = re.match(QString::fromUtf8(route.readAllStandardOutput()));
         if (m.hasMatch())
@@ -684,7 +727,7 @@ QString MacTunBackend::tunDnsServiceName() const
 {
     QProcess proc;
     proc.start(QStringLiteral("/usr/sbin/networksetup"), {QStringLiteral("-listallnetworkservices")});
-    if (proc.waitForFinished(3000)) {
+    if (waitWithEvents(proc, 3000)) {
         const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
         QString first;
         for (const QString &line : lines) {
@@ -718,7 +761,7 @@ static bool runSudoNetworksetupDns(const QStringList &args)
     QStringList full{QStringLiteral("-n"), QStringLiteral("/usr/sbin/networksetup")};
     full += args;
     proc.start(QStringLiteral("/usr/bin/sudo"), full);
-    return proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+    return proc.waitForStarted(3000) && waitWithEvents(proc, 5000) && proc.exitCode() == 0;
 }
 
 static bool runSudoScutil(const QString &script)
@@ -729,7 +772,7 @@ static bool runSudoScutil(const QString &script)
         return false;
     proc.write(script.toUtf8());
     proc.closeWriteChannel();
-    return proc.waitForFinished(5000) && proc.exitCode() == 0;
+    return waitWithEvents(proc, 5000) && proc.exitCode() == 0;
 }
 
 void MacTunBackend::restoreSystemDnsSnapshot()
@@ -765,14 +808,14 @@ bool MacTunBackend::runRouteSequence(const QList<QStringList> &commands, int fir
     probe.start(QStringLiteral("/usr/bin/sudo"),
                 {QStringLiteral("-n"), QStringLiteral("/sbin/route"), QStringLiteral("-n"),
                  QStringLiteral("get"), QStringLiteral("default")});
-    const bool sudoOk = probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0;
+    const bool sudoOk = probe.waitForStarted(3000) && waitWithEvents(probe, 5000) && probe.exitCode() == 0;
     if (sudoOk) {
         for (int i = 0; i < commands.size(); ++i) {
             QProcess proc;
             QStringList args{QStringLiteral("-n"), QStringLiteral("/sbin/route")};
             args += commands.at(i);
             proc.start(QStringLiteral("/usr/bin/sudo"), args);
-            const bool ok = proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+            const bool ok = proc.waitForStarted(3000) && waitWithEvents(proc, 5000) && proc.exitCode() == 0;
             if (!ok && i >= firstRequiredIndex)
                 return false;
         }
@@ -801,7 +844,7 @@ QString MacTunBackend::tunPeerGateway() const
     for (int i = 0; i < 20; ++i) {
         QProcess proc;
         proc.start(QStringLiteral("/sbin/ifconfig"), {QStringLiteral("utun100")});
-        if (proc.waitForFinished(2000) && proc.exitCode() == 0) {
+        if (waitWithEvents(proc, 2000) && proc.exitCode() == 0) {
             static const QRegularExpression peerRe(QStringLiteral("-->\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
             const auto m = peerRe.match(QString::fromUtf8(proc.readAllStandardOutput()));
             if (m.hasMatch())
@@ -822,7 +865,7 @@ bool MacTunBackend::setupTunRoutes(QString &error)
     {
         QProcess proc;
         proc.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
-        if (proc.waitForFinished(5000)) {
+        if (waitWithEvents(proc, 5000)) {
             const QString out = QString::fromUtf8(proc.readAllStandardOutput());
             static const QRegularExpression gwRe(QStringLiteral("gateway:\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
             static const QRegularExpression ifRe(QStringLiteral("interface:\\s*(\\S+)"));
@@ -899,15 +942,20 @@ void MacTunBackend::flushConnectionStates()
     proc.start(QStringLiteral("/usr/bin/sudo"),
                {QStringLiteral("-n"), QStringLiteral("/sbin/pfctl"), QStringLiteral("-F"),
                 QStringLiteral("states")});
-    const bool ok = proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+    const bool ok = proc.waitForStarted(3000) && waitWithEvents(proc, 5000) && proc.exitCode() == 0;
     if (!ok)
         logLineTun(trTun("Could not flush existing connections; reopening apps may be needed."));
     // Resolver cache: drop stale (pre-tunnel) answers so fresh queries go
     // through the captured path immediately.
-    QProcess::execute(QStringLiteral("/usr/bin/dscacheutil"), {QStringLiteral("-flushcache")});
+    {
+        QProcess flush;
+        flush.start(QStringLiteral("/usr/bin/dscacheutil"), {QStringLiteral("-flushcache")});
+        if (flush.waitForStarted(3000))
+            waitWithEvents(flush, 3000);
+    }
     QProcess pg;
     pg.start(QStringLiteral("/usr/bin/pgrep"), {QStringLiteral("mDNSResponder")});
-    if (pg.waitForFinished(3000)) {
+    if (waitWithEvents(pg, 3000)) {
         bool okNum = false;
         const qint64 pid = QString::fromUtf8(pg.readAllStandardOutput()).split(QLatin1Char('\n'))
                                .first().trimmed().toLongLong(&okNum);
@@ -916,7 +964,7 @@ void MacTunBackend::flushConnectionStates()
             kill.start(QStringLiteral("/usr/bin/sudo"),
                        {QStringLiteral("-n"), QStringLiteral("/bin/kill"), QStringLiteral("-HUP"),
                         QString::number(pid)});
-            kill.waitForFinished(5000);
+            waitWithEvents(kill, 5000);
         }
     }
 }
@@ -963,7 +1011,7 @@ void MacTunBackend::applyInterfaceDns()
     {
         QProcess proc;
         proc.start(QStringLiteral("/usr/sbin/scutil"), {QStringLiteral("--dns")});
-        if (proc.waitForFinished(5000)) {
+        if (waitWithEvents(proc, 5000)) {
             const QString out = QString::fromUtf8(proc.readAllStandardOutput());
             static const QRegularExpression nsRe(QStringLiteral("nameserver\\[\\d+\\]\\s*:\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)"));
             auto it = nsRe.globalMatch(out);
@@ -1032,14 +1080,14 @@ bool MacTunBackend::runRouteCommand(const QStringList &args)
         probe.start(QStringLiteral("/usr/bin/sudo"),
                     {QStringLiteral("-n"), QStringLiteral("/sbin/route"), QStringLiteral("-n"),
                      QStringLiteral("get"), QStringLiteral("default")});
-        m_routeSudoOk = (probe.waitForStarted(3000) && probe.waitForFinished(5000) && probe.exitCode() == 0) ? 1 : 0;
+        m_routeSudoOk = (probe.waitForStarted(3000) && waitWithEvents(probe, 5000) && probe.exitCode() == 0) ? 1 : 0;
     }
     if (m_routeSudoOk == 1) {
         QProcess proc;
         QStringList full{QStringLiteral("-n"), QStringLiteral("/sbin/route")};
         full += args;
         proc.start(QStringLiteral("/usr/bin/sudo"), full);
-        return proc.waitForStarted(3000) && proc.waitForFinished(5000) && proc.exitCode() == 0;
+        return proc.waitForStarted(3000) && waitWithEvents(proc, 5000) && proc.exitCode() == 0;
     }
     QStringList tokens{QStringLiteral("/sbin/route")};
     tokens += args;
@@ -1110,7 +1158,7 @@ void MacTunBackend::restoreLegacyDns(bool allowElevatedFallback)
     const QString script = QStringLiteral("do shell script \"%1\" with administrator privileges").arg(parts.join(QLatin1Char(' ')));
     QProcess proc;
     proc.start(QStringLiteral("/usr/bin/osascript"), {QStringLiteral("-e"), script});
-    if (proc.waitForStarted(3000) && proc.waitForFinished(120000) && proc.exitCode() == 0)
+    if (proc.waitForStarted(3000) && waitWithEvents(proc, 120000) && proc.exitCode() == 0)
         logLineTun(trTun("System DNS restored."));
     else
         logLineTun(trTun("Failed to restore system DNS."));
@@ -1120,7 +1168,7 @@ QString MacTunBackend::foreignTunInterface() const
 {
     QProcess route;
     route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
-    if (route.waitForFinished(3000)) {
+    if (waitWithEvents(route, 3000)) {
         const auto &re = kDefaultIfaceRe;
         const auto m = re.match(QString::fromUtf8(route.readAllStandardOutput()));
         if (m.hasMatch()) {

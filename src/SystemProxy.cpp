@@ -9,13 +9,30 @@
 
 namespace {
 
+// Chunked wait with event pumping: a plain waitForFinished froze the
+// whole window for the duration of every networksetup/gsettings call
+// (applying the proxy on Psiphon toggle/connect visibly lagged).
+bool waitWithEvents(QProcess &proc, int timeoutMs)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < timeoutMs) {
+        if (proc.waitForFinished(100))
+            return true;
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    return false;
+}
+
 bool runProgram(const QString &program, const QStringList &args, QString &error)
 {
     QProcess proc;
     prepareHiddenConsoleProcess(&proc);
     proc.start(program, args);
-    if (!proc.waitForFinished(30000)) {
+    if (!waitWithEvents(proc, 30000)) {
         error = QStringLiteral("Timeout running ") + program;
+        proc.kill();
+        proc.waitForFinished(1000);
         return false;
     }
     if (proc.exitCode() == 0)
@@ -33,7 +50,7 @@ QString primaryService()
     QProcess proc;
     proc.start(QStringLiteral("/usr/sbin/networksetup"),
                {QStringLiteral("-listallnetworkservices")});
-    if (!proc.waitForFinished(10000))
+    if (!waitWithEvents(proc, 10000))
         return QStringLiteral("Wi-Fi");
     const QStringList lines = QString::fromUtf8(proc.readAllStandardOutput()).split(QLatin1Char('\n'));
     QStringList enabled;

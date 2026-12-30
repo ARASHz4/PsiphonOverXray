@@ -2,6 +2,8 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,6 +12,24 @@
 #include <QTimer>
 
 #include "tun/TunBackend.h"
+
+namespace {
+// Chunked wait that pumps events so the window stays responsive while a
+// process is terminating (same pattern as the TUN backend waits). Used only
+// on paths that must guarantee the process is dead before returning —
+// quit/disconnect — without freezing the UI in a plain waitForFinished.
+bool waitWithEvents(QProcess &proc, int timeoutMs)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < timeoutMs) {
+        if (proc.waitForFinished(100))
+            return true;
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    return proc.state() == QProcess::NotRunning;
+}
+} // namespace
 
 void ProcessManager::handleProcessOutput(QProcess *p)
 {
@@ -258,15 +278,16 @@ void ProcessManager::restartEngine(const QString &binaryPath, const QStringList 
 void ProcessManager::stopPsiphon()
 {
     // Intentional stop: cancel any pending async restart first so the
-    // finished handler does not resurrect the process.
+    // finished handler does not resurrect the process. Termination is
+    // asynchronous (same machinery as restartPsiphon): terminate now, the
+    // kill timer force-kills after 3s if SIGTERM is ignored. The previous
+    // plain waitForFinished(3000)+kill+wait froze the UI thread for up to
+    // 6 seconds on every Psiphon toggle-off. Callers must not assume the
+    // process is already dead on return; stateChanged reports the exit.
     m_psiphonRestartPending = false;
-    m_psiphonKillTimer->stop();
     if (m_psiphon->state() != QProcess::NotRunning) {
         m_psiphon->terminate();
-        if (!m_psiphon->waitForFinished(3000)) {
-            m_psiphon->kill();
-            m_psiphon->waitForFinished(3000);
-        }
+        m_psiphonKillTimer->start();
     }
     emit stateChanged();
 }
@@ -345,9 +366,12 @@ void ProcessManager::stopAll()
     for (QProcess *p : {m_psiphon, m_xray}) {
         if (p->state() != QProcess::NotRunning) {
             p->terminate();
-            if (!p->waitForFinished(3000)) {
+            // Synchronous by contract (quit/disconnect must not return
+            // while children still hold their ports), but chunked with
+            // event pumping so the window does not freeze solid.
+            if (!waitWithEvents(*p, 3000)) {
                 p->kill();
-                p->waitForFinished(3000);
+                waitWithEvents(*p, 3000);
             }
         }
     }

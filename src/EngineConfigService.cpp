@@ -1,6 +1,7 @@
 #include "EngineConfigService.h"
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QHostAddress>
@@ -26,6 +27,32 @@
 #include "TrafficMonitor.h"
 #include "TunManager.h"
 #include "XrayConfigBuilder.h"
+
+namespace {
+// Chunked wait with event pumping for the config-validation probe: a
+// plain waitForFinished froze the window on every Connect/config switch.
+bool waitWithEvents(QProcess &proc, int timeoutMs)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < timeoutMs) {
+        if (proc.waitForFinished(100))
+            return true;
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    return proc.state() == QProcess::NotRunning;
+}
+
+void sleepWithEvents(int ms)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < ms) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        QThread::msleep(10);
+    }
+}
+} // namespace
 
 namespace {
 // In tun2proxy mode, bind the direct/freedom outbound to the physical
@@ -290,14 +317,14 @@ bool EngineConfigService::writeCoreConfig(QString &binaryName, QStringList &args
                 QProcess probe;
                 probe.start(bin, testArgs);
                 const bool started = probe.waitForStarted(3000);
-                const bool finished = started && probe.waitForFinished(10000);
+                const bool finished = started && waitWithEvents(probe, 10000);
                 errText = QString::fromUtf8(probe.readAllStandardError()).trimmed();
                 if (errText.isEmpty())
                     errText = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
                 exitCode = finished ? probe.exitCode() : -1;
                 validated = finished && exitCode == 0;
                 if (!validated && attempt == 0 && errText.contains(QStringLiteral("EOF")))
-                    QThread::msleep(200);
+                    sleepWithEvents(200);
             }
             if (!validated) {
                 const QStringList errLines = errText.split(QLatin1Char('\n'));
