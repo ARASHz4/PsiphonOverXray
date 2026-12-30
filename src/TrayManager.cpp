@@ -46,21 +46,32 @@ QIcon TrayManager::makeIcon(bool connected, bool psiphon)
     const int alpha = connected ? 255 : 115;
     painter.setPen(Qt::NoPen);
     painter.setBrush(QColor(0, 0, 0, alpha));
-    // Droplet silhouette (app emblem): round bulb + tapered top.
-    painter.drawEllipse(QRectF(8.5, 12.5, 19, 19));
-    QPainterPath tip;
-    tip.moveTo(18, 2.5);
-    tip.lineTo(10.5, 17);
-    tip.lineTo(25.5, 17);
-    tip.closeSubpath();
-    painter.fillPath(tip, painter.brush());
-    if (connected) {
-        painter.setCompositionMode(QPainter::CompositionMode_Clear);
-        if (psiphon)
-            painter.drawEllipse(QPointF(28.5, 28.5), 4.5, 4.5);
-        else
-            painter.drawEllipse(QPointF(18, 22), 3.2, 3.2);
+    // App emblem silhouette: shield with a punched "P" (PsiphonOverXray) —
+    // matches the app icon; the letter is knocked out so it reads as a
+    // light letter inside the dark shield on either menu-bar theme.
+    QPainterPath shield;
+    shield.moveTo(18, 2.0);
+    shield.lineTo(29.7, 5.7);
+    shield.lineTo(29.7, 16.7);
+    shield.cubicTo(29.7, 25.3, 24.4, 30.7, 18, 34.0);
+    shield.cubicTo(11.6, 30.7, 6.3, 25.3, 6.3, 16.7);
+    shield.lineTo(6.3, 5.7);
+    shield.closeSubpath();
+    painter.fillPath(shield, painter.brush());
+    painter.setCompositionMode(QPainter::CompositionMode_Clear);
+    {
+        QFont letter = painter.font();
+        letter.setFamily(QStringLiteral("Arial Rounded MT Bold"));
+        letter.setPixelSize(19);
+        letter.setBold(true);
+        painter.setFont(letter);
+        // drawText paints with the pen (NoPen above would draw nothing);
+        // in Clear mode any pen color erases, punching the letter out.
+        painter.setPen(Qt::black);
+        painter.drawText(QRectF(8, 7, 20, 22), Qt::AlignCenter, QStringLiteral("P"));
     }
+    if (connected && psiphon)
+        painter.drawEllipse(QPointF(28, 28), 4.2, 4.2);
     painter.end();
     pix.setDevicePixelRatio(2.0); // 36px backing for an 18pt menu-bar slot
     QIcon icon;

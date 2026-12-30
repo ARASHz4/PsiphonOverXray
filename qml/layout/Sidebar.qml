@@ -78,22 +78,28 @@ Rectangle {
             label: qsTr("Home")
             selected: sidebar.currentIndex === 0
             compact: sidebar.compact
+            iconPointSize: 26
             onClicked: sidebar.navigated(0)
         }
         NavButton {
             theme: sidebar.theme
-            icon: "◎"
+            // Letter P (for Psiphon), not a bare circle glyph: a circle
+            // reads oversized next to the outline icons at any point size.
+            icon: "P"
             label: qsTr("Psiphon")
             selected: sidebar.currentIndex === 1
             compact: sidebar.compact
+            iconPointSize: 22
+            iconBold: true
             onClicked: sidebar.navigated(1)
         }
         NavButton {
             theme: sidebar.theme
-            icon: "≡"
+            icon: "☰"
             label: qsTr("Log")
             selected: sidebar.currentIndex === 2
             compact: sidebar.compact
+            iconPointSize: 23
             onClicked: sidebar.navigated(2)
         }
 
@@ -128,6 +134,7 @@ Rectangle {
             label: qsTr("Settings")
             selected: sidebar.currentIndex === 3
             compact: sidebar.compact
+            iconPointSize: 21
             onClicked: sidebar.navigated(3)
         }
     }

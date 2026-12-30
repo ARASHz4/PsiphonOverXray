@@ -5,9 +5,11 @@ import QtQuick.Layouts
 import "../components"
 
 // One sidebar navigation row: icon glyph + label, pill highlight when
-// selected. In compact mode only the icon shows (narrow windows). The
-// glyph is deliberately large (21pt) for legibility; the row height stays
-// 40px so the tile size is unchanged.
+// selected. In compact mode only the icon shows (narrow windows). Glyphs
+// do not render at the same visual size for the same point size (a circle
+// glyph looks huge next to a house outline), so each row passes its own
+// iconPointSize to make the icons read as one consistent set; the row
+// height stays 40px so the tile size is unchanged.
 Rectangle {
     id: navBtn
     required property Theme theme
@@ -15,6 +17,8 @@ Rectangle {
     property string label: ""
     property bool selected: false
     property bool compact: false
+    property int iconPointSize: 21
+    property bool iconBold: false
     signal clicked()
 
     Layout.fillWidth: true
@@ -34,7 +38,8 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             text: navBtn.icon
             color: navBtn.selected ? navBtn.theme.accent : navBtn.theme.subTextColor
-            font.pointSize: 21
+            font.pointSize: navBtn.iconPointSize
+            font.bold: navBtn.iconBold
         }
         Text {
             visible: !navBtn.compact

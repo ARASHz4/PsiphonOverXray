@@ -569,17 +569,19 @@ fields: ports, `EgressRegion`, a separate `DataRootDirectory`, and
 ## App icons (per platform)
 
 - Source: `PsiphonOverXray.svg` (rounded-rect artwork, transparent
-  corners). `.icns` (macOS) and `.ico` (Windows, 16..256 PNG entries)
-  are generated from it by rendering at each size with an explicit
-  rounded-rect clip — Qt's QSvgRenderer does not reliably apply the
-  SVG clipPath, and rendering on an opaque/white background leaves
-  square white corners in the Dock. Regenerate both together whenever
-  the SVG changes.
+  corners). Artwork since 0.3.135: diagonal blue gradient rounded square,
+  white shield, bold blue "P" (the old droplet was unrelated to the app).
+  `.icns` (macOS), `.ico` (Windows, 16..256 PNG entries) and the
+  `icons/hicolor` PNGs are generated from it by rendering at each size —
+  the rounded-rect background is a real filled shape (no clipPath), so
+  renderers without clip support stay correct and corners stay
+  transparent. Regenerate all together whenever the SVG changes.
 - macOS: **no `setWindowIcon`** (main.cpp) — the Dock/Finder icon stays
   the bundle `.icns` (system squircle) for the whole run; setting a
   window icon replaces the NSApplication icon at launch with a square
   pixmap. The menu-bar (tray) icon is a template/mask image
-  (`QIcon::setIsMask(true)`, droplet silhouette, state in alpha/shape)
+  (`QIcon::setIsMask(true)`, shield+"P" silhouette drawn in
+  `TrayManager::makeIcon`, state in alpha/shape)
   so the system tints it; color tray icons there render as-is.
 - Windows: `setWindowIcon(:/icons/PsiphonOverXray.ico)` (multi-size)
   so the QML window/taskbar button has an icon; the exe-embedded

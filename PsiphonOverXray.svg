@@ -1,40 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- App icon source: diagonal blue gradient rounded square, white shield
+       (proxy/VPN) with a bold blue "P" (PsiphonOverXray). The .icns/.ico/PNG
+       assets are rendered from this artwork at each size (rounded-rect
+       background is a real filled shape, no clipPath, so renderers without
+       clip support stay correct). Regenerate .icns/.ico/hicolor PNGs
+       together whenever this file changes. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0b1220"/>
-      <stop offset="55%" stop-color="#172554"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a54ff"/>
+      <stop offset="1" stop-color="#06b6d4"/>
     </linearGradient>
-    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#7dd3fc"/>
-      <stop offset="100%" stop-color="#0284c7"/>
-    </linearGradient>
-    <clipPath id="clip">
-      <rect x="0" y="0" width="1024" height="1024" rx="210" ry="210"/>
-    </clipPath>
   </defs>
-  <g clip-path="url(#clip)">
-    <rect x="0" y="0" width="1024" height="1024" fill="url(#bg)"/>
-
-    <!-- Psiphon droplet emblem -->
-    <path d="M512 70 C512 70 318 316 318 462 a194 194 0 1 0 388 0 C706 316 512 70 512 70 Z" fill="url(#drop)"/>
-    <text x="512" y="578" font-family="Arial Black, Arial" font-size="300" font-weight="900" fill="#0b1220" text-anchor="middle">P</text>
-
-    <!-- connector swoosh -->
-    <rect x="300" y="660" width="424" height="26" rx="13" fill="#f97316"/>
-
-    <!-- Xray burst: bold X with radiating rays -->
-    <g stroke-linecap="round">
-      <line x1="512" y1="730" x2="512" y2="672" stroke="#fdba74" stroke-width="18"/>
-      <line x1="512" y1="932" x2="512" y2="990" stroke="#fdba74" stroke-width="18"/>
-      <line x1="352" y1="770" x2="300" y2="730" stroke="#fdba74" stroke-width="18"/>
-      <line x1="672" y1="770" x2="724" y2="730" stroke="#fdba74" stroke-width="18"/>
-      <line x1="352" y1="912" x2="300" y2="952" stroke="#fdba74" stroke-width="18"/>
-      <line x1="672" y1="912" x2="724" y2="952" stroke="#fdba74" stroke-width="18"/>
-      <line x1="402" y1="730" x2="402" y2="952" stroke="#fb923c" stroke-width="62"/>
-      <line x1="622" y1="730" x2="622" y2="952" stroke="#fb923c" stroke-width="62"/>
-      <line x1="402" y1="730" x2="622" y2="952" stroke="#f97316" stroke-width="64"/>
-      <line x1="622" y1="730" x2="402" y2="952" stroke="#f97316" stroke-width="64"/>
-    </g>
-  </g>
+  <rect x="0" y="0" width="1024" height="1024" rx="230" ry="230" fill="url(#bg)"/>
+  <path fill="#ffffff" d="M512 94 L826 205 L826 503 C826 751 695 872 512 936 C329 872 198 751 198 503 L198 205 Z"/>
+  <text x="512" y="515" font-family="'Arial Rounded MT Bold', 'Arial Rounded Bold', Arial, sans-serif" font-size="660" font-weight="bold" fill="url(#bg)" text-anchor="middle" dominant-baseline="central">P</text>
 </svg>

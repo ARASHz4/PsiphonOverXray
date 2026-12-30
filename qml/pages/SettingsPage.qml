@@ -328,6 +328,7 @@ Item {
                             label: qsTr("Appearance")
                             selected: settingsPage.section === 0
                             compact: settingsPage.narrow
+                            iconPointSize: 24
                             onClicked: settingsPage.section = 0
                         }
                         NavButton {
@@ -336,6 +337,7 @@ Item {
                             label: qsTr("Tunnel engine")
                             selected: settingsPage.section === 1
                             compact: settingsPage.narrow
+                            iconPointSize: 22
                             onClicked: settingsPage.section = 1
                         }
                         NavButton {
@@ -344,6 +346,7 @@ Item {
                             label: qsTr("Language")
                             selected: settingsPage.section === 2
                             compact: settingsPage.narrow
+                            iconPointSize: 20
                             onClicked: settingsPage.section = 2
                         }
                         Item { Layout.fillHeight: true }
