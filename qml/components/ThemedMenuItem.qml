@@ -13,6 +13,11 @@ MenuItem {
     required property Theme theme
     property bool rtl: false
 
+    // Comfortable horizontal breathing room around the label (the Basic
+    // default is only 6px per side); the menu's fitted width grows with it.
+    leftPadding: 14
+    rightPadding: 14
+
     contentItem: Text {
         text: item.text
         font: item.font
