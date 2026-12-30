@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTimer>
 
 #include "tun/TunBackend.h"
@@ -215,6 +216,14 @@ QString ProcessManager::findBinary(const QString &name) const
             return fiExe.absoluteFilePath();
 #endif
     }
+    // Last resort: the OS PATH search (QStandardPaths is OS-aware: it
+    // appends .exe/PATHEXT on Windows and searches PATH everywhere). This
+    // finds e.g. a distro-packaged tun2proxy in /usr/bin on Linux that the
+    // fixed candidates above miss. Bundled copies win by coming first, so
+    // version reporting (About page) shows the binaries the app drives.
+    const QString inPath = QStandardPaths::findExecutable(name);
+    if (!inPath.isEmpty())
+        return inPath;
     return QString();
 }
 
