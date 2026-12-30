@@ -2,7 +2,7 @@
 
 Desktop macOS app (Qt 6 / C++17) that routes system traffic through an Xray or
 sing-box outbound, optionally chained through a Psiphon tunnel for the chosen
-exit region. Current version: **0.3.158** (branch `main`).
+exit region. Current version: **1.0.0** (branch `main`).
 
 ## Runtime flow
 
