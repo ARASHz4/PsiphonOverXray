@@ -600,8 +600,9 @@ After **every** change:
 
 1. Bump the patch version in `CMakeLists.txt` (`project VERSION`, e.g.
    `0.3.2` → `0.3.3`). Everything else (generated `Version.h`, bundle
-   `Info.plist`, About dialog, tray tooltip, UI version label) derives from
-   that single source.
+   `Info.plist`, About page) derives from that single source. The version
+   number is displayed only on the About page — not in the sidebar/MainPage
+   headers or the tray tooltip.
 2. Take a deploy build: `cmake --build` + `macdeployqt -qmldir=qml` + make
    sure `xray`, `sing-box` and `psiphon-tunnel-core` are inside
    `Contents/Resources` + `codesign`. Launch-test the bundle.

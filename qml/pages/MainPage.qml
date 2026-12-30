@@ -51,12 +51,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                 }
-                Text {
-                    text: "v" + mainPage.appController.version
-                    color: mainPage.theme.subTextColor
-                    font.pointSize: 11
-                    horizontalAlignment: Text.AlignLeft
-                }
+                // (App version lives only on the About page.)
             }
             Item { Layout.fillWidth: true }
             // Log/Settings navigation lives in the shell sidebar now;

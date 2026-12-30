@@ -382,8 +382,7 @@ void AppController::refreshTray()
     else
         state = trText("Disconnected");
     m_tray->refresh(engine || psiphon, psiphon,
-                    QStringLiteral("PsiphonOverXray v") + QStringLiteral(APP_VERSION)
-                        + QStringLiteral(" — ") + state,
+                    QStringLiteral("PsiphonOverXray — ") + state,
                     (engine || psiphon) ? trText("Disconnect") : trText("Connect"),
                     usePsiphon(), engine,
                     trText("Use Psiphon tunnel"), trText("Show window"), trText("Quit completely"));

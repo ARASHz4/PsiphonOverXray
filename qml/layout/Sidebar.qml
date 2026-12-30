@@ -53,11 +53,7 @@ Rectangle {
                 font.bold: true
                 elide: Text.ElideRight
             }
-            Text {
-                text: "v" + sidebar.appController.version
-                color: sidebar.theme.subTextColor
-                font.pointSize: 11
-            }
+            // App version is shown only on the About page.
         }
         Text {
             visible: sidebar.compact
