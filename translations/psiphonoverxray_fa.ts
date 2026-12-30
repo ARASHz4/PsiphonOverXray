@@ -1848,6 +1848,14 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
   <context>
     <name>AppController</name>
     <message>
+      <source>Not found</source>
+      <translation>یافت نشد</translation>
+    </message>
+    <message>
+      <source>Unknown</source>
+      <translation>نامشخص</translation>
+    </message>
+    <message>
       <source>Connect</source>
       <translation>اتصال</translation>
     </message>
@@ -2110,6 +2118,29 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
   </context>
   <context>
+    <name>AboutPage</name>
+    <message>
+      <source>About</source>
+      <translation>درباره</translation>
+    </message>
+    <message>
+      <source>Route your traffic through Xray or sing-box — optionally chained through a Psiphon tunnel for the chosen exit region. Import configs from subscriptions or single links, connect in one click, and optionally enable TUN mode to capture all system traffic.</source>
+      <translation>ترافیک خود را از طریق Xray یا sing-box عبور دهید — به‌صورت اختیاری زنجیره‌شده از تونل سایفون برای منطقه خروجی انتخاب‌شده. کانفیگ‌ها را از اشتراک یا لینک تکی وارد کنید، با یک کلیک وصل شوید و در صورت نیاز حالت TUN را برای گرفتن تمام ترافیک سیستم فعال کنید.</translation>
+    </message>
+    <message>
+      <source>Bundled tools</source>
+      <translation>ابزارهای همراه</translation>
+    </message>
+    <message>
+      <source>Checking…</source>
+      <translation>در حال بررسی…</translation>
+    </message>
+    <message>
+      <source>Refresh</source>
+      <translation>بازخوانی</translation>
+    </message>
+  </context>
+  <context>
     <name>Sidebar</name>
     <message>
       <source>Home</source>
@@ -2138,6 +2169,10 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     <message>
       <source>Disconnected</source>
       <translation>قطع شده</translation>
+    </message>
+    <message>
+      <source>About</source>
+      <translation>درباره</translation>
     </message>
   </context>
 </TS>

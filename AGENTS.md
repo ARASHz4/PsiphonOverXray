@@ -36,7 +36,7 @@ qml/
   main.qml                 slim root Window: theme props, page hosting, error dialog
   layout/
     AppShell.qml           persistent sidebar + StackLayout route table
-                           (0 home / 1 Psiphon / 2 log / 3 settings; screens
+                           (0 home / 1 Psiphon / 2 log / 3 settings / 4 about; screens
                            kept alive, go() switches currentRoute — after
                            ps5upload's AppShell/react-router/KeptScreens pattern)
     Sidebar.qml            brand header, nav rows, status pill, Settings
@@ -49,6 +49,8 @@ qml/
     LogPage.qml            log page (same, no Back button)
     SettingsPage.qml       settings page (route 3; category rail + detail
                            panes with selectable cards)
+    AboutPage.qml          about page (route 4; app icon/name/version,
+                           description, bundled-tool versions)
   components/
     PButton.qml            custom button (explicit colors, style-independent)
     Card.qml               themed card surface

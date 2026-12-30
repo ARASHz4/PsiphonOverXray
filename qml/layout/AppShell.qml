@@ -12,7 +12,7 @@ import "../pages"
 // half-typed dialogs survive navigation exactly like the web original.
 //
 // Route table: 0 = home (MainPage), 1 = Psiphon country, 2 = log,
-// 3 = settings.
+// 3 = settings, 4 = about.
 // Pages ask to move with signals instead of toggling `visible` overlays.
 Item {
     id: shell
@@ -67,6 +67,11 @@ Item {
             }
 
             SettingsPage {
+                theme: shell.theme
+                appController: shell.appController
+            }
+
+            AboutPage {
                 theme: shell.theme
                 appController: shell.appController
             }

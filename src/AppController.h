@@ -65,6 +65,9 @@ public:
     Q_PROPERTY(QString engineName READ engineNameText NOTIFY uiStateChanged)
     Q_PROPERTY(QString language READ languageCode NOTIFY uiStateChanged)
     Q_PROPERTY(QString version READ appVersion CONSTANT)
+    Q_PROPERTY(QString xrayVersion READ xrayVersion NOTIFY toolVersionsChanged)
+    Q_PROPERTY(QString singBoxVersion READ singBoxVersion NOTIFY toolVersionsChanged)
+    Q_PROPERTY(QString tun2ProxyVersion READ tun2ProxyVersion NOTIFY toolVersionsChanged)
     Q_PROPERTY(QString logText READ logText NOTIFY logChanged)
     Q_PROPERTY(QVariantList configRows READ configRows NOTIFY uiStateChanged)
     Q_PROPERTY(QVariantList regions READ regionRows NOTIFY uiStateChanged)
@@ -97,6 +100,13 @@ public:
     QString engineNameText() const { return m_engineName.isEmpty() ? QStringLiteral("Xray") : m_engineName; }
     QString languageCode() const { return languageToString(m_lang); }
     QString appVersion() const { return QStringLiteral(APP_VERSION); }
+    QString xrayVersion() const { return m_xrayVersion; }
+    QString singBoxVersion() const { return m_singBoxVersion; }
+    QString tun2ProxyVersion() const { return m_tun2ProxyVersion; }
+    // (Re)query the bundled helper binaries' version strings asynchronously
+    // (`xray version`, `sing-box version`, `tun2proxy --version`); results
+    // land in the *Version properties above. Called by the About page.
+    Q_INVOKABLE void refreshToolVersions();
     QString logText() const;
     QVariantList configRows() const;
     QVariantList regionRows() const;
@@ -133,6 +143,7 @@ signals:
     void uiStateChanged();
     void logChanged();
     void trafficChanged();
+    void toolVersionsChanged();
     void errorOccurred(const QString &message);
 
 public slots:
@@ -167,6 +178,7 @@ private:
     void refreshTray();
     void startAll();
     void stopAll();
+    void queryToolVersion(const QString &binName, const QStringList &args, QString &dest);
     void toggleConnection();
     void quitApp();
     void deleteConfigAtFlat(int flat);
@@ -214,6 +226,12 @@ private:
     // config that was actually pinged (results are payload-keyed).
     QMap<int, QString> m_pingPayloadByRow;
     TrafficMonitor *m_traffic = nullptr;
+    // Bundled helper version strings for the About page (filled async by
+    // refreshToolVersions; empty = not queried yet, localized fallback text
+    // once a query ran and failed).
+    QString m_xrayVersion;
+    QString m_singBoxVersion;
+    QString m_tun2ProxyVersion;
     bool m_wantConnected = false;  // user asked for a live session (watchdog restarts dropped parts)
     bool m_watchdogCooling = false;
     int m_watchdogMisses = 0;

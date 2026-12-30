@@ -44,7 +44,9 @@ Item {
         Layout.preferredHeight: 168
         radius: settingsPage.theme.radiusPanel
         color: settingsPage.theme.cardColor
-        border.color: card.selected ? settingsPage.theme.accent : settingsPage.theme.cardBorder
+        border.color: card.selected ? settingsPage.theme.accent
+                                    : (cardMouse.containsMouse ? settingsPage.theme.buttonBorder
+                                                               : settingsPage.theme.cardBorder)
         border.width: card.selected ? 2 : 1
         opacity: card.cardEnabled ? 1.0 : 0.45
         clip: true
@@ -170,6 +172,7 @@ Item {
         }
 
         MouseArea {
+            id: cardMouse
             anchors.fill: parent
             hoverEnabled: true
             enabled: card.cardEnabled
@@ -194,8 +197,12 @@ Item {
         // Grows with the description text (wraps to 2–3 lines when narrow).
         Layout.preferredHeight: Math.max(76, rowTextCol.implicitHeight + 28)
         radius: settingsPage.theme.radiusPanel
-        color: rowCard.selected ? settingsPage.theme.selectedBg : settingsPage.theme.cardColor
-        border.color: rowCard.selected ? settingsPage.theme.accent : settingsPage.theme.cardBorder
+        color: rowCard.selected ? settingsPage.theme.selectedBg
+                                : (rowMouse.containsMouse ? settingsPage.theme.hoverBg
+                                                          : settingsPage.theme.cardColor)
+        border.color: rowCard.selected ? settingsPage.theme.accent
+                                       : (rowMouse.containsMouse ? settingsPage.theme.buttonBorder
+                                                                 : settingsPage.theme.cardBorder)
         border.width: rowCard.selected ? 2 : 1
         opacity: rowCard.cardEnabled ? 1.0 : 0.45
 
@@ -250,6 +257,7 @@ Item {
         }
 
         MouseArea {
+            id: rowMouse
             anchors.fill: parent
             hoverEnabled: true
             enabled: rowCard.cardEnabled

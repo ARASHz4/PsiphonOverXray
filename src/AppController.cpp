@@ -7,12 +7,16 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
+#include <QProcess>
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
+
+#include <memory>
 
 #include "DockReopen.h"
 #include "EngineConfigService.h"
@@ -35,6 +39,58 @@ QColor pingColorForMs(qint64 ms)
     return ms < 300 ? QColor(22, 163, 74) : (ms < 1000 ? QColor(217, 119, 6) : QColor(220, 38, 38));
 }
 } // namespace
+
+void AppController::refreshToolVersions()
+{
+    m_xrayVersion.clear();
+    m_singBoxVersion.clear();
+    m_tun2ProxyVersion.clear();
+    emit toolVersionsChanged();
+    queryToolVersion(QStringLiteral("xray"), {QStringLiteral("version")}, m_xrayVersion);
+    queryToolVersion(QStringLiteral("sing-box"), {QStringLiteral("version")}, m_singBoxVersion);
+    queryToolVersion(QStringLiteral("tun2proxy"), {QStringLiteral("--version")}, m_tun2ProxyVersion);
+}
+
+void AppController::queryToolVersion(const QString &binName, const QStringList &args, QString &dest)
+{
+    const QString bin = m_proc ? m_proc->findBinary(binName) : QString();
+    if (bin.isEmpty()) {
+        dest = trText("Not found");
+        emit toolVersionsChanged();
+        return;
+    }
+    auto *proc = new QProcess(this);
+    prepareHiddenConsoleProcess(proc);
+    const QPointer<QProcess> guard = proc;
+    // Heap-flag: the settle connections outlive this stack frame.
+    auto settled = std::make_shared<bool>(false);
+    auto settle = [this, &dest, settled, guard](const QString &text) {
+        if (*settled)
+            return;
+        *settled = true;
+        dest = text;
+        emit toolVersionsChanged();
+        if (guard)
+            guard->deleteLater();
+    };
+    connect(proc, &QProcess::finished, this, [this, proc, settle](int, QProcess::ExitStatus) {
+        QString out = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
+        if (out.isEmpty())
+            out = QString::fromUtf8(proc->readAllStandardError()).trimmed();
+        settle(out.isEmpty() ? trText("Unknown") : out.split(QLatin1Char('\n')).first().trimmed());
+    });
+    connect(proc, &QProcess::errorOccurred, this, [this, settle](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            settle(trText("Unknown"));
+    });
+    QTimer::singleShot(5000, this, [this, guard, settle]() {
+        if (guard && guard->state() != QProcess::NotRunning)
+            guard->kill();
+        else if (guard)
+            settle(trText("Unknown"));
+    });
+    proc->start(bin, args);
+}
 
 bool AppController::tunMode() const { return m_tun->mode(); }
 bool AppController::tunRunning() const { return m_proc && m_proc->tunRunning(); }
@@ -219,6 +275,9 @@ AppController::AppController(QObject *parent)
     if (!m_library->links().isEmpty())
         appendLog(trText("Saved configs loaded."));
     updateStatus();
+    // Fill the About page's bundled-tool versions in the background
+    // (async processes; no UI blocking).
+    refreshToolVersions();
 }
 
 AppController::~AppController()

@@ -71,7 +71,8 @@ Rectangle {
         }
 
         // Route rows. Indices are the shell's route table:
-        // 0 home (configs + connect), 1 Psiphon country, 2 log, 3 settings.
+        // 0 home (configs + connect), 1 Psiphon country, 2 log, 3 settings,
+        // 4 about.
         NavButton {
             theme: sidebar.theme
             icon: "⌂"
@@ -101,6 +102,15 @@ Rectangle {
             compact: sidebar.compact
             iconPointSize: 23
             onClicked: sidebar.navigated(2)
+        }
+        NavButton {
+            theme: sidebar.theme
+            icon: "ⓘ"
+            label: qsTr("About")
+            selected: sidebar.currentIndex === 4
+            compact: sidebar.compact
+            iconPointSize: 23
+            onClicked: sidebar.navigated(4)
         }
 
         Item { Layout.fillHeight: true }

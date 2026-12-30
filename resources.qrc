@@ -8,6 +8,8 @@
         <file alias="qml/components/SubscriptionDialog.qml">qml/components/SubscriptionDialog.qml</file>
         <file alias="qml/components/SingleConfigDialog.qml">qml/components/SingleConfigDialog.qml</file>
         <file alias="qml/pages/SettingsPage.qml">qml/pages/SettingsPage.qml</file>
+        <file alias="qml/pages/AboutPage.qml">qml/pages/AboutPage.qml</file>
+        <file alias="icons/PsiphonOverXray.png">icons/hicolor/512x512/apps/psiphonoverxray.png</file>
         <file alias="qml/components/Theme.qml">qml/components/Theme.qml</file>
         <file alias="qml/components/ThemedSwitch.qml">qml/components/ThemedSwitch.qml</file>
         <file alias="qml/components/EmptyState.qml">qml/components/EmptyState.qml</file>
