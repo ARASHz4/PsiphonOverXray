@@ -678,8 +678,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>اشتراک</translation>
     </message>
     <message>
-      <source>Single config</source>
-      <translation>کانفیگ تکی</translation>
+      <source>Config</source>
+      <translation>کانفیگ</translation>
     </message>
     <message>
       <source>Ping this config</source>
@@ -1848,6 +1848,22 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
   <context>
     <name>AppController</name>
     <message>
+      <source>Paste config links or a config JSON here.</source>
+      <translation>لینک‌های کانفیگ یا JSON کانفیگ اینجا پیست کن.</translation>
+    </message>
+    <message>
+      <source>No config found in the text.</source>
+      <translation>کانفیگی در متن پیدا نشد.</translation>
+    </message>
+    <message>
+      <source>Config added.</source>
+      <translation>کانفیگ اضافه شد.</translation>
+    </message>
+    <message>
+      <source>Added %1 configs.</source>
+      <translation>%1 کانفیگ اضافه شد.</translation>
+    </message>
+    <message>
       <source>Not found</source>
       <translation>یافت نشد</translation>
     </message>
@@ -2032,18 +2048,18 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
   </context>
   <context>
-    <name>SingleConfigDialog</name>
+    <name>ConfigDialog</name>
     <message>
       <source>Paste</source>
       <translation>چسباندن</translation>
     </message>
     <message>
-      <source>Single config</source>
-      <translation>کانفیگ تکی</translation>
+      <source>Config</source>
+      <translation>کانفیگ</translation>
     </message>
     <message>
-      <source>URI link or Xray/sing-box JSON config:</source>
-      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+      <source>Config links or Xray/sing-box JSON (one or more):</source>
+      <translation>لینک‌های کانفیگ یا JSON کانفیگ Xray/sing-box (یک یا بیشتر):</translation>
     </message>
     <message>
       <source>Cancel</source>

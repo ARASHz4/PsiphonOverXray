@@ -476,8 +476,8 @@ Item {
                     ThemedMenuItem {
                         theme: mainFlick.theme
                         rtl: mainPage.appController.language === "fa"
-                        text: qsTr("Single config")
-                        onTriggered: singleDialog.open()
+                        text: qsTr("Config")
+                        onTriggered: configDialog.open()
                     }
                 }
             }
@@ -659,9 +659,9 @@ Item {
         id: subDialog
     }
 
-    SingleConfigDialog { theme: mainPage.theme
+    ConfigDialog { theme: mainPage.theme
         appController: mainPage.appController
-        id: singleDialog
+        id: configDialog
     }
     // Settings is a routed page (route 3 in AppShell), not a dialog here.
 }

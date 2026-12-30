@@ -163,6 +163,47 @@ private slots:
         QCOMPARE(out.value(QStringLiteral("protocol")).toString(), QStringLiteral("vless"));
     }
 
+    void extractConfigsFromJunkText()
+    {
+        // Channel-post shape: prose header/footer and web links around the
+        // actual configs; only valid configs (in order, deduped) survive.
+        const QString vless1 = QStringLiteral(
+            "vless://11111111-2222-3333-4444-555555555555@one.example.com:443?security=tls&type=tcp#one");
+        const QString vless2 = QStringLiteral(
+            "vless://66666666-7777-8888-9999-000000000000@two.example.com:8443?security=reality&type=tcp#two");
+        const QString trojan = QStringLiteral(
+            "trojan://secret@three.example.com:443?security=tls#three");
+        const QString text = QStringLiteral(
+            "⭐️ more configs here:\n  ➡️ SUB 🇷🇺🇮🇷 (https://t.me/example/27877)\n\n")
+            + vless1 + QStringLiteral("\n")
+            + vless2 + QStringLiteral("\n")
+            + trojan + QStringLiteral("\n")
+            + vless1 + QStringLiteral("\n") // exact duplicate in the same paste
+            + QStringLiteral("👦@example (https://t.me/example)\n");
+        QString error;
+        const QStringList payloads = LinkConverter::extractConfigPayloads(text, error);
+        QCOMPARE(payloads.size(), 3);
+        QCOMPARE(payloads.at(0), vless1);
+        QCOMPARE(payloads.at(1), vless2);
+        QCOMPARE(payloads.at(2), trojan);
+
+        // JSON config objects are found amid prose too, in text order.
+        const QString json = QStringLiteral(
+            R"({"outbounds":[{"protocol":"freedom","tag":"direct"},)"
+            R"({"protocol":"vless","tag":"proxy","settings":{"vnext":[]}}]})");
+        const QString mixed = QStringLiteral("here is a config: ") + json
+            + QStringLiteral(" and a link ") + vless1;
+        const QStringList mixedPayloads = LinkConverter::extractConfigPayloads(mixed, error);
+        QCOMPARE(mixedPayloads.size(), 2);
+        QCOMPARE(mixedPayloads.at(0), json);
+        QCOMPARE(mixedPayloads.at(1), vless1);
+
+        // Pure prose / web links only: nothing extracted.
+        const QStringList none = LinkConverter::extractConfigPayloads(
+            QStringLiteral("see https://t.me/example/1 and http://example.com/page for details"), error);
+        QVERIFY(none.isEmpty());
+    }
+
     void sessionSwitchesNeverPersisted()
     {
         // The Psiphon/TUN/system-proxy switches are session-only: they are

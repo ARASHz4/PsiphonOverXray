@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMap>
+#include <QSet>
 #include <QUrl>
 #include <QUrlQuery>
 
@@ -419,4 +420,109 @@ bool LinkConverter::outboundFromJsonText(const QString &text, CoreEngine &engine
     }
     error = QStringLiteral("JSON config must contain an Xray (protocol) or sing-box (type) outbound");
     return false;
+}
+
+QStringList LinkConverter::extractConfigPayloads(const QString &text, QString &error)
+{
+    error.clear();
+    static const QStringList kSchemes = {
+        QStringLiteral("vless://"), QStringLiteral("vmess://"), QStringLiteral("trojan://"),
+        QStringLiteral("shadowsocks://"), QStringLiteral("ss://"), QStringLiteral("hysteria2://"),
+        QStringLiteral("hy2://"), QStringLiteral("tuic://"), QStringLiteral("anytls://"),
+        QStringLiteral("socks5://"), QStringLiteral("socks://"), QStringLiteral("http://"),
+    };
+    const auto isTokenChar = [](QChar c) {
+        return !c.isSpace() && !QStringLiteral("\"'<>`[]{}|()\\").contains(c);
+    };
+    const auto balancedEnd = [&text](int start) {
+        int depth = 0;
+        bool inString = false;
+        bool escaped = false;
+        for (int j = start; j < text.size(); ++j) {
+            const QChar c = text.at(j);
+            if (inString) {
+                if (escaped)
+                    escaped = false;
+                else if (c == QLatin1Char('\\'))
+                    escaped = true;
+                else if (c == QLatin1Char('"'))
+                    inString = false;
+            } else if (c == QLatin1Char('"')) {
+                inString = true;
+            } else if (c == QLatin1Char('{')) {
+                ++depth;
+            } else if (c == QLatin1Char('}') && --depth == 0) {
+                return j;
+            }
+        }
+        return -1;
+    };
+
+    QStringList payloads;
+    QSet<QString> seen;
+    const int len = text.size();
+    for (int i = 0; i < len; ++i) {
+        if (text.at(i) == QLatin1Char('{')) {
+            const int end = balancedEnd(i);
+            if (end > i) {
+                const QString candidate = text.mid(i, end - i + 1);
+                QJsonObject probe;
+                CoreEngine engine = CoreEngine::Xray;
+                QString err;
+                if (outboundFromJsonText(candidate, engine, probe, err) && !seen.contains(candidate)) {
+                    seen.insert(candidate);
+                    payloads.append(candidate);
+                    i = end;
+                }
+            }
+            continue;
+        }
+        // URI token only at a word boundary.
+        if (i > 0) {
+            const QChar prev = text.at(i - 1);
+            if (prev.isLetterOrNumber() || prev == QLatin1Char('+') || prev == QLatin1Char('-')
+                || prev == QLatin1Char('.') || prev == QLatin1Char('/') || prev == QLatin1Char(':'))
+                continue;
+        }
+        QString scheme;
+        for (const QString &candidate : kSchemes) {
+            if (text.mid(i, candidate.size()).compare(candidate, Qt::CaseInsensitive) == 0) {
+                scheme = candidate;
+                break;
+            }
+        }
+        if (scheme.isEmpty())
+            continue;
+        int end = i;
+        while (end < len && isTokenChar(text.at(end)))
+            ++end;
+        QString token = text.mid(i, end - i);
+        while (!token.isEmpty() && QStringLiteral(".,;:!?").contains(token.back()))
+            token.chop(1);
+        i = end - 1;
+        if (token.size() <= scheme.size() + 2)
+            continue;
+        QJsonObject probe;
+        CoreEngine engine = CoreEngine::Xray;
+        QString err;
+        bool ok = false;
+        if (scheme == QStringLiteral("vmess://")) {
+            ok = buildOutbound(token, engine, probe, err);
+        } else {
+            const QUrl url(token);
+            // Junk web URLs (no explicit port) are prose, not configs.
+            if (!url.host().isEmpty() && url.port() != -1)
+                ok = buildOutbound(token, engine, probe, err);
+        }
+        if (!ok) {
+            if (error.isEmpty() && !err.isEmpty())
+                error = err;
+            continue;
+        }
+        if (!seen.contains(token)) {
+            seen.insert(token);
+            payloads.append(token);
+        }
+    }
+    return payloads;
 }

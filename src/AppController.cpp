@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSet>
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QSettings>
@@ -1167,43 +1168,40 @@ void AppController::fetchSubscriptionUrl(const QString &url)
     startSubscriptionFetch(url);
 }
 
-bool AppController::addSingleConfigText(const QString &textIn)
+bool AppController::addConfigsFromText(const QString &textIn)
 {
     const QString text = textIn.trimmed();
     if (text.isEmpty()) {
-        emit errorOccurred(trText("Paste a URI link or a config JSON here."));
+        emit errorOccurred(trText("Paste config links or a config JSON here."));
         return false;
     }
-    QString payload;
-    {
-        QJsonObject probe;
-        CoreEngine engine = CoreEngine::Xray;
-        QString err;
-        bool ok = false;
-        if (text.startsWith(QLatin1Char('{'))) {
-            payload = text;
-            ok = LinkConverter::outboundFromJsonText(payload, engine, probe, err);
-        } else {
-            payload = text.split(QLatin1Char('\n'), Qt::SkipEmptyParts).first().trimmed();
-            ok = LinkConverter::buildOutbound(payload, engine, probe, err);
-        }
-        if (!ok) {
-            emit errorOccurred(err);
-            return false;
-        }
+
+    // Every config in the text, in order (see LinkConverter): share URIs
+    // and JSON objects, duplicates collapsed, surrounding prose ignored.
+    QString firstError;
+    const QStringList payloads = LinkConverter::extractConfigPayloads(text, firstError);
+
+    if (payloads.isEmpty()) {
+        emit errorOccurred(!firstError.isEmpty() ? firstError
+                                                  : trText("No config found in the text."));
+        return false;
     }
+
     const int newFlat = m_library->links().size();
-    LibraryManager::Entry e;
-    e.isSubscription = false;
-    e.payload = payload;
-    m_library->appendEntry(e);
+    for (const QString &payload : payloads) {
+        LibraryManager::Entry e;
+        e.isSubscription = false;
+        e.payload = payload;
+        m_library->appendEntry(e);
+    }
     m_suppressConfigRestart = true;
     m_library->rebuild(newFlat);
     m_suppressConfigRestart = false;
     m_library->setSelectedFlat(newFlat);
     onConfigChanged();
     saveAllSettings();
-    appendLog(trText("Single config added."));
+    appendLog(payloads.size() == 1 ? trText("Config added.")
+                                    : trText("Added %1 configs.").arg(payloads.size()));
     updateStatus();
     return true;
 }

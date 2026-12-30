@@ -61,7 +61,8 @@ qml/
                            (stock Basic item text is palette-colored and
                            left-aligned: invisible in dark theme)
     SubscriptionDialog.qml "Add subscription" dialog (ThemedDialog-based)
-    SingleConfigDialog.qml "Single config" dialog (ThemedDialog-based)
+    ConfigDialog.qml       "Config" dialog (ThemedDialog-based; paste
+                           button + multi-config text parsing)
     Theme.qml              typed theme tokens (single instance in main.qml;
                            components declare `required property Theme theme`)
     ThemedSwitch.qml       themed on/off switch (track+knob, RTL-aware knob)
@@ -304,9 +305,13 @@ US, DE, CA, FR, GB, IT, NL, FI, NO, DK, JP, CH, ES, PL, SE, AT, IN, CZ, AU, BE, 
   The group context menu also has "Update subscription", which refetches the
   same URL and replaces only that group's links; the user's selection is
   preserved by config identity where possible.
-- **Single config**: paste one supported URI or a full Xray/sing-box JSON.
-  It is validated, added to the library and persisted. For full JSON, the
-  first non-direct outbound is taken.
+- **Config**: paste free-form text — one or more supported URIs and/or
+  Xray/sing-box JSON objects anywhere in it (channel posts with prose
+  headers/footers work: `LinkConverter::extractConfigPayloads` scans the
+  whole text, validates each candidate, dedupes exact repeats, and skips
+  everything else). Each found config becomes its own library entry,
+  validated and persisted; for full JSON, the first non-direct outbound
+  is taken.
 - Changing the selected config while connected restarts the engine (and
   Psiphon, when on) live. `onConfigChanged` must call `updateStatus()`
   before its early returns — otherwise the QML highlight only refreshes

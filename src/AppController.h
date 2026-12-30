@@ -122,7 +122,10 @@ public:
     void setQmlEngine(QQmlEngine *engine) { m_qmlEngine = engine; }
 
     Q_INVOKABLE void fetchSubscriptionUrl(const QString &url);
-    Q_INVOKABLE bool addSingleConfigText(const QString &text);
+    // Parses every config found in free-form text (share URIs and/or JSON
+    // config objects, ignoring surrounding prose) and adds each as its own
+    // library entry. Returns true when at least one was added.
+    Q_INVOKABLE bool addConfigsFromText(const QString &text);
     Q_INVOKABLE void selectConfig(int flatIndex);
     Q_INVOKABLE void pingConfig(int flatIndex);
     Q_INVOKABLE void pingSelected();
