@@ -169,25 +169,45 @@ script ensures every helper binary in `resources/`: official `xray`,
 `sing-box` and `tun2proxy` releases are fetched when missing (versions
 pinned in the script, env overridable; tun2proxy is skipped on Windows),
 and `psiphon-tunnel-core` — which has no prebuilt download — is built
-from the official Psiphon source with Go (`go build ./ConsoleClient`,
-source tarball cached under `build/psiphon-core-src/`; needs `go` and
-network the first time). Packaging (into `dist/`): macOS gets a DMG by
+from the official Psiphon source with Go (`go build ./ConsoleClient`)
+taken from the **latest GitHub release tag** of
+`Psiphon-Labs/psiphon-tunnel-core` (not the moving `master` head;
+`PSIPHON_TAG`/`PSIPHON_BRANCH` override), source tarball cached under
+`build/psiphon-core-src/`; needs `go` and network the first time. Packaging (into `dist/`): macOS gets a DMG by
 default (app + `/Applications` shortcut, custom background from
 `packaging/macos/dmg-background*.png`, Finder-automated icon layout;
 `--no-dmg` skips); Windows gets an Inno Setup installer from
 `packaging/windows/PsiphonOverXray.iss` (sidebar art
 `wizard-sidebar.bmp`, needs ISCC; `--setup` makes it mandatory,
 `--no-setup` skips); Linux packages are opt-in per run with `--deb`,
-`--rpm`, `--appimage` or `--packages` (all three; `.desktop`/spec live in
-`packaging/linux/`).
+`--rpm`, `--zip` or `--packages` (all three; `.desktop`/spec live in
+`packaging/linux/`). The zip is a portable bundle: the app plus its
+bundled Qt runtime (libs/plugins/QML) and the helper binaries
+(xray/sing-box/psiphon-tunnel-core/tun2proxy) side by side, run via the
+relocatable `psiphonoverxray` launcher script — no system Qt needed.
 
-CI/CD: `.github/workflows/build.yml` is the fast PR/push gate (cmake
-build + `ctest` on all three OSes). `.github/workflows/release.yml` is
+CI/CD: `.github/workflows/build.yml` runs on the same version-tag pushes
+as the release pipeline (cmake build + `ctest` on all three OSes; plain
+branch pushes and PRs do not trigger it). `.github/workflows/release.yml` is
 the packaging pipeline: pushing a tag `vX.Y.Z` matching the CMake
 `project VERSION` (enforced) runs `scripts/build-deploy.sh` for both
-architectures on every OS (macOS arm64 + Intel via `macos-15-intel`,
-Windows x64 + ARM64 via `windows-11-arm`, Linux x64 + ARM64 via
-`ubuntu-24.04-arm`; DMG/Inno/package file names carry the arch), caches
+architectures on every OS (macOS arm64 via `macos-latest` + Intel via
+`macos-15-intel`, Windows x64 + ARM64 via `windows-11-arm`, Linux x64 via
+`ubuntu-latest` + ARM64 via `ubuntu-24.04-arm`; both workflows take the exact Qt version
+from the `QT_VERSION` env var at the top of the file, passed to
+`install-qt-action`'s `version` input — bump it there to upgrade CI's Qt
+(release jobs also install Go via `setup-go` from the `GO_VERSION` env
+var there, needed to build `psiphon-tunnel-core` from source; the same
+env block sets `XRAY_VERSION`, `SINGBOX_VERSION`, `TUN2PROXY_VERSION`
+and `PSIPHON_TAG` — each is either an exact version/tag to download
+from that tool's GitHub releases, or `latest` to resolve the newest
+release at build time; all are passed through to `build-deploy.sh`);
+artifact file names all follow `PsiphonOverXray-<version>-<os>-<arch>`
+(arch: `arm64`/`x64`; the Windows installer puts `-installer-` before
+the arch, e.g. `PsiphonOverXray-1.0.0-windows-installer-arm64.exe`;
+Linux also ships a portable zip per arch and Windows a portable zip per
+arch — app + bundled Qt/MSVC runtime + helper binaries, no install
+needed), caches
 the git-ignored helper binaries
 + psiphon source between runs, and attaches every `dist/` artifact to
 the GitHub Release for the tag. Manual `workflow_dispatch` runs only
@@ -228,7 +248,10 @@ Windows deploy (since 0.3.121): the CMake post-build step copies
 automatically (Linux: extensionless helpers next to the binary, where
 `ProcessManager::findBinary` looks; macOS: into the bundle as above) — only
 the Qt runtime remains manual (`windeployqt build\Release\PsiphonOverXray.exe
---qmldir=qml`). `.github/workflows/build.yml` runs build + `ctest` on
+--qmldir=qml --compiler-runtime` — the flag ships the MSVC runtime DLLs
+next to the exe so a clean Windows box without the VC++ Redistributable
+can still launch; `scripts/build-deploy.sh` passes it).
+`.github/workflows/build.yml` runs build + `ctest` on
 Windows/Linux/macOS runners; helper binaries are git-ignored and absent in
 CI, which the conditional copy tolerates.
 
@@ -295,7 +318,7 @@ Everything is stored with `QSettings` (organization/name set in `main.cpp`):
 | `usePsiphon` / `tunMode` / `systemProxyMode` | session-only switches (Psiphon/TUN/system proxy): **not persisted** — always off after a fresh launch, kept only in memory during a run. The selected Psiphon country (`regionCode`, defaulting to the first country) IS persisted |
 | `language` | UI language (`fa` / `en`) |
 | `themeMode` | UI theme (`system` / `light` / `dark`, default system) |
-| `tunEngine` | TUN engine (`singbox` / `tun2proxy`) |
+| `tunEngine` | TUN engine (`tun2proxy` (default) / `singbox` / `xray`) |
 | `windowX/Y/Width/Height/Maximized` | main window geometry + maximized flag (QWindow has no saveGeometry; restored at startup, saved debounced on change and at quit; maximized keeps the last normal geometry) |
 
 On every successful fetch the new links replace the previous ones and are
@@ -607,11 +630,12 @@ fields: ports, `EgressRegion`, a separate `DataRootDirectory`, and
 - Source: `PsiphonOverXray.svg` (rounded-rect artwork, transparent
   corners). Artwork since 0.3.135: diagonal blue gradient rounded square,
   white shield, bold blue "P" (the old droplet was unrelated to the app).
-  `.icns` (macOS), `.ico` (Windows, 16..256 PNG entries) and the
-  `icons/hicolor` PNGs are generated from it by rendering at each size —
-  the rounded-rect background is a real filled shape (no clipPath), so
-  renderers without clip support stay correct and corners stay
-  transparent. Regenerate all together whenever the SVG changes.
+  `.icns` (macOS) and the `icons/hicolor` PNGs are generated from it by
+  rendering at each size — the rounded-rect background is a real filled
+  shape (no clipPath), so renderers without clip support stay correct and
+  corners stay transparent. Regenerate all together whenever the SVG
+  changes. Exception: the Windows `.ico` files are no longer generated
+  from the SVG (see the Windows bullet below).
 - macOS: **no `setWindowIcon`** (main.cpp) — the Dock/Finder icon stays
   the bundle `.icns` (system squircle) for the whole run; setting a
   window icon replaces the NSApplication icon at launch with a square
@@ -624,14 +648,36 @@ fields: ports, `EgressRegion`, a separate `DataRootDirectory`, and
   opacity only (since 0.3.157, after the user rejected dot/notch
   indicators as invisible clutter): faint shield (alpha ~115) when
   disconnected, solid full-opacity shield when connected. No dot.
-- Windows: `setWindowIcon(:/icons/PsiphonOverXray.ico)` (multi-size)
-  so the QML window/taskbar button has an icon; the exe-embedded
-  `ICON` resource alone does not reach the QML window. Linux keeps
-  the SVG window icon.
+- Windows: `setWindowIcon(:/icons/PsiphonOverXray.ico)` (multi-size
+  16..256 PNG entries) so the QML window/taskbar button has an icon; the
+  exe-embedded `ICON` resource (`PsiphonOverXray.rc`) alone does not reach
+  the QML window. Linux keeps the SVG window icon. Since 1.0.1 both
+  Windows icons are generated from `packaging/windows/installer-icon.png`
+  (512×512 RGBA: the app tile emerging from an open box, transparent
+  background) instead of the SVG tile, replacing the previous plain-tile
+  `.ico`: the app icon `PsiphonOverXray.ico` (embedded in the exe and
+  shipped via `resources.qrc`, so shortcuts/taskbar/uninstall listings
+  show it) and the installer icon
+  `packaging/windows/PsiphonOverXray-installer.ico`, wired as
+  `SetupIconFile` in `packaging/windows/PsiphonOverXray.iss` (the
+  uninstall entry points at the exe, so it shows the embedded app icon).
+  Regenerate both `.ico` files together (same 16/24/32/48/64/128/256 size
+  set) whenever `installer-icon.png` changes; do not regenerate the
+  Windows `.ico` from the SVG.
 
 ## Versioning and release checklist (standing rule)
 
-After **every** change:
+The app version (`project VERSION` in `CMakeLists.txt`) is bumped **only
+when the application's own source code changes** (`src/`, `qml/`, app
+resources — anything that can affect how the app behaves for the user).
+Changes that do not affect the app's functionality — CI/CD workflows,
+build/deploy/packaging scripts, docs (`AGENTS.md`, README) — do **not**
+get a version bump; commit them without touching `project VERSION`
+(and build/deploy locally only to verify them). A release tag must still
+match `project VERSION`, so non-app changes ride along with the next
+app-code release (or the tag is moved to the latest commit).
+
+After every **app-code** change:
 
 1. Bump the patch version in `CMakeLists.txt` (`project VERSION`, e.g.
    `0.3.2` → `0.3.3`). Everything else (generated `Version.h`, bundle

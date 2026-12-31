@@ -15,7 +15,7 @@
 #   scripts/build-deploy.sh [--configure] [--skip-tests] [--skip-deploy]
 #                           [--allow-missing-helpers] [--launch-test]
 #                           [--no-dmg] [--no-setup | --setup]
-#                           [--deb] [--rpm] [--appimage] [--packages]
+#                           [--deb] [--rpm] [--zip] [--packages]
 #
 # Platform deliverables:
 #   macOS    DMG (app + Applications shortcut, custom background from
@@ -23,7 +23,8 @@
 #   Windows  Inno Setup installer from packaging/windows/ (requires ISCC;
 #            attempted by default when found, --setup makes it mandatory,
 #            --no-setup skips it).
-#   Linux    packages only when requested: --deb, --rpm, --appimage,
+#   Linux    packages only when requested: --deb, --rpm, --zip
+#            (portable bundle with the Qt runtime + helpers),
 #            or --packages for all three.
 #
 # Environment overrides:
@@ -36,8 +37,9 @@
 #   XRAY_VERSION / SINGBOX_VERSION / TUN2PROXY_VERSION
 #               releases to fetch when the binaries are missing (defaults:
 #               v26.12.22 / 1.14.10 / 0.8.10)
-#   PSIPHON_BRANCH  branch of Psiphon-Labs/psiphon-tunnel-core to build
-#               when the core binary is missing (default: master)
+#   PSIPHON_TAG     Psiphon-Labs/psiphon-tunnel-core release tag to build
+#               when the core binary is missing (default: latest release;
+#               PSIPHON_BRANCH=<branch> builds that branch instead)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -56,7 +58,7 @@ NO_SETUP=0
 REQUIRE_SETUP=0
 MAKE_DEB=0
 MAKE_RPM=0
-MAKE_APPIMAGE=0
+MAKE_ZIP=0
 for arg in "$@"; do
     case "$arg" in
         --configure) CONFIGURE=1 ;;
@@ -69,8 +71,8 @@ for arg in "$@"; do
         --setup) REQUIRE_SETUP=1 ;;
         --deb) MAKE_DEB=1 ;;
         --rpm) MAKE_RPM=1 ;;
-        --appimage) MAKE_APPIMAGE=1 ;;
-        --packages) MAKE_DEB=1; MAKE_RPM=1; MAKE_APPIMAGE=1 ;;
+        --zip) MAKE_ZIP=1 ;;
+        --packages) MAKE_DEB=1; MAKE_RPM=1; MAKE_ZIP=1 ;;
         -h|--help)
             sed -n '2,45p' "$0"
             exit 0
@@ -97,6 +99,20 @@ case "$ARCH_RAW" in
     arm64|aarch64|ARM64) ARCH=arm64 ;;
     x86_64|amd64|AMD64) ARCH=x86_64 ;;
     *) ARCH="$ARCH_RAW" ;;
+esac
+# $POX_ARCH (set from the CI matrix) wins over uname: Git Bash on
+# Windows-ARM reports x86_64 under emulation.
+if [ -n "${POX_ARCH:-}" ]; then
+    case "$POX_ARCH" in
+        arm64|aarch64) ARCH=arm64 ;;
+        x64|x86_64|amd64) ARCH=x86_64 ;;
+        *) ARCH="$POX_ARCH" ;;
+    esac
+fi
+case "$ARCH" in
+    x86_64) ARCH_TOKEN=x64 ;;
+    arm64) ARCH_TOKEN=arm64 ;;
+    *) ARCH_TOKEN="$ARCH" ;;
 esac
 EXE_EXT=""
 [ "$PLATFORM" = windows ] && EXE_EXT=".exe"
@@ -176,6 +192,7 @@ fetch_archive() { # <url> <dest-substring-name> <dest-path>
             ;;
     esac
     bin="$(find "$tmp" -name "$member" -type f | head -1)"
+    mkdir -p "$(dirname "$dest")"
     if [ -n "$bin" ] && cp "$bin" "$dest"; then
         [ "$PLATFORM" = windows ] || chmod +x "$dest"
         rm -rf "$tmp"
@@ -185,9 +202,18 @@ fetch_archive() { # <url> <dest-substring-name> <dest-path>
     return 1
 }
 
+latest_release_tag() { # <owner/repo> -> newest release tag_name ('' on failure)
+    curl -fsSL --max-time 30 "https://api.github.com/repos/$1/releases/latest" 2>/dev/null \
+        | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -1
+}
+
 fetch_xray() {
     [ -f "resources/xray$EXE_EXT" ] && return 0
     local ver="${XRAY_VERSION:-v26.12.22}" asset=""
+    if [ "$ver" = latest ]; then
+        ver="$(latest_release_tag XTLS/Xray-core)"
+        [ -n "$ver" ] || ver="v26.12.22"
+    fi
     case "$PLATFORM/$ARCH" in
         macos/arm64) asset="Xray-macos-arm64-v8a.zip" ;;
         macos/x86_64) asset="Xray-macos-64.zip" ;;
@@ -206,6 +232,11 @@ fetch_xray() {
 fetch_singbox() {
     [ -f "resources/sing-box$EXE_EXT" ] && return 0
     local ver="${SINGBOX_VERSION:-1.14.10}" asset=""
+    if [ "$ver" = latest ]; then
+        ver="$(latest_release_tag SagerNet/sing-box)"
+        ver="${ver#v}"
+        [ -n "$ver" ] || ver="1.14.10"
+    fi
     case "$PLATFORM/$ARCH" in
         macos/arm64) asset="sing-box-${ver}-darwin-arm64.tar.gz" ;;
         macos/x86_64) asset="sing-box-${ver}-darwin-amd64.tar.gz" ;;
@@ -228,6 +259,11 @@ ensure_tun2proxy() {
         return 0
     fi
     local ver="${TUN2PROXY_VERSION:-0.8.10}" asset=""
+    if [ "$ver" = latest ]; then
+        ver="$(latest_release_tag tun2proxy/tun2proxy)"
+        ver="${ver#v}"
+        [ -n "$ver" ] || ver="0.8.10"
+    fi
     case "$PLATFORM/$ARCH" in
         macos/arm64) asset="tun2proxy-aarch64-apple-darwin.zip" ;;
         macos/x86_64) asset="tun2proxy-x86_64-apple-darwin.zip" ;;
@@ -255,24 +291,38 @@ build_psiphon_core() {
         echo "Install Go (https://go.dev/dl/) or place the binary at $dst manually." >&2
         return 1
     fi
-    local branch="${PSIPHON_BRANCH:-master}"
+    # Default: the latest GitHub release tag (not the moving master
+    # branch head), so builds are reproducible per release.
+    local ref="${PSIPHON_TAG:-}" ref_kind=tags
+    if [ -z "$ref" ] && [ -n "${PSIPHON_BRANCH:-}" ]; then
+        ref="$PSIPHON_BRANCH"; ref_kind=heads
+    fi
+    if [ -z "$ref" ] || [ "$ref" = latest ]; then
+        ref="$(curl -fsSL --max-time 30 "https://api.github.com/repos/Psiphon-Labs/psiphon-tunnel-core/releases/latest" \
+            | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+    fi
+    if [ -z "$ref" ]; then
+        ref=master; ref_kind=heads
+    fi
+    local suffix="$ref"
+    [ "$ref_kind" = tags ] && suffix="${ref#v}"
     local cache="$BUILD_DIR/psiphon-core-src"
     local srcdir=""
-    if [ -d "$cache/psiphon-tunnel-core-$branch/ConsoleClient" ]; then
-        srcdir="$cache/psiphon-tunnel-core-$branch"
+    if [ -d "$cache/psiphon-tunnel-core-$suffix/ConsoleClient" ]; then
+        srcdir="$cache/psiphon-tunnel-core-$suffix"
     else
         mkdir -p "$cache"
-        echo "== Downloading psiphon-tunnel-core source (${branch})"
+        echo "== Downloading psiphon-tunnel-core source (${ref})"
         if curl -fsSL --http1.1 --retry 5 --retry-all-errors \
                 -o "$cache/src.tar.gz" \
-                "https://github.com/Psiphon-Labs/psiphon-tunnel-core/archive/refs/heads/${branch}.tar.gz" \
+                "https://github.com/Psiphon-Labs/psiphon-tunnel-core/archive/refs/${ref_kind}/${ref}.tar.gz" \
             && tar -xzf "$cache/src.tar.gz" -C "$cache"; then
-            srcdir="$cache/psiphon-tunnel-core-$branch"
+            srcdir="$cache/psiphon-tunnel-core-$suffix"
         elif command -v git >/dev/null 2>&1; then
             echo "== Tarball download failed; falling back to git clone"
-            git clone --depth 1 --branch "$branch" \
-                https://github.com/Psiphon-Labs/psiphon-tunnel-core "$cache/psiphon-tunnel-core-$branch" \
-                && srcdir="$cache/psiphon-tunnel-core-$branch" || true
+            git clone --depth 1 --branch "$ref" \
+                https://github.com/Psiphon-Labs/psiphon-tunnel-core "$cache/psiphon-tunnel-core-$suffix" \
+                && srcdir="$cache/psiphon-tunnel-core-$suffix" || true
         fi
     fi
     if [ -z "$srcdir" ] || [ ! -d "$srcdir/ConsoleClient" ]; then
@@ -288,6 +338,28 @@ build_psiphon_core() {
     return 1
 }
 
+# Interactive version selection: prompt for each tool version when run
+# from a terminal without the value already set in the environment
+# (CI sets them all, and a non-tty stdin never prompts). Pressing Enter
+# at a prompt selects 'latest' (newest GitHub release at build time);
+# typing an exact version/tag downloads that release instead.
+if [ -t 0 ]; then
+    if [ -z "${XRAY_VERSION:-}" ]; then
+        read -r -p "xray version [latest]: " _ans && XRAY_VERSION="${_ans:-latest}"
+    fi
+    if [ -z "${SINGBOX_VERSION:-}" ]; then
+        read -r -p "sing-box version [latest]: " _ans && SINGBOX_VERSION="${_ans:-latest}"
+    fi
+    if [ -z "${TUN2PROXY_VERSION:-}" ]; then
+        read -r -p "tun2proxy version [latest]: " _ans && TUN2PROXY_VERSION="${_ans:-latest}"
+    fi
+    if [ -z "${PSIPHON_TAG:-}" ] && [ -z "${PSIPHON_BRANCH:-}" ]; then
+        read -r -p "psiphon-tunnel-core release tag [latest]: " _ans && PSIPHON_TAG="${_ans:-latest}"
+    fi
+    unset _ans
+fi
+
+mkdir -p resources
 fetch_xray || true
 fetch_singbox || true
 build_psiphon_core || true
@@ -318,13 +390,14 @@ fi
 # --- Packaging helpers ------------------------------------------------------
 
 make_dmg() { # macOS: DMG with app + Applications shortcut + background art
-    local dmg="$DIST_DIR/PsiphonOverXray-${VERSION}-macos-${ARCH}.dmg"
+    local dmg="$DIST_DIR/PsiphonOverXray-${VERSION}-macos-${ARCH_TOKEN}.dmg"
     local stage tmpdmg
     stage="$(mktemp -d)"
     tmpdmg="$BUILD_DIR/PsiphonOverXray-tmp.dmg"
     echo "== Creating DMG staging tree"
     mkdir -p "$stage/.background"
     cp packaging/macos/dmg-background.png packaging/macos/dmg-background@2x.png "$stage/.background/"
+    cp packaging/macos/DMGVolume.icns "$stage/.VolumeIcon.icns"
     cp -R "$APP" "$stage/"
     ln -s /Applications "$stage/Applications"
     rm -f "$tmpdmg"
@@ -356,8 +429,17 @@ EOF
     then
         echo "WARNING: Finder DMG layout automation failed; shipping plain DMG layout." >&2
     fi
+    SetFile -a C "$volpath" 2>/dev/null || true
     sleep 2
-    hdiutil detach "$volpath" >/dev/null
+    local detach_tries=0
+    until hdiutil detach "$volpath" >/dev/null 2>&1; do
+        detach_tries=$((detach_tries + 1))
+        if [ "$detach_tries" -ge 10 ]; then
+            hdiutil detach -force "$volpath" >/dev/null 2>&1 || true
+            break
+        fi
+        sleep 2
+    done
     echo "== Converting DMG -> $dmg"
     mkdir -p "$DIST_DIR"
     hdiutil convert "$tmpdmg" -format UDZO -imagekey zlib-level=9 -ov -o "$dmg" >/dev/null
@@ -367,10 +449,6 @@ EOF
 }
 
 find_iscc() {
-    if command -v iscc >/dev/null 2>&1; then
-        command -v iscc
-        return 0
-    fi
     local cand
     for cand in "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
                 "/c/Program Files/Inno Setup 6/ISCC.exe" \
@@ -380,6 +458,10 @@ find_iscc() {
             return 0
         fi
     done
+    if command -v iscc >/dev/null 2>&1; then
+        command -v iscc
+        return 0
+    fi
     return 1
 }
 
@@ -397,12 +479,35 @@ make_windows_setup() { # Windows: Inno Setup installer into dist/
     fi
     mkdir -p "$DIST_DIR"
     echo "== Building Inno Setup installer (ISCC: $iscc)"
-    "$iscc" "/DAppVersion=$VERSION" "/DSrcDir=$WIN_OUT_DIR" "/DOutDir=$DIST_DIR" "/DSetupArch=$ARCH" \
-        "$ROOT/packaging/windows/PsiphonOverXray.iss"
-    echo "== Setup ready: $DIST_DIR/PsiphonOverXray-${VERSION}-setup-${ARCH}.exe"
+    local win_src win_out win_script
+    win_src="$(cygpath -w "$WIN_OUT_DIR" 2>/dev/null || echo "$WIN_OUT_DIR")"
+    win_out="$(cygpath -w "$DIST_DIR" 2>/dev/null || echo "$DIST_DIR")"
+    win_script="$(cygpath -w "$ROOT/packaging/windows/PsiphonOverXray.iss" 2>/dev/null || echo "$ROOT/packaging/windows/PsiphonOverXray.iss")"
+    MSYS_NO_PATHCONV=1 "$iscc" "/DAppVersion=$VERSION" "/DSrcDir=$win_src" "/DOutDir=$win_out" "/DSetupArch=$ARCH_TOKEN" \
+        "$win_script"
+    echo "== Setup ready: $DIST_DIR/PsiphonOverXray-${VERSION}-windows-installer-${ARCH_TOKEN}.exe"
 }
 
-# Shared Linux staging tree (usr/ layout) for deb/rpm/AppImage.
+make_windows_zip() { # Windows: portable zip — deployed exe dir (Qt/MSVC runtime + helpers)
+    local stage_parent="$BUILD_DIR/windows-zip"
+    local stage_name="PsiphonOverXray-${VERSION}-windows-${ARCH_TOKEN}"
+    local stage="$stage_parent/$stage_name"
+    echo "== Staging portable Windows bundle for zip"
+    rm -rf "$stage"
+    mkdir -p "$stage"
+    cp -R "$WIN_OUT_DIR/." "$stage/"
+    mkdir -p "$DIST_DIR"
+    local out="$DIST_DIR/PsiphonOverXray-${VERSION}-windows-${ARCH_TOKEN}.zip"
+    rm -f "$out"
+    if command -v zip >/dev/null 2>&1; then
+        (cd "$stage_parent" && zip -qr "$out" "$stage_name")
+    else
+        "$PYBIN" -c 'import shutil,sys; shutil.make_archive(sys.argv[1].removesuffix(".zip"), "zip", sys.argv[2], sys.argv[3])' "$out" "$stage_parent" "$stage_name"
+    fi
+    echo "== zip ready: $out"
+}
+
+# Shared Linux staging tree (usr/ layout) for deb/rpm.
 stage_linux_tree() { # <root>
     local root="$1"
     local libdir="$root/usr/lib/psiphonoverxray"
@@ -473,73 +578,80 @@ Description: Route traffic through Xray or sing-box, optionally via Psiphon
  optionally chained through a Psiphon tunnel for the chosen exit region.
 EOF
     mkdir -p "$DIST_DIR"
-    local out="$DIST_DIR/psiphonoverxray_${VERSION}_${deb_arch}.deb"
+    local out="$DIST_DIR/PsiphonOverXray-${VERSION}-linux-${ARCH_TOKEN}.deb"
     dpkg-deb --root-owner-group --build "$root" "$out"
     echo "== deb ready: $out"
 }
 
 make_rpm() {
     command -v rpmbuild >/dev/null 2>&1 || { echo "ERROR: rpmbuild not found (install rpm-build)." >&2; return 1; }
-    local root="$BUILD_DIR/linux-pkg/root"
+    local root="$BUILD_DIR/linux-pkg/root" rpm_arch
+    case "$ARCH" in
+        x86_64) rpm_arch=x86_64 ;;
+        arm64) rpm_arch=aarch64 ;;
+        *) echo "ERROR: unsupported rpm arch $ARCH" >&2; return 1 ;;
+    esac
     echo "== Staging Linux tree for rpm"
     stage_linux_tree "$root"
     local topdir="$BUILD_DIR/rpmbuild"
     mkdir -p "$topdir"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
     POX_STAGE="$root" POX_VERSION="$VERSION" rpmbuild -bb \
         --define "_topdir $topdir" \
+        --define "_build_arch $rpm_arch" \
         "$ROOT/packaging/linux/psiphonoverxray.spec"
     mkdir -p "$DIST_DIR"
-    find "$topdir/RPMS" -name 'psiphonoverxray-*.rpm' -exec cp -f {} "$DIST_DIR/" \;
+    find "$topdir/RPMS" -name 'psiphonoverxray-*.rpm' -exec cp -f {} "$DIST_DIR/PsiphonOverXray-${VERSION}-linux-${ARCH_TOKEN}.rpm" \;
     echo "== rpm ready in $DIST_DIR"
 }
 
-make_appimage() {
-    if [ "$PLATFORM" != linux ]; then
-        echo "ERROR: AppImage generation needs a Linux host." >&2
-        return 1
-    fi
-    local tool_arch
-    case "$ARCH" in
-        x86_64) tool_arch=x86_64 ;;
-        arm64) tool_arch=aarch64 ;;
-        *) echo "ERROR: AppImage generation unsupported on arch $ARCH." >&2; return 1 ;;
-    esac
-    local tools="$BUILD_DIR/tools" appdir="$BUILD_DIR/AppDir" linuxdeployqt="$BUILD_DIR/tools/linuxdeployqt-$tool_arch.AppImage"
-    mkdir -p "$tools"
-    if [ ! -x "$linuxdeployqt" ]; then
-        echo "== Fetching linuxdeployqt ($tool_arch)"
-        curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "$linuxdeployqt" \
-            "https://github.com/linuxdeploy/linuxdeployqt/releases/download/continuous/linuxdeployqt-$tool_arch.AppImage" \
-            && chmod +x "$linuxdeployqt" || { echo "ERROR: linuxdeployqt download failed." >&2; return 1; }
-    fi
-    echo "== Staging AppDir for AppImage"
-    rm -rf "$appdir"
-    mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" \
-        "$appdir/usr/share/icons/hicolor/512x512/apps"
-    install -m 0755 "$EXE" "$appdir/usr/bin/PsiphonOverXray"
+make_linux_zip() { # Linux: portable zip — app + bundled Qt runtime + helpers
+    local stage_parent="$BUILD_DIR/linux-zip"
+    local stage_name="PsiphonOverXray-${VERSION}-linux-${ARCH_TOKEN}"
+    local stage="$stage_parent/$stage_name"
+    echo "== Staging portable Linux bundle for zip"
+    rm -rf "$stage"
+    mkdir -p "$stage/lib" "$stage/plugins" \
+        "$stage/share/applications" "$stage/share/icons/hicolor/512x512/apps"
+    install -m 0755 "$EXE" "$stage/PsiphonOverXray"
     local h
     for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
-        [ -f "$BUILD_DIR/$h" ] && install -m 0755 "$BUILD_DIR/$h" "$appdir/usr/bin/$h"
+        [ -f "$BUILD_DIR/$h" ] && install -m 0755 "$BUILD_DIR/$h" "$stage/$h"
     done
-    install -m 0644 packaging/linux/psiphonoverxray.desktop "$appdir/usr/share/applications/"
-    install -m 0644 icons/hicolor/512x512/apps/psiphonoverxray.png \
-        "$appdir/usr/share/icons/hicolor/512x512/apps/psiphonoverxray.png"
-    local extra=() gen_args=("$appdir/usr/bin/PsiphonOverXray" "-qmldir=$ROOT/qml" "-appimage")
-    for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
-        [ -f "$appdir/usr/bin/$h" ] && gen_args+=("-executable=$appdir/usr/bin/$h")
+    # Qt runtime libraries (transitive deps of the executable).
+    ldd "$EXE" | awk '/=> \//{print $3} /^[ \t]*\//{print $1}' | sort -u | while read -r lib; do
+        [ -f "$lib" ] && cp -L "$lib" "$stage/lib/" || true
     done
-    mkdir -p "$DIST_DIR"
-    (cd "$DIST_DIR" && "$linuxdeployqt" --appimage-extract-and-run "${gen_args[@]}")
-    local produced
-    produced="$(find "$DIST_DIR" -maxdepth 1 -name 'PsiphonOverXray*.AppImage' | head -1)"
-    if [ -n "$produced" ]; then
-        local named="$DIST_DIR/PsiphonOverXray-${VERSION}-$ARCH.AppImage"
-        [ "$produced" != "$named" ] && mv -f "$produced" "$named"
-        echo "== AppImage ready: $named"
-    else
-        echo "ERROR: linuxdeployqt did not produce an AppImage in $DIST_DIR." >&2
-        return 1
+    # Qt plugins + QML modules from the Qt prefix.
+    if [ -d "$QT_PREFIX/plugins" ]; then
+        cp -R "$QT_PREFIX/plugins/platforms" "$stage/plugins/" 2>/dev/null || true
+        cp -R "$QT_PREFIX/plugins/imageformats" "$stage/plugins/" 2>/dev/null || true
+        cp -R "$QT_PREFIX/plugins/tls" "$stage/plugins/" 2>/dev/null || true
+        cp -R "$QT_PREFIX/plugins/xcbglintegrations" "$stage/plugins/" 2>/dev/null || true
     fi
+    [ -d "$QT_PREFIX/qml" ] && cp -R "$QT_PREFIX/qml" "$stage/qml"
+    install -m 0644 packaging/linux/psiphonoverxray.desktop "$stage/share/applications/"
+    install -m 0644 icons/hicolor/512x512/apps/psiphonoverxray.png \
+        "$stage/share/icons/hicolor/512x512/apps/psiphonoverxray.png"
+    # Relocatable launcher: resolves its own directory, so the bundle runs
+    # from anywhere after unzipping with no system Qt needed.
+    cat > "$stage/psiphonoverxray" <<'WRAP'
+#!/bin/sh
+DIR="$(cd "$(dirname "$0")" && pwd)"
+export LD_LIBRARY_PATH="$DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QT_PLUGIN_PATH="$DIR/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export QML2_IMPORT_PATH="$DIR/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+exec "$DIR/PsiphonOverXray" "$@"
+WRAP
+    chmod +x "$stage/psiphonoverxray"
+    mkdir -p "$DIST_DIR"
+    local out="$DIST_DIR/PsiphonOverXray-${VERSION}-linux-${ARCH_TOKEN}.zip"
+    rm -f "$out"
+    if command -v zip >/dev/null 2>&1; then
+        (cd "$stage_parent" && zip -qr "$out" "$stage_name")
+    else
+        python3 -c 'import shutil,sys; shutil.make_archive(sys.argv[1].removesuffix(".zip"), "zip", sys.argv[2], sys.argv[3])' "$out" "$stage_parent" "$stage_name"
+    fi
+    echo "== zip ready: $out"
 }
 
 # --- Configure --------------------------------------------------------------
@@ -575,10 +687,15 @@ WIN_OUT_DIR="$BUILD_DIR/$BUILD_TYPE"
 if [ "$PLATFORM" = macos ]; then
     [ -d "$APP" ] || { echo "Bundle not found: $APP" >&2; exit 1; }
     if [ "$SKIP_DEPLOY" -ne 1 ]; then
-        echo "== Deploying Qt runtime into the bundle (macdeployqt -qmldir=qml)"
+        echo "== Deploying Qt runtime into the bundle (macdeployqt -qmldir=qml -appstore-compliant)"
         # -qmldir=qml is REQUIRED: without it the bundle has no QML modules
         # and the app exits immediately with "module is not installed".
-        "$QT_PREFIX/bin/macdeployqt" "$APP" -qmldir=qml
+        # -appstore-compliant skips the private-API SQL driver plugins
+        # (odbc/psql) this app does not use.
+        "$QT_PREFIX/bin/macdeployqt" "$APP" -qmldir=qml -appstore-compliant
+        # The app uses no SQL (no QSqlDatabase, no QML LocalStorage):
+        # drop the deployed SQL driver plugins and QtSql framework.
+        rm -rf "$APP/Contents/PlugIns/sqldrivers" "$APP/Contents/Frameworks/QtSql.framework"
         echo "== Copying helper binaries into Contents/Resources"
         for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
             if [ -f "resources/$h" ]; then
@@ -596,8 +713,14 @@ elif [ "$PLATFORM" = windows ]; then
     [ -x "$EXE" ] || { echo "Executable not found: $EXE" >&2; exit 1; }
     if [ "$SKIP_DEPLOY" -ne 1 ]; then
         if command -v windeployqt >/dev/null 2>&1; then
-            echo "== Deploying Qt runtime next to the executable (windeployqt -qmldir=qml)"
-            windeployqt "$EXE" --qmldir=qml
+            # --compiler-runtime: also ship the MSVC runtime DLLs
+            # (VCRUNTIME140/MSVCP140/CONCRT140 + ucrt api-ms-*) next to the
+            # exe; without them the app will not start on a clean Windows
+            # box that has no VC++ Redistributable installed.
+            echo "== Deploying Qt + MSVC runtime next to the executable (windeployqt -qmldir=qml --compiler-runtime)"
+            windeployqt "$EXE" --qmldir=qml --compiler-runtime
+            # No SQL usage in this app: drop the deployed SQL drivers.
+            rm -rf "$WIN_OUT_DIR/sqldrivers"
         else
             echo "WARNING: windeployqt not found on PATH; Qt runtime deployment skipped." >&2
         fi
@@ -625,7 +748,7 @@ else
             fi
         done
         echo "NOTE: for a standalone Linux build also ship the Qt .so libraries"
-        echo "      alongside the binary (linuxdeployqt/AppImage), see README."
+        echo "      alongside the binary, see README."
     fi
     TARGET="$EXE"
 fi
@@ -659,13 +782,16 @@ if [ "$SKIP_DEPLOY" -ne 1 ]; then
     if [ "$PLATFORM" = windows ] && [ "$NO_SETUP" -ne 1 ]; then
         make_windows_setup
     fi
+    if [ "$PLATFORM" = windows ]; then
+        make_windows_zip
+    fi
     if [ "$PLATFORM" = linux ]; then
-        if [ "$MAKE_DEB" -eq 1 ] || [ "$MAKE_RPM" -eq 1 ] || [ "$MAKE_APPIMAGE" -eq 1 ]; then
+        if [ "$MAKE_DEB" -eq 1 ] || [ "$MAKE_RPM" -eq 1 ] || [ "$MAKE_ZIP" -eq 1 ]; then
             [ "$MAKE_DEB" -eq 1 ] && make_deb
             [ "$MAKE_RPM" -eq 1 ] && make_rpm
-            [ "$MAKE_APPIMAGE" -eq 1 ] && make_appimage
+            [ "$MAKE_ZIP" -eq 1 ] && make_linux_zip
         else
-            echo "NOTE: no Linux package selected (use --deb, --rpm, --appimage or --packages)."
+            echo "NOTE: no Linux package selected (use --deb, --rpm, --zip or --packages)."
         fi
     fi
 fi

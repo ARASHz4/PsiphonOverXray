@@ -93,10 +93,10 @@ codesign --force --deep -s - build/PsiphonOverXray.app
 
 # Windows — helpers in resources\ (*.exe + wintun.dll/libcronet.dll) are copied
 # next to the executable by the build automatically; deploy the Qt runtime with:
-windeployqt build\Release\PsiphonOverXray.exe --qmldir=qml
+windeployqt build\Release\PsiphonOverXray.exe --qmldir=qml --compiler-runtime
 
-# Linux — use linuxdeployqt/AppImage tooling, or ship the Qt .so libraries
-# alongside the binary with the helpers in the same directory.
+# Linux — ship the Qt .so libraries alongside the binary with the helpers
+# in the same directory, or install the .deb/.rpm packages.
 ```
 
 ## 🚀 Usage

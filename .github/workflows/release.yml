@@ -1,9 +1,18 @@
 name: release
 
+env:
+  QT_VERSION: '6.12.1'
+  GO_VERSION: '1.27.5'
+  XRAY_VERSION: 'latest'
+  SINGBOX_VERSION: 'latest'
+  TUN2PROXY_VERSION: 'latest'
+  # psiphon-tunnel-core source tag; 'latest' = newest GitHub release at build time
+  PSIPHON_TAG: 'latest'
+
 # Tag-driven packaging pipeline: push a tag matching the CMake project
 # VERSION (e.g. v0.3.151) and every OS job builds + packages via
 # scripts/build-deploy.sh (macOS DMG, Windows Inno Setup installer,
-# Linux deb+rpm+AppImage), then a release job attaches all dist/
+# Linux deb+rpm+portable zip), then a release job attaches all dist/
 # artifacts to the GitHub Release for the tag. Manual runs
 # (workflow_dispatch) only build and upload workflow artifacts.
 on:
@@ -40,6 +49,9 @@ jobs:
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
+        with:
+          version: "${{ env.QT_VERSION }}"
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7'
 
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
@@ -66,7 +78,15 @@ jobs:
           restore-keys: |
             helpers-${{ matrix.os }}-
 
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "${{ env.GO_VERSION }}"
+          cache: false
+
       - name: Build + package
+        env:
+          POX_ARCH: ${{ matrix.arch }}
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then

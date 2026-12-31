@@ -9,7 +9,7 @@ Release:        1%{?dist}
 Summary:        Route traffic through Xray or sing-box, optionally chained through Psiphon
 License:        LicenseRef-Unspecified
 URL:            https://github.com/
-BuildArch:      %{_target_arch}
+BuildArch:      %{_build_arch}
 
 %description
 Desktop app that routes system traffic through Xray or sing-box,
