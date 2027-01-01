@@ -169,10 +169,12 @@ Item {
                         color: aboutPage.theme.cardBorder
                     }
                     ToolRow { theme: aboutPage.theme
+                        visible: Qt.platform.os !== "windows" // no tun2proxy on Windows
                         toolName: "tun2proxy"
                         toolVersion: aboutPage.appController.tun2ProxyVersion
                     }
                     Rectangle {
+                        visible: Qt.platform.os !== "windows"
                         Layout.fillWidth: true
                         Layout.preferredHeight: 1
                         color: aboutPage.theme.cardBorder

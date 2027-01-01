@@ -424,10 +424,10 @@ Item {
                             Layout.fillWidth: true
                         }
                         ChoiceRow { theme: settingsPage.theme
+                            visible: Qt.platform.os !== "windows" // no tun2proxy TUN on Windows: hide the row entirely
                             icon: "t2"
                             title: "tun2proxy"
                             subtitle: qsTr("Lightweight — restarts when Psiphon toggles.")
-                            cardEnabled: Qt.platform.os !== "windows" // no tun2proxy TUN on Windows
                             selected: settingsPage.appController.tunEngine === "tun2proxy"
                             onClicked: settingsPage.appController.setTunEngine("tun2proxy")
                         }

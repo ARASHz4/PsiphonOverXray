@@ -3,6 +3,7 @@
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QDir>
 #include <QFile>
@@ -468,6 +469,31 @@ void AppController::saveAllSettings()
 
 void AppController::applyLanguage()
 {
+    // Persian UI uses the bundled IRANSans family; English keeps the
+    // platform default font captured before the first switch.
+    static const QFont defaultFont = qApp->font();
+    static bool iransansRegistered = false;
+    static QString iransansFamily;
+    if (!iransansRegistered) {
+        iransansRegistered = true;
+        const QStringList fontFiles{
+            QStringLiteral(":/fonts/IRANSans-Regular.ttf"),
+            QStringLiteral(":/fonts/IRANSans-Medium.ttf"),
+            QStringLiteral(":/fonts/IRANSans-Bold.ttf"),
+        };
+        for (const QString &fontFile : fontFiles) {
+            const int fontId = QFontDatabase::addApplicationFont(fontFile);
+            if (fontId >= 0 && iransansFamily.isEmpty())
+                iransansFamily = QFontDatabase::applicationFontFamilies(fontId).value(0);
+        }
+    }
+    if (m_lang == AppLanguage::Fa && !iransansFamily.isEmpty()) {
+        QFont faFont = defaultFont;
+        faFont.setFamily(iransansFamily);
+        qApp->setFont(faFont);
+    } else {
+        qApp->setFont(defaultFont);
+    }
     // App-wide direction for Qt Quick Controls mirroring (the QML side
     // binds LayoutMirroring to the language property).
     qApp->setLayoutDirection(m_lang == AppLanguage::Fa ? Qt::RightToLeft : Qt::LeftToRight);

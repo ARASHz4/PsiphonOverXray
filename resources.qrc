@@ -23,5 +23,8 @@
         <file alias="qml/pages/LogPage.qml">qml/pages/LogPage.qml</file>
         <file alias="icons/PsiphonOverXray.svg">PsiphonOverXray.svg</file>
         <file alias="icons/PsiphonOverXray.ico">PsiphonOverXray.ico</file>
+        <file alias="fonts/IRANSans-Regular.ttf">fonts/IRANSans-Regular.ttf</file>
+        <file alias="fonts/IRANSans-Medium.ttf">fonts/IRANSans-Medium.ttf</file>
+        <file alias="fonts/IRANSans-Bold.ttf">fonts/IRANSans-Bold.ttf</file>
     </qresource>
 </RCC>
