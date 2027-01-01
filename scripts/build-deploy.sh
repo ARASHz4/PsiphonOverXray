@@ -522,8 +522,14 @@ stage_linux_tree() { # <root>
     for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
         [ -f "$BUILD_DIR/$h" ] && install -m 0755 "$BUILD_DIR/$h" "$libdir/$h"
     done
-    # Qt runtime libraries (transitive deps of the executable).
+    # Qt runtime libraries (transitive deps of the executable). The glibc
+    # core libraries and the dynamic loader must NOT be bundled: a copied
+    # libc.so.6 paired with the host ld.so fails with GLIBC_PRIVATE symbol
+    # errors (e.g. __nptl_change_stack_perm) on other distributions.
     ldd "$EXE" | awk '/=> \//{print $3} /^[ \t]*\//{print $1}' | sort -u | while read -r lib; do
+        case "$(basename "$lib")" in
+            libc.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libm.so.*|libresolv.so.*|ld-linux*.so.*) continue ;;
+        esac
         [ -f "$lib" ] && cp -L "$lib" "$libdir/lib/" || true
     done
     # Qt plugins + QML modules from the Qt prefix.
@@ -617,8 +623,14 @@ make_linux_zip() { # Linux: portable zip — app + bundled Qt runtime + helpers
     for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
         [ -f "$BUILD_DIR/$h" ] && install -m 0755 "$BUILD_DIR/$h" "$stage/$h"
     done
-    # Qt runtime libraries (transitive deps of the executable).
+    # Qt runtime libraries (transitive deps of the executable). The glibc
+    # core libraries and the dynamic loader must NOT be bundled: a copied
+    # libc.so.6 paired with the host ld.so fails with GLIBC_PRIVATE symbol
+    # errors (e.g. __nptl_change_stack_perm) on other distributions.
     ldd "$EXE" | awk '/=> \//{print $3} /^[ \t]*\//{print $1}' | sort -u | while read -r lib; do
+        case "$(basename "$lib")" in
+            libc.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libm.so.*|libresolv.so.*|ld-linux*.so.*) continue ;;
+        esac
         [ -f "$lib" ] && cp -L "$lib" "$stage/lib/" || true
     done
     # Qt plugins + QML modules from the Qt prefix.
