@@ -469,8 +469,8 @@ Item {
                             spacing: 12
                             ChoiceCard { theme: settingsPage.theme
                                 title: qsTr("Persian")
-                                subtitle: "فارسی"
-                                glyph: "فا"
+                                subtitle: "پارسی"
+                                glyph: "پا"
                                 previewMode: 3
                                 selected: settingsPage.appController.language === "fa"
                                 onClicked: settingsPage.appController.setLanguageByCode("fa")

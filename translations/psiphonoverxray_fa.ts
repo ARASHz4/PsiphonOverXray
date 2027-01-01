@@ -412,8 +412,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
     </message>
     <message>
-      <source>فارسی</source>
-      <translation>فارسی</translation>
+      <source>پارسی</source>
+      <translation>پارسی</translation>
     </message>
     <message>
       <source>English</source>
@@ -633,7 +633,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Persian</source>
-      <translation>فارسی</translation>
+      <translation>پارسی</translation>
     </message>
       <message>
       <source>Copy</source>
@@ -658,8 +658,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
     </message>
     <message>
-      <source>فارسی</source>
-      <translation>فارسی</translation>
+      <source>پارسی</source>
+      <translation>پارسی</translation>
     </message>
     <message>
       <source>English</source>
@@ -879,7 +879,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Persian</source>
-      <translation>فارسی</translation>
+      <translation>پارسی</translation>
     </message>
       <message>
       <source>Connected</source>
@@ -945,8 +945,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
     </message>
     <message>
-      <source>فارسی</source>
-      <translation>فارسی</translation>
+      <source>پارسی</source>
+      <translation>پارسی</translation>
     </message>
     <message>
       <source>English</source>
@@ -1166,7 +1166,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Persian</source>
-      <translation>فارسی</translation>
+      <translation>پارسی</translation>
     </message>
       <message>
       <source>Connecting to Psiphon (%1)...</source>
@@ -1184,8 +1184,8 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
       <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
     </message>
     <message>
-      <source>فارسی</source>
-      <translation>فارسی</translation>
+      <source>پارسی</source>
+      <translation>پارسی</translation>
     </message>
     <message>
       <source>English</source>
@@ -1405,7 +1405,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Persian</source>
-      <translation>فارسی</translation>
+      <translation>پارسی</translation>
     </message>
       <message>
       <source>Back</source>
@@ -2102,7 +2102,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Persian</source>
-      <translation>فارسی</translation>
+      <translation>پارسی</translation>
     </message>
     <message>
       <source>Tunnel engine</source>
