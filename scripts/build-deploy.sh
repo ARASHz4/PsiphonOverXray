@@ -774,6 +774,24 @@ elif [ "$PLATFORM" = windows ]; then
                     echo "WARNING: MSVC redistributables not found under $vs_root_bash/VC/Redist/MSVC" >&2
                 fi
             fi
+            # Universal CRT local-deployment set (ucrtbase.dll plus the
+            # api-ms-win-crt-* API-set forwarders) from the Windows SDK
+            # redist folder. On Windows 10+ the system UCRT always wins
+            # and these copies are ignored; they only matter on stripped
+            # or downlevel installs without the inbox UCRT.
+            case "$ARCH" in
+                arm64) crt_sub=ARM64 ;;
+                *) crt_sub=x64 ;;
+            esac
+            ucrt_dir=$(ls -d "/c/Program Files (x86)/Windows Kits/10/Redist/ucrt/DLLs/$crt_sub" 2>/dev/null | tail -1) || true
+            if [ -n "$ucrt_dir" ]; then
+                echo "== Copying Universal CRT DLLs (ucrtbase + api-ms-win-crt-*) from $ucrt_dir"
+                cp -f "$ucrt_dir"/ucrtbase.dll "$ucrt_dir"/api-ms-win-crt-*.dll "$WIN_OUT_DIR/" 2>/dev/null || true
+            fi
+            # Core API-set stubs (api-ms-win-core-*) normally resolve from
+            # System32 on Windows 10+; copy them app-local as well for
+            # stripped installs missing inbox stubs.
+            cp -f /c/Windows/System32/api-ms-win-core-*.dll "$WIN_OUT_DIR/" 2>/dev/null || true
             for req in vcruntime140.dll msvcp140.dll; do
                 [ -f "$WIN_OUT_DIR/$req" ] || { echo "ERROR: MSVC runtime $req missing next to the executable after deployment; refusing to package a broken bundle." >&2; exit 1; }
             done
