@@ -31,7 +31,7 @@ OutputDir={#OutDir}
 OutputBaseFilename=PsiphonOverXray-{#AppVersion}-windows-installer-{#SetupArch}
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern
+WizardStyle=modern dynamic
 WizardImageFile=wizard-sidebar.bmp
 SetupIconFile=PsiphonOverXray-installer.ico
 UninstallDisplayIcon={app}\PsiphonOverXray.exe
@@ -40,9 +40,10 @@ ArchitecturesInstallIn64BitMode=x64compatible arm64
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "persian"; MessagesFile: "Farsi.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "{#SrcDir}\PsiphonOverXray.exe"; DestDir: "{app}"; Flags: ignoreversion
