@@ -507,6 +507,32 @@ make_windows_zip() { # Windows: portable zip — deployed exe dir (Qt/MSVC runti
     echo "== zip ready: $out"
 }
 
+# Copy transitive runtime libraries of the given files into <lib-dir>,
+# excluding the glibc core libraries and the dynamic loader (host-provided;
+# bundling them breaks other distributions with GLIBC_PRIVATE symbol
+# errors, e.g. __nptl_change_stack_perm). Also copies the cursor libraries
+# Qt dlopens at runtime (invisible to ldd): libxcb-cursor for the xcb
+# platform plugin (required since Qt 6.5) and libwayland-cursor.
+bundle_linux_libs() { # <lib-dir> <file>...
+    local dest="$1"; shift
+    local f lib extra
+    for f in "$@"; do
+        [ -f "$f" ] || continue
+        ldd "$f" 2>/dev/null | awk '/=> \//{print $3} /^[ \t]*\//{print $1}'
+    done | sort -u | while read -r lib; do
+        case "$(basename "$lib")" in
+            libc.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libm.so.*|libresolv.so.*|ld-linux*.so.*) continue ;;
+        esac
+        [ -f "$lib" ] && cp -L "$lib" "$dest/" || true
+    done
+    for extra in /usr/lib/*/libxcb-cursor.so.0 /usr/lib/libxcb-cursor.so.0 \
+                 /lib/*/libxcb-cursor.so.0 /lib/libxcb-cursor.so.0 \
+                 /usr/lib/*/libwayland-cursor.so.0 /usr/lib/libwayland-cursor.so.0 \
+                 /lib/*/libwayland-cursor.so.0 /lib/libwayland-cursor.so.0; do
+        [ -f "$extra" ] && cp -L "$extra" "$dest/" || true
+    done
+}
+
 # Shared Linux staging tree (usr/ layout) for deb/rpm.
 stage_linux_tree() { # <root>
     local root="$1"
@@ -522,16 +548,8 @@ stage_linux_tree() { # <root>
     for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
         [ -f "$BUILD_DIR/$h" ] && install -m 0755 "$BUILD_DIR/$h" "$libdir/$h"
     done
-    # Qt runtime libraries (transitive deps of the executable). The glibc
-    # core libraries and the dynamic loader must NOT be bundled: a copied
-    # libc.so.6 paired with the host ld.so fails with GLIBC_PRIVATE symbol
-    # errors (e.g. __nptl_change_stack_perm) on other distributions.
-    ldd "$EXE" | awk '/=> \//{print $3} /^[ \t]*\//{print $1}' | sort -u | while read -r lib; do
-        case "$(basename "$lib")" in
-            libc.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libm.so.*|libresolv.so.*|ld-linux*.so.*) continue ;;
-        esac
-        [ -f "$lib" ] && cp -L "$lib" "$libdir/lib/" || true
-    done
+    # Qt runtime libraries (transitive deps of the executable).
+    bundle_linux_libs "$libdir/lib" "$EXE"
     # Qt plugins + QML modules from the Qt prefix.
     if [ -d "$QT_PREFIX/plugins" ]; then
         mkdir -p "$libdir/plugins"
@@ -541,6 +559,10 @@ stage_linux_tree() { # <root>
         cp -R "$QT_PREFIX/plugins/xcbglintegrations" "$libdir/plugins/" 2>/dev/null || true
     fi
     [ -d "$QT_PREFIX/qml" ] && cp -R "$QT_PREFIX/qml" "$libdir/qml"
+    # Transitive deps of the bundled plugins/QML modules (not covered by
+    # the executable's ldd, e.g. libwayland-client for the Wayland plugin
+    # and the libxcb-* libraries of the xcb platform plugin).
+    bundle_linux_libs "$libdir/lib" $(find "$libdir/plugins" "$libdir/qml" -name '*.so' 2>/dev/null)
     # Desktop entry + icons.
     install -m 0644 packaging/linux/psiphonoverxray.desktop "$root/usr/share/applications/"
     local sz
@@ -623,16 +645,8 @@ make_linux_zip() { # Linux: portable zip — app + bundled Qt runtime + helpers
     for h in "${HELPERS[@]}" "${OPTIONAL_HELPERS[@]}"; do
         [ -f "$BUILD_DIR/$h" ] && install -m 0755 "$BUILD_DIR/$h" "$stage/$h"
     done
-    # Qt runtime libraries (transitive deps of the executable). The glibc
-    # core libraries and the dynamic loader must NOT be bundled: a copied
-    # libc.so.6 paired with the host ld.so fails with GLIBC_PRIVATE symbol
-    # errors (e.g. __nptl_change_stack_perm) on other distributions.
-    ldd "$EXE" | awk '/=> \//{print $3} /^[ \t]*\//{print $1}' | sort -u | while read -r lib; do
-        case "$(basename "$lib")" in
-            libc.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libm.so.*|libresolv.so.*|ld-linux*.so.*) continue ;;
-        esac
-        [ -f "$lib" ] && cp -L "$lib" "$stage/lib/" || true
-    done
+    # Qt runtime libraries (transitive deps of the executable).
+    bundle_linux_libs "$stage/lib" "$EXE"
     # Qt plugins + QML modules from the Qt prefix.
     if [ -d "$QT_PREFIX/plugins" ]; then
         cp -R "$QT_PREFIX/plugins/platforms" "$stage/plugins/" 2>/dev/null || true
@@ -641,6 +655,10 @@ make_linux_zip() { # Linux: portable zip — app + bundled Qt runtime + helpers
         cp -R "$QT_PREFIX/plugins/xcbglintegrations" "$stage/plugins/" 2>/dev/null || true
     fi
     [ -d "$QT_PREFIX/qml" ] && cp -R "$QT_PREFIX/qml" "$stage/qml"
+    # Transitive deps of the bundled plugins/QML modules (not covered by
+    # the executable's ldd, e.g. libwayland-client for the Wayland plugin
+    # and the libxcb-* libraries of the xcb platform plugin).
+    bundle_linux_libs "$stage/lib" $(find "$stage/plugins" "$stage/qml" -name '*.so' 2>/dev/null)
     install -m 0644 packaging/linux/psiphonoverxray.desktop "$stage/share/applications/"
     install -m 0644 icons/hicolor/512x512/apps/psiphonoverxray.png \
         "$stage/share/icons/hicolor/512x512/apps/psiphonoverxray.png"

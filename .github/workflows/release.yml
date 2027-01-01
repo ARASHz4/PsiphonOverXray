@@ -58,7 +58,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dev libegl1 libxkbcommon-dev \
-            libfontconfig1-dev libdbus-1-dev rpm
+            libfontconfig1-dev libdbus-1-dev libxcb-cursor0 \
+            libwayland-client0 libwayland-cursor0 rpm
 
       - name: Install Inno Setup (Windows)
         if: runner.os == 'Windows'
