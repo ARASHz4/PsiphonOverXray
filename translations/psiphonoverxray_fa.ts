@@ -8,7 +8,7 @@
     </message>
     <message>
       <source>App minimized to tray. Use the tray menu's "Quit Completely" to exit fully.</source>
-      <translation>برنامه در ترِی در حال اجرا باقی ماند. برای خروج کامل، از منوی ترِی گزینهٔ «خروج کامل» را بزنید.</translation>
+      <translation>برنامه در ترِی در حال اجرا باقی ماند. برای خروج کامل، از فهرست ترِی گزینهٔ «خروج کامل» را بزنید.</translation>
     </message>
     <message>
       <source>Single JSON config</source>
@@ -20,7 +20,7 @@
     </message>
     <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
-      <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+      <translation>PsiphonOverXray — پیوند از طریق سایفون روی Xray</translation>
     </message>
     <message>
       <source>Add ＋</source>
@@ -36,7 +36,7 @@
     </message>
     <message>
       <source>Ping selected</source>
-      <translation>پینگ انتخاب‌شده</translation>
+      <translation>پینگ برگزیده</translation>
     </message>
     <message>
       <source>Ping all</source>
@@ -44,7 +44,7 @@
     </message>
     <message>
       <source>Ping selected country</source>
-      <translation>پینگ کشور انتخاب‌شده</translation>
+      <translation>پینگ کشور برگزیده</translation>
     </message>
     <message>
       <source>Config</source>
@@ -68,7 +68,7 @@
     </message>
     <message>
       <source>Connect</source>
-      <translation>اتصال</translation>
+      <translation>پیوند</translation>
     </message>
     <message>
       <source>Show window</source>
@@ -80,7 +80,7 @@
     </message>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Language</source>
@@ -88,7 +88,7 @@
     </message>
     <message>
       <source>About</source>
-      <translation>درباره اپلیکیشن</translation>
+      <translation>درباره برنامه</translation>
     </message>
     <message>
       <source>Psiphon SOCKS: 127.0.0.1:%1</source>
@@ -104,7 +104,7 @@
     </message>
     <message>
       <source>Failed to write Psiphon config.</source>
-      <translation>نوشتن کانفیگ سایفون ناموفق بود.</translation>
+      <translation>نوشتن کانفیگ سایفون ناکام بود.</translation>
     </message>
     <message>
       <source>Starting Psiphon %1 on SOCKS port %2...</source>
@@ -112,15 +112,15 @@
     </message>
     <message>
       <source>Connect Xray first.</source>
-      <translation>اول اتصال Xray را وصل کن.</translation>
+      <translation>اول پیوند Xray را وصل کن.</translation>
     </message>
     <message>
       <source>Ping test already in progress.</source>
-      <translation>تست پینگ در حال انجام است.</translation>
+      <translation>آزمون پینگ در حال انجام است.</translation>
     </message>
     <message>
       <source>Testing country %1 ...</source>
-      <translation>در حال تست کشور %1 ...</translation>
+      <translation>در حال آزمون کردن کشور %1 ...</translation>
     </message>
     <message>
       <source>%1 ms</source>
@@ -132,7 +132,7 @@
     </message>
     <message>
       <source>Failed</source>
-      <translation>ناموفق</translation>
+      <translation>ناکام</translation>
     </message>
     <message>
       <source>Ping country %1: %2</source>
@@ -144,11 +144,11 @@
     </message>
     <message>
       <source>Psiphon on — pick a country.</source>
-      <translation>سایفون روشن شد — کشور را انتخاب کن.</translation>
+      <translation>سایفون روشن شد — کشور را برگزین.</translation>
     </message>
     <message>
       <source>Psiphon off — direct engine output.</source>
-      <translation>سایفون خاموش شد — خروجی مستقیم موتور.</translation>
+      <translation>سایفون خاموش شد — خروجی مستقیم پیشرانه.</translation>
     </message>
     <message>
       <source>About PsiphonOverXray</source>
@@ -178,23 +178,23 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Disconnect</source>
-      <translation>قطع اتصال</translation>
+      <translation>قطع پیوند</translation>
     </message>
     <message>
       <source>Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3</source>
-      <translation>حالت اتصال: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3</translation>
+      <translation>حالت پیوند: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3</translation>
     </message>
     <message>
       <source>Connection mode: Via Psiphon (%1) | Xray: %2 | Psiphon: %3 (SOCKS %4) | System proxy: %5</source>
-      <translation>حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
+      <translation>حالت پیوند: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
-      <translation>موتور: روشن (%1)</translation>
+      <translation>پیشرانه: روشن (%1)</translation>
     </message>
     <message>
       <source>Engine: off</source>
-      <translation>موتور: خاموش</translation>
+      <translation>پیشرانه: خاموش</translation>
     </message>
     <message>
       <source>System proxy: on (%1)</source>
@@ -214,11 +214,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Psiphon: ready — pick a country</source>
-      <translation>سایفون: آماده — کشور انتخاب کن</translation>
+      <translation>سایفون: آماده — کشور برگزین</translation>
     </message>
     <message>
       <source>Select a config from the list first.</source>
-      <translation>اول یک کانفیگ از لیست انتخاب کن.</translation>
+      <translation>اول یک کانفیگ از لیست برگزین.</translation>
     </message>
     <message>
       <source>The config list is empty.</source>
@@ -234,11 +234,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping test engine binary (%1) not found.</source>
-      <translation>باینری موتور تست پینگ (%1) پیدا نشد.</translation>
+      <translation>باینری پیشرانه آزمون پینگ (%1) پیدا نشد.</translation>
     </message>
     <message>
       <source>Testing config %1 ...</source>
-      <translation>در حال تست کانفیگ %1 ...</translation>
+      <translation>در حال آزمون کردن کانفیگ %1 ...</translation>
     </message>
     <message>
       <source>Add subscription</source>
@@ -246,7 +246,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription URL:</source>
-      <translation>لینک اشتراک:</translation>
+      <translation>پیوند اشتراک:</translation>
     </message>
     <message>
       <source>Fetch &amp; add</source>
@@ -258,11 +258,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Invalid link</source>
-      <translation>لینک نامعتبر</translation>
+      <translation>پیوند نامعتبر</translation>
     </message>
     <message>
       <source>Please enter a valid subscription URL.</source>
-      <translation>لطفاً یک لینک اشتراک معتبر وارد کنید.</translation>
+      <translation>لطفاً یک پیوند اشتراک معتبر وارد کنید.</translation>
     </message>
     <message>
       <source>Update subscription</source>
@@ -298,7 +298,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>URI link or Xray/sing-box JSON config:</source>
-      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+      <translation>پیوند URI یا JSON کانفیگ Xray/sing-box:</translation>
     </message>
     <message>
       <source>Add</source>
@@ -306,11 +306,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Paste a URI link or a config JSON here.</source>
-      <translation>یه لینک URI یا JSON کانفیگ اینجا پیست کن.</translation>
+      <translation>یه پیوند URI یا JSON کانفیگ اینجا پیست کن.</translation>
     </message>
     <message>
       <source>Error</source>
-      <translation>خطا</translation>
+      <translation>نادرستی</translation>
     </message>
     <message>
       <source>Single config added.</source>
@@ -326,31 +326,31 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription fetch failed: %1</source>
-      <translation>خطا در دریافت اشتراک: %1</translation>
+      <translation>نادرستی در دریافت اشتراک: %1</translation>
     </message>
     <message>
       <source>✅ Psiphon connected — egress country: %1</source>
-      <translation>✅ اتصال سایفون برقرار شد — کشور خروجی: %1</translation>
+      <translation>✅ پیوند سایفون برقرار شد — کشور خروجی: %1</translation>
     </message>
     <message>
       <source>Engine config changed — applying new config...</source>
-      <translation>تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...</translation>
+      <translation>تغییر کانفیگ پیشرانه — در حال اعمال کانفیگ جدید...</translation>
     </message>
     <message>
       <source>Failed to apply the new config.</source>
-      <translation>اعمال کانفیگ جدید ناموفق بود.</translation>
+      <translation>اعمال کانفیگ جدید ناکام بود.</translation>
     </message>
     <message>
       <source>Engine binary (%1) not found.</source>
-      <translation>باینری موتور (%1) پیدا نشد.</translation>
+      <translation>باینری پیشرانه (%1) پیدا نشد.</translation>
     </message>
     <message>
       <source>Engine restarted with the new config.</source>
-      <translation>موتور با کانفیگ جدید راه‌اندازی مجدد شد.</translation>
+      <translation>پیشرانه با کانفیگ جدید راه‌اندازی مجدد شد.</translation>
     </message>
     <message>
       <source>Select a config</source>
-      <translation>انتخاب کانفیگ</translation>
+      <translation>گزینش کانفیگ</translation>
     </message>
     <message>
       <source>Use the Add button first to add a subscription or a single config.</source>
@@ -358,7 +358,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Cannot write engine config</source>
-      <translation>نوشتن کانفیگ موتور ممکن نیست</translation>
+      <translation>نوشتن کانفیگ پیشرانه ممکن نیست</translation>
     </message>
     <message>
       <source>Already running.</source>
@@ -370,19 +370,19 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>The engine (%1) binary is missing from the app Resources folder.</source>
-      <translation>باینری موتور (%1) در پوشهٔ Resources برنامه نیست.</translation>
+      <translation>باینری پیشرانه (%1) در پوشهٔ Resources برنامه نیست.</translation>
     </message>
     <message>
       <source>Starting engine (%1) on port %2...</source>
-      <translation>شروع موتور (%1) روی پورت %2 ...</translation>
+      <translation>شروع پیشرانه (%1) روی پورت %2 ...</translation>
     </message>
     <message>
       <source>Engine failed to start</source>
-      <translation>موتور شروع نشد</translation>
+      <translation>پیشرانه شروع نشد</translation>
     </message>
     <message>
       <source>Engine connected — now pick a Psiphon country from the list.</source>
-      <translation>موتور وصل شد — حالا کشور سایفون را از لیست انتخاب کن.</translation>
+      <translation>پیشرانه وصل شد — حالا کشور سایفون را از لیست برگزین.</translation>
     </message>
     <message>
       <source>System proxy on (Wi-Fi → 127.0.0.1:%1)</source>
@@ -394,11 +394,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>System proxy error: %1</source>
-      <translation>خطا در اعمال پروکسی سیستم: %1</translation>
+      <translation>نادرستی در اعمال پروکسی سیستم: %1</translation>
     </message>
     <message>
       <source>Disconnecting...</source>
-      <translation>در حال قطع اتصال...</translation>
+      <translation>در حال قطع پیوند...</translation>
     </message>
   </context>
   <context>
@@ -409,7 +409,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
-      <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+      <translation>PsiphonOverXray — پیوند از طریق سایفون روی Xray</translation>
     </message>
     <message>
       <source>پارسی</source>
@@ -449,7 +449,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected</source>
-      <translation>پینگ انتخاب‌شده</translation>
+      <translation>پینگ برگزیده</translation>
     </message>
     <message>
       <source>Ping all</source>
@@ -457,11 +457,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Disconnect</source>
-      <translation>قطع اتصال</translation>
+      <translation>قطع پیوند</translation>
     </message>
     <message>
       <source>Connect</source>
-      <translation>اتصال</translation>
+      <translation>پیوند</translation>
     </message>
     <message>
       <source>Psiphon country</source>
@@ -477,7 +477,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected country</source>
-      <translation>پینگ کشور انتخاب‌شده</translation>
+      <translation>پینگ کشور برگزیده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
@@ -485,15 +485,15 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Psiphon: ready — pick a country</source>
-      <translation>سایفون: آماده — کشور انتخاب کن</translation>
+      <translation>سایفون: آماده — کشور برگزین</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
-      <translation>موتور: روشن (%1)</translation>
+      <translation>پیشرانه: روشن (%1)</translation>
     </message>
     <message>
       <source>Engine: off</source>
-      <translation>موتور: خاموش</translation>
+      <translation>پیشرانه: خاموش</translation>
     </message>
     <message>
       <source>System proxy: on (%1)</source>
@@ -517,7 +517,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription URL:</source>
-      <translation>لینک اشتراک:</translation>
+      <translation>پیوند اشتراک:</translation>
     </message>
     <message>
       <source>Cancel</source>
@@ -529,7 +529,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>URI link or Xray/sing-box JSON config:</source>
-      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+      <translation>پیوند URI یا JSON کانفیگ Xray/sing-box:</translation>
     </message>
     <message>
       <source>Add</source>
@@ -537,7 +537,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Error</source>
-      <translation>خطا</translation>
+      <translation>نادرستی</translation>
     </message>
     <message>
       <source>OK</source>
@@ -549,7 +549,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>All system traffic — needs admin approval once</source>
-      <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+      <translation>آمدوشد کل سیستم — نیازمند تأیید سرپرست سیستم (فقط یک بار)</translation>
     </message>
     <message>
       <source>TUN: on</source>
@@ -561,19 +561,19 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect first, then pick a country</source>
-      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
+      <translation>اول وصل شو، بعد کشور برگزین</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
-      <translation>⚙ تنظیمات</translation>
+      <translation>⚙ گزینه‌ها</translation>
     </message>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Appearance</source>
-      <translation>ظاهر</translation>
+      <translation>نما</translation>
     </message>
     <message>
       <source>System</source>
@@ -597,7 +597,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect to Psiphon</source>
-      <translation>اتصال به سایفون</translation>
+      <translation>پیوند به سایفون</translation>
     </message>
     <message>
       <source>Psiphon connected (%1)</source>
@@ -617,7 +617,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Tunnel engine</source>
-      <translation>موتور تونل</translation>
+      <translation>پیشرانه تونل</translation>
     </message>
     <message>
       <source>Tunnel interface DNS set (172.28.0.2).</source>
@@ -629,7 +629,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Could not set tunnel interface DNS; DNS may leak.</source>
-      <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
+      <translation>تنظیم DNS اینترفیس تونل ناکام بود؛ ممکن است DNS نشت کند.</translation>
     </message>
     <message>
       <source>Persian</source>
@@ -655,7 +655,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
-      <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+      <translation>PsiphonOverXray — پیوند از طریق سایفون روی Xray</translation>
     </message>
     <message>
       <source>پارسی</source>
@@ -695,7 +695,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected</source>
-      <translation>پینگ انتخاب‌شده</translation>
+      <translation>پینگ برگزیده</translation>
     </message>
     <message>
       <source>Ping all</source>
@@ -703,11 +703,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Disconnect</source>
-      <translation>قطع اتصال</translation>
+      <translation>قطع پیوند</translation>
     </message>
     <message>
       <source>Connect</source>
-      <translation>اتصال</translation>
+      <translation>پیوند</translation>
     </message>
     <message>
       <source>Psiphon country</source>
@@ -723,7 +723,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected country</source>
-      <translation>پینگ کشور انتخاب‌شده</translation>
+      <translation>پینگ کشور برگزیده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
@@ -731,15 +731,15 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Psiphon: ready — pick a country</source>
-      <translation>سایفون: آماده — کشور انتخاب کن</translation>
+      <translation>سایفون: آماده — کشور برگزین</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
-      <translation>موتور: روشن (%1)</translation>
+      <translation>پیشرانه: روشن (%1)</translation>
     </message>
     <message>
       <source>Engine: off</source>
-      <translation>موتور: خاموش</translation>
+      <translation>پیشرانه: خاموش</translation>
     </message>
     <message>
       <source>System proxy: on (%1)</source>
@@ -763,7 +763,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription URL:</source>
-      <translation>لینک اشتراک:</translation>
+      <translation>پیوند اشتراک:</translation>
     </message>
     <message>
       <source>Cancel</source>
@@ -775,7 +775,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>URI link or Xray/sing-box JSON config:</source>
-      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+      <translation>پیوند URI یا JSON کانفیگ Xray/sing-box:</translation>
     </message>
     <message>
       <source>Add</source>
@@ -783,7 +783,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Error</source>
-      <translation>خطا</translation>
+      <translation>نادرستی</translation>
     </message>
     <message>
       <source>OK</source>
@@ -795,7 +795,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>All system traffic — needs admin approval once</source>
-      <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+      <translation>آمدوشد کل سیستم — نیازمند تأیید سرپرست سیستم (فقط یک بار)</translation>
     </message>
     <message>
       <source>TUN: on</source>
@@ -807,19 +807,19 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect first, then pick a country</source>
-      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
+      <translation>اول وصل شو، بعد کشور برگزین</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
-      <translation>⚙ تنظیمات</translation>
+      <translation>⚙ گزینه‌ها</translation>
     </message>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Appearance</source>
-      <translation>ظاهر</translation>
+      <translation>نما</translation>
     </message>
     <message>
       <source>System</source>
@@ -843,7 +843,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect to Psiphon</source>
-      <translation>اتصال به سایفون</translation>
+      <translation>پیوند به سایفون</translation>
     </message>
     <message>
       <source>Psiphon connected (%1)</source>
@@ -863,7 +863,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Tunnel engine</source>
-      <translation>موتور تونل</translation>
+      <translation>پیشرانه تونل</translation>
     </message>
     <message>
       <source>Tunnel interface DNS set (172.28.0.2).</source>
@@ -875,7 +875,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Could not set tunnel interface DNS; DNS may leak.</source>
-      <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
+      <translation>تنظیم DNS اینترفیس تونل ناکام بود؛ ممکن است DNS نشت کند.</translation>
     </message>
     <message>
       <source>Persian</source>
@@ -891,7 +891,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ready to connect</source>
-      <translation>آماده اتصال</translation>
+      <translation>آماده پیوند</translation>
     </message>
     <message>
       <source>Add a config to get started</source>
@@ -899,19 +899,19 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Duration</source>
-      <translation>مدت اتصال</translation>
+      <translation>مدت پیوند</translation>
     </message>
     <message>
       <source>Download</source>
-      <translation>دانلود</translation>
+      <translation>بارگیری</translation>
     </message>
     <message>
       <source>Upload</source>
-      <translation>آپلود</translation>
+      <translation>بارگذاری</translation>
     </message>
     <message>
       <source>Connecting to Psiphon (%1)...</source>
-      <translation>در حال اتصال به سایفون (%1)...</translation>
+      <translation>در حال پیوند به سایفون (%1)...</translation>
     </message>
     <message>
       <source>System proxy</source>
@@ -942,7 +942,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     <name>PsiphonPage</name>
     <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
-      <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+      <translation>PsiphonOverXray — پیوند از طریق سایفون روی Xray</translation>
     </message>
     <message>
       <source>پارسی</source>
@@ -982,7 +982,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected</source>
-      <translation>پینگ انتخاب‌شده</translation>
+      <translation>پینگ برگزیده</translation>
     </message>
     <message>
       <source>Ping all</source>
@@ -990,11 +990,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Disconnect</source>
-      <translation>قطع اتصال</translation>
+      <translation>قطع پیوند</translation>
     </message>
     <message>
       <source>Connect</source>
-      <translation>اتصال</translation>
+      <translation>پیوند</translation>
     </message>
     <message>
       <source>Psiphon country</source>
@@ -1010,7 +1010,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected country</source>
-      <translation>پینگ کشور انتخاب‌شده</translation>
+      <translation>پینگ کشور برگزیده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
@@ -1018,15 +1018,15 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Psiphon: ready — pick a country</source>
-      <translation>سایفون: آماده — کشور انتخاب کن</translation>
+      <translation>سایفون: آماده — کشور برگزین</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
-      <translation>موتور: روشن (%1)</translation>
+      <translation>پیشرانه: روشن (%1)</translation>
     </message>
     <message>
       <source>Engine: off</source>
-      <translation>موتور: خاموش</translation>
+      <translation>پیشرانه: خاموش</translation>
     </message>
     <message>
       <source>System proxy: on (%1)</source>
@@ -1050,7 +1050,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription URL:</source>
-      <translation>لینک اشتراک:</translation>
+      <translation>پیوند اشتراک:</translation>
     </message>
     <message>
       <source>Cancel</source>
@@ -1062,7 +1062,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>URI link or Xray/sing-box JSON config:</source>
-      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+      <translation>پیوند URI یا JSON کانفیگ Xray/sing-box:</translation>
     </message>
     <message>
       <source>Add</source>
@@ -1070,7 +1070,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Error</source>
-      <translation>خطا</translation>
+      <translation>نادرستی</translation>
     </message>
     <message>
       <source>OK</source>
@@ -1082,7 +1082,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>All system traffic — needs admin approval once</source>
-      <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+      <translation>آمدوشد کل سیستم — نیازمند تأیید سرپرست سیستم (فقط یک بار)</translation>
     </message>
     <message>
       <source>TUN: on</source>
@@ -1094,19 +1094,19 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect first, then pick a country</source>
-      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
+      <translation>اول وصل شو، بعد کشور برگزین</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
-      <translation>⚙ تنظیمات</translation>
+      <translation>⚙ گزینه‌ها</translation>
     </message>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Appearance</source>
-      <translation>ظاهر</translation>
+      <translation>نما</translation>
     </message>
     <message>
       <source>System</source>
@@ -1130,7 +1130,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect to Psiphon</source>
-      <translation>اتصال به سایفون</translation>
+      <translation>پیوند به سایفون</translation>
     </message>
     <message>
       <source>Psiphon connected (%1)</source>
@@ -1150,7 +1150,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Tunnel engine</source>
-      <translation>موتور تونل</translation>
+      <translation>پیشرانه تونل</translation>
     </message>
     <message>
       <source>Tunnel interface DNS set (172.28.0.2).</source>
@@ -1162,7 +1162,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Could not set tunnel interface DNS; DNS may leak.</source>
-      <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
+      <translation>تنظیم DNS اینترفیس تونل ناکام بود؛ ممکن است DNS نشت کند.</translation>
     </message>
     <message>
       <source>Persian</source>
@@ -1170,7 +1170,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
       <message>
       <source>Connecting to Psiphon (%1)...</source>
-      <translation>در حال اتصال به سایفون (%1)...</translation>
+      <translation>در حال پیوند به سایفون (%1)...</translation>
     </message>
     <message>
       <source>Back</source>
@@ -1181,7 +1181,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     <name>LogPage</name>
     <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
-      <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+      <translation>PsiphonOverXray — پیوند از طریق سایفون روی Xray</translation>
     </message>
     <message>
       <source>پارسی</source>
@@ -1221,7 +1221,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected</source>
-      <translation>پینگ انتخاب‌شده</translation>
+      <translation>پینگ برگزیده</translation>
     </message>
     <message>
       <source>Ping all</source>
@@ -1229,11 +1229,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Disconnect</source>
-      <translation>قطع اتصال</translation>
+      <translation>قطع پیوند</translation>
     </message>
     <message>
       <source>Connect</source>
-      <translation>اتصال</translation>
+      <translation>پیوند</translation>
     </message>
     <message>
       <source>Psiphon country</source>
@@ -1249,7 +1249,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected country</source>
-      <translation>پینگ کشور انتخاب‌شده</translation>
+      <translation>پینگ کشور برگزیده</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
@@ -1257,15 +1257,15 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Psiphon: ready — pick a country</source>
-      <translation>سایفون: آماده — کشور انتخاب کن</translation>
+      <translation>سایفون: آماده — کشور برگزین</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
-      <translation>موتور: روشن (%1)</translation>
+      <translation>پیشرانه: روشن (%1)</translation>
     </message>
     <message>
       <source>Engine: off</source>
-      <translation>موتور: خاموش</translation>
+      <translation>پیشرانه: خاموش</translation>
     </message>
     <message>
       <source>System proxy: on (%1)</source>
@@ -1289,7 +1289,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription URL:</source>
-      <translation>لینک اشتراک:</translation>
+      <translation>پیوند اشتراک:</translation>
     </message>
     <message>
       <source>Cancel</source>
@@ -1301,7 +1301,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>URI link or Xray/sing-box JSON config:</source>
-      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+      <translation>پیوند URI یا JSON کانفیگ Xray/sing-box:</translation>
     </message>
     <message>
       <source>Add</source>
@@ -1309,7 +1309,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Error</source>
-      <translation>خطا</translation>
+      <translation>نادرستی</translation>
     </message>
     <message>
       <source>OK</source>
@@ -1321,7 +1321,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>All system traffic — needs admin approval once</source>
-      <translation>ترافیک کل سیستم — نیازمند تأیید مدیر سیستم (فقط یک بار)</translation>
+      <translation>آمدوشد کل سیستم — نیازمند تأیید سرپرست سیستم (فقط یک بار)</translation>
     </message>
     <message>
       <source>TUN: on</source>
@@ -1333,19 +1333,19 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect first, then pick a country</source>
-      <translation>اول وصل شو، بعد کشور انتخاب کن</translation>
+      <translation>اول وصل شو، بعد کشور برگزین</translation>
     </message>
     <message>
       <source>⚙ Settings</source>
-      <translation>⚙ تنظیمات</translation>
+      <translation>⚙ گزینه‌ها</translation>
     </message>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Appearance</source>
-      <translation>ظاهر</translation>
+      <translation>نما</translation>
     </message>
     <message>
       <source>System</source>
@@ -1369,7 +1369,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect to Psiphon</source>
-      <translation>اتصال به سایفون</translation>
+      <translation>پیوند به سایفون</translation>
     </message>
     <message>
       <source>Psiphon connected (%1)</source>
@@ -1389,7 +1389,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Tunnel engine</source>
-      <translation>موتور تونل</translation>
+      <translation>پیشرانه تونل</translation>
     </message>
     <message>
       <source>Tunnel interface DNS set (172.28.0.2).</source>
@@ -1401,7 +1401,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Could not set tunnel interface DNS; DNS may leak.</source>
-      <translation>تنظیم DNS اینترفیس تونل ناموفق بود؛ ممکن است DNS نشت کند.</translation>
+      <translation>تنظیم DNS اینترفیس تونل ناکام بود؛ ممکن است DNS نشت کند.</translation>
     </message>
     <message>
       <source>Persian</source>
@@ -1420,7 +1420,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>App minimized to tray. Use the tray menu's "Quit Completely" to exit fully.</source>
-      <translation>برنامه در ترِی در حال اجرا باقی ماند. برای خروج کامل، از منوی ترِی گزینهٔ «خروج کامل» را بزنید.</translation>
+      <translation>برنامه در ترِی در حال اجرا باقی ماند. برای خروج کامل، از فهرست ترِی گزینهٔ «خروج کامل» را بزنید.</translation>
     </message>
     <message>
       <source>Single JSON config</source>
@@ -1432,7 +1432,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>PsiphonOverXray — Psiphon over Xray</source>
-      <translation>PsiphonOverXray — اتصال از طریق سایفون روی Xray</translation>
+      <translation>PsiphonOverXray — پیوند از طریق سایفون روی Xray</translation>
     </message>
     <message>
       <source>Add ＋</source>
@@ -1448,7 +1448,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected</source>
-      <translation>پینگ انتخاب‌شده</translation>
+      <translation>پینگ برگزیده</translation>
     </message>
     <message>
       <source>Ping all</source>
@@ -1456,7 +1456,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping selected country</source>
-      <translation>پینگ کشور انتخاب‌شده</translation>
+      <translation>پینگ کشور برگزیده</translation>
     </message>
     <message>
       <source>Config</source>
@@ -1480,7 +1480,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect</source>
-      <translation>اتصال</translation>
+      <translation>پیوند</translation>
     </message>
     <message>
       <source>Show window</source>
@@ -1492,7 +1492,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Language</source>
@@ -1500,7 +1500,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>About</source>
-      <translation>درباره اپلیکیشن</translation>
+      <translation>درباره برنامه</translation>
     </message>
     <message>
       <source>Psiphon SOCKS: 127.0.0.1:%1</source>
@@ -1516,7 +1516,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Failed to write Psiphon config.</source>
-      <translation>نوشتن کانفیگ سایفون ناموفق بود.</translation>
+      <translation>نوشتن کانفیگ سایفون ناکام بود.</translation>
     </message>
     <message>
       <source>Starting Psiphon %1 on SOCKS port %2...</source>
@@ -1524,15 +1524,15 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect Xray first.</source>
-      <translation>اول اتصال Xray را وصل کن.</translation>
+      <translation>اول پیوند Xray را وصل کن.</translation>
     </message>
     <message>
       <source>Ping test already in progress.</source>
-      <translation>تست پینگ در حال انجام است.</translation>
+      <translation>آزمون پینگ در حال انجام است.</translation>
     </message>
     <message>
       <source>Testing country %1 ...</source>
-      <translation>در حال تست کشور %1 ...</translation>
+      <translation>در حال آزمون کردن کشور %1 ...</translation>
     </message>
     <message>
       <source>%1 ms</source>
@@ -1544,7 +1544,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Failed</source>
-      <translation>ناموفق</translation>
+      <translation>ناکام</translation>
     </message>
     <message>
       <source>Ping country %1: %2</source>
@@ -1556,11 +1556,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Psiphon on — pick a country.</source>
-      <translation>سایفون روشن شد — کشور را انتخاب کن.</translation>
+      <translation>سایفون روشن شد — کشور را برگزین.</translation>
     </message>
     <message>
       <source>Psiphon off — direct engine output.</source>
-      <translation>سایفون خاموش شد — خروجی مستقیم موتور.</translation>
+      <translation>سایفون خاموش شد — خروجی مستقیم پیشرانه.</translation>
     </message>
     <message>
       <source>About PsiphonOverXray</source>
@@ -1590,23 +1590,23 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Disconnect</source>
-      <translation>قطع اتصال</translation>
+      <translation>قطع پیوند</translation>
     </message>
     <message>
       <source>Connection mode: Direct Xray | Xray: %1 (SOCKS %2) | System proxy: %3</source>
-      <translation>حالت اتصال: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3</translation>
+      <translation>حالت پیوند: مستقیم با Xray | Xray: %1 (SOCKS %2) | پروکسی سیستم: %3</translation>
     </message>
     <message>
       <source>Connection mode: Via Psiphon (%1) | Xray: %2 | Psiphon: %3 (SOCKS %4) | System proxy: %5</source>
-      <translation>حالت اتصال: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
+      <translation>حالت پیوند: از طریق سایفون (%1) | Xray: %2 | سایفون: %3 (SOCKS %4) | پروکسی سیستم: %5</translation>
     </message>
     <message>
       <source>Engine: on (%1)</source>
-      <translation>موتور: روشن (%1)</translation>
+      <translation>پیشرانه: روشن (%1)</translation>
     </message>
     <message>
       <source>Engine: off</source>
-      <translation>موتور: خاموش</translation>
+      <translation>پیشرانه: خاموش</translation>
     </message>
     <message>
       <source>System proxy: on (%1)</source>
@@ -1626,11 +1626,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Psiphon: ready — pick a country</source>
-      <translation>سایفون: آماده — کشور انتخاب کن</translation>
+      <translation>سایفون: آماده — کشور برگزین</translation>
     </message>
     <message>
       <source>Select a config from the list first.</source>
-      <translation>اول یک کانفیگ از لیست انتخاب کن.</translation>
+      <translation>اول یک کانفیگ از لیست برگزین.</translation>
     </message>
     <message>
       <source>The config list is empty.</source>
@@ -1646,11 +1646,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Ping test engine binary (%1) not found.</source>
-      <translation>باینری موتور تست پینگ (%1) پیدا نشد.</translation>
+      <translation>باینری پیشرانه آزمون پینگ (%1) پیدا نشد.</translation>
     </message>
     <message>
       <source>Testing config %1 ...</source>
-      <translation>در حال تست کانفیگ %1 ...</translation>
+      <translation>در حال آزمون کردن کانفیگ %1 ...</translation>
     </message>
     <message>
       <source>Add subscription</source>
@@ -1658,7 +1658,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription URL:</source>
-      <translation>لینک اشتراک:</translation>
+      <translation>پیوند اشتراک:</translation>
     </message>
     <message>
       <source>Fetch &amp; add</source>
@@ -1670,11 +1670,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Invalid link</source>
-      <translation>لینک نامعتبر</translation>
+      <translation>پیوند نامعتبر</translation>
     </message>
     <message>
       <source>Please enter a valid subscription URL.</source>
-      <translation>لطفاً یک لینک اشتراک معتبر وارد کنید.</translation>
+      <translation>لطفاً یک پیوند اشتراک معتبر وارد کنید.</translation>
     </message>
     <message>
       <source>Update subscription</source>
@@ -1710,7 +1710,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>URI link or Xray/sing-box JSON config:</source>
-      <translation>لینک URI یا JSON کانفیگ Xray/sing-box:</translation>
+      <translation>پیوند URI یا JSON کانفیگ Xray/sing-box:</translation>
     </message>
     <message>
       <source>Add</source>
@@ -1718,11 +1718,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Paste a URI link or a config JSON here.</source>
-      <translation>یه لینک URI یا JSON کانفیگ اینجا پیست کن.</translation>
+      <translation>یه پیوند URI یا JSON کانفیگ اینجا پیست کن.</translation>
     </message>
     <message>
       <source>Error</source>
-      <translation>خطا</translation>
+      <translation>نادرستی</translation>
     </message>
     <message>
       <source>Single config added.</source>
@@ -1738,31 +1738,31 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription fetch failed: %1</source>
-      <translation>خطا در دریافت اشتراک: %1</translation>
+      <translation>نادرستی در دریافت اشتراک: %1</translation>
     </message>
     <message>
       <source>✅ Psiphon connected — egress country: %1</source>
-      <translation>✅ اتصال سایفون برقرار شد — کشور خروجی: %1</translation>
+      <translation>✅ پیوند سایفون برقرار شد — کشور خروجی: %1</translation>
     </message>
     <message>
       <source>Engine config changed — applying new config...</source>
-      <translation>تغییر کانفیگ موتور — در حال اعمال کانفیگ جدید...</translation>
+      <translation>تغییر کانفیگ پیشرانه — در حال اعمال کانفیگ جدید...</translation>
     </message>
     <message>
       <source>Failed to apply the new config.</source>
-      <translation>اعمال کانفیگ جدید ناموفق بود.</translation>
+      <translation>اعمال کانفیگ جدید ناکام بود.</translation>
     </message>
     <message>
       <source>Engine binary (%1) not found.</source>
-      <translation>باینری موتور (%1) پیدا نشد.</translation>
+      <translation>باینری پیشرانه (%1) پیدا نشد.</translation>
     </message>
     <message>
       <source>Engine restarted with the new config.</source>
-      <translation>موتور با کانفیگ جدید راه‌اندازی مجدد شد.</translation>
+      <translation>پیشرانه با کانفیگ جدید راه‌اندازی مجدد شد.</translation>
     </message>
     <message>
       <source>Select a config</source>
-      <translation>انتخاب کانفیگ</translation>
+      <translation>گزینش کانفیگ</translation>
     </message>
     <message>
       <source>Use the Add button first to add a subscription or a single config.</source>
@@ -1770,7 +1770,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Cannot write engine config</source>
-      <translation>نوشتن کانفیگ موتور ممکن نیست</translation>
+      <translation>نوشتن کانفیگ پیشرانه ممکن نیست</translation>
     </message>
     <message>
       <source>Already running.</source>
@@ -1782,19 +1782,19 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>The engine (%1) binary is missing from the app Resources folder.</source>
-      <translation>باینری موتور (%1) در پوشهٔ Resources برنامه نیست.</translation>
+      <translation>باینری پیشرانه (%1) در پوشهٔ Resources برنامه نیست.</translation>
     </message>
     <message>
       <source>Starting engine (%1) on port %2...</source>
-      <translation>شروع موتور (%1) روی پورت %2 ...</translation>
+      <translation>شروع پیشرانه (%1) روی پورت %2 ...</translation>
     </message>
     <message>
       <source>Engine failed to start</source>
-      <translation>موتور شروع نشد</translation>
+      <translation>پیشرانه شروع نشد</translation>
     </message>
     <message>
       <source>Engine connected — now pick a Psiphon country from the list.</source>
-      <translation>موتور وصل شد — حالا کشور سایفون را از لیست انتخاب کن.</translation>
+      <translation>پیشرانه وصل شد — حالا کشور سایفون را از لیست برگزین.</translation>
     </message>
     <message>
       <source>System proxy on (Wi-Fi → 127.0.0.1:%1)</source>
@@ -1806,11 +1806,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>System proxy error: %1</source>
-      <translation>خطا در اعمال پروکسی سیستم: %1</translation>
+      <translation>نادرستی در اعمال پروکسی سیستم: %1</translation>
     </message>
     <message>
       <source>Disconnecting...</source>
-      <translation>در حال قطع اتصال...</translation>
+      <translation>در حال قطع پیوند...</translation>
     </message>
       <message>
       <source>Tunnel interface DNS set (%1).</source>
@@ -1818,7 +1818,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Could not restore default route.</source>
-      <translation>بازگردانی مسیر پیش‌فرض ناموفق بود.</translation>
+      <translation>بازگردانی مسیر پیش‌فرض ناکام بود.</translation>
     </message>
     <message>
       <source>DNS capture routes installed for %1 server(s).</source>
@@ -1826,11 +1826,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>TUN route setup failed (%1); relying on sing-box auto_route.</source>
-      <translation>نصب route تونل ناموفق بود (%1)؛ به auto_route sing-box تکیه می‌شود.</translation>
+      <translation>نصب route تونل ناکام بود (%1)؛ به auto_route sing-box تکیه می‌شود.</translation>
     </message>
     <message>
       <source>Could not flush existing connections; reopening apps may be needed.</source>
-      <translation>فلش کردن کانکشن‌های قبلی ناموفق بود؛ ممکن است نیاز به باز و بسته کردن برنامه‌ها باشد.</translation>
+      <translation>پاک‌کردن پیوندهای پیشین ناکام بود؛ ممکن است نیاز به باز و بسته کردن برنامه‌ها باشد.</translation>
     </message>
     <message>
       <source>DNS kill switch enabled.</source>
@@ -1842,14 +1842,14 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>DNS kill switch failed (%1); DNS may leak.</source>
-      <translation>فعال‌سازی کیل‌سوئیچ DNS ناموفق بود (%1)؛ ممکن است DNS نشت کند.</translation>
+      <translation>فعال‌سازی کیل‌سوئیچ DNS ناکام بود (%1)؛ ممکن است DNS نشت کند.</translation>
     </message>
 </context>
   <context>
     <name>AppController</name>
     <message>
       <source>Paste config links or a config JSON here.</source>
-      <translation>لینک‌های کانفیگ یا JSON کانفیگ اینجا پیست کن.</translation>
+      <translation>پیوند‌های کانفیگ یا JSON کانفیگ اینجا پیست کن.</translation>
     </message>
     <message>
       <source>No config found in the text.</source>
@@ -1873,11 +1873,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Connect</source>
-      <translation>اتصال</translation>
+      <translation>پیوند</translation>
     </message>
     <message>
       <source>Disconnect</source>
-      <translation>قطع اتصال</translation>
+      <translation>قطع پیوند</translation>
     </message>
     <message>
       <source>Use Psiphon tunnel</source>
@@ -2009,7 +2009,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
       <message>
       <source>Watchdog: restarting dropped connection parts...</source>
-      <translation>نگهبان اتصال: راه‌اندازی مجدد بخش‌های قطع‌شده...</translation>
+      <translation>نگهبان پیوند: راه‌اندازی مجدد بخش‌های قطع‌شده...</translation>
     </message>
     <message>
       <source>TUN mode off.</source>
@@ -2021,7 +2021,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Server pinning failed for %1; keeping hostname</source>
-      <translation>پین کردن سرور %1 ناموفق بود؛ هاست نگه داشته شد</translation>
+      <translation>پین کردن سرور %1 ناکام بود؛ میزبان نگه داشته شد</translation>
     </message>
 </context>
   <context>
@@ -2036,7 +2036,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Subscription URL:</source>
-      <translation>لینک اشتراک:</translation>
+      <translation>پیوند اشتراک:</translation>
     </message>
     <message>
       <source>Cancel</source>
@@ -2059,7 +2059,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Config links or Xray/sing-box JSON (one or more):</source>
-      <translation>لینک‌های کانفیگ یا JSON کانفیگ Xray/sing-box (یک یا بیشتر):</translation>
+      <translation>پیوند‌های کانفیگ یا JSON کانفیگ Xray/sing-box (یک یا بیشتر):</translation>
     </message>
     <message>
       <source>Cancel</source>
@@ -2074,11 +2074,11 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     <name>SettingsPage</name>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Appearance</source>
-      <translation>ظاهر</translation>
+      <translation>نما</translation>
     </message>
     <message>
       <source>System</source>
@@ -2106,7 +2106,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Tunnel engine</source>
-      <translation>موتور تونل</translation>
+      <translation>پیشرانه تونل</translation>
     </message>
     <message>
       <source>Back</source>
@@ -2114,15 +2114,15 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Appearance, tunnel engine and language</source>
-      <translation>ظاهر، موتور تونل و زبان</translation>
+      <translation>نما، پیشرانه تونل و زبان</translation>
     </message>
     <message>
       <source>Follow the system appearance, or pin light or dark.</source>
-      <translation>از ظاهر سیستم پیروی کنید یا روشن/تیره را ثابت کنید.</translation>
+      <translation>از نما سیستم پیروی کنید یا روشن/تیره را ثابت کنید.</translation>
     </message>
     <message>
       <source>Engine that carries traffic in TUN mode.</source>
-      <translation>موتوری که ترافیک را در حالت TUN منتقل می‌کند.</translation>
+      <translation>پیشرانه‌ای که آمدوشد را در حالت TUN منتقل می‌کند.</translation>
     </message>
     <message>
       <source>Lightweight — restarts when Psiphon toggles.</source>
@@ -2130,7 +2130,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Runtime selector — Psiphon toggles without restarting it.</source>
-      <translation>انتخاب‌گر زنده — سایفون بدون راه‌اندازی مجدد تغییر می‌کند.</translation>
+      <translation>گزینش‌گر زنده — سایفون بدون راه‌اندازی مجدد تغییر می‌کند.</translation>
     </message>
     <message>
       <source>Xray TUN inbound — restarts when Psiphon toggles.</source>
@@ -2149,7 +2149,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Route your traffic through Xray or sing-box — optionally chained through a Psiphon tunnel for the chosen exit region. Import configs from subscriptions or single links, connect in one click, and optionally enable TUN mode to capture all system traffic.</source>
-      <translation>ترافیک خود را از طریق Xray یا sing-box عبور دهید — به‌صورت اختیاری زنجیره‌شده از تونل سایفون برای منطقه خروجی انتخاب‌شده. کانفیگ‌ها را از اشتراک یا لینک تکی وارد کنید، با یک کلیک وصل شوید و در صورت نیاز حالت TUN را برای گرفتن تمام ترافیک سیستم فعال کنید.</translation>
+      <translation>آمدوشد خود را از طریق Xray یا sing-box عبور دهید — به‌صورت اختیاری زنجیره‌شده از تونل سایفون برای منطقه خروجی برگزیده. کانفیگ‌ها را از اشتراک یا پیوند تکی وارد کنید، با یک کلیک وصل شوید و در صورت نیاز حالت TUN را برای گرفتن تمام آمدوشد سیستم فعال کنید.</translation>
     </message>
     <message>
       <source>Bundled tools</source>
@@ -2180,7 +2180,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Settings</source>
-      <translation>تنظیمات</translation>
+      <translation>گزینه‌ها</translation>
     </message>
     <message>
       <source>Psiphon: on (%1)</source>
@@ -2188,7 +2188,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Engine: on (%1)</source>
-      <translation>موتور: روشن (%1)</translation>
+      <translation>پیشرانه: روشن (%1)</translation>
     </message>
     <message>
       <source>Disconnected</source>
