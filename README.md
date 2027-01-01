@@ -60,7 +60,7 @@ region while the transport stays your own server.
 ## 📦 Requirements
 
 - macOS, Windows or Linux with Qt 6.12+ and CMake 3.16+ to build from source.
-- Linux packages (deb/rpm/portable zip) require glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+); older distributions need a source build with their distro Qt.
+- Linux packages (deb/rpm/portable zip) require glibc 2.35 or newer on x86_64 and 2.39 or newer on ARM64 (Ubuntu 22.04+/Debian 12+ on x86_64, Ubuntu 24.04+ on ARM64); older distributions need a source build with their distro Qt.
 - The helper binaries in `resources/`, matching your host OS and architecture:
   - `xray` — official [Xray-core](https://github.com/XTLS/Xray-core) release for your platform
   - `sing-box` — official [sing-box](https://github.com/SagerNet/sing-box) release for your platform

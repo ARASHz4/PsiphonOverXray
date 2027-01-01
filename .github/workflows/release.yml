@@ -39,11 +39,14 @@ jobs:
             arch: x64
           - os: windows-11-arm
             arch: arm64
-          # Oldest available runners (glibc 2.35) to keep the Linux
-          # baseline low; ubuntu-22.04 labels retire 2027-04-17.
+          # Oldest runners that can run the Qt tools: x64 Qt binaries
+          # need glibc 2.34 (ubuntu-22.04 works), arm64 Qt binaries are
+          # built on Ubuntu 24.04 and need glibc 2.38/libstdc++ 3.4.32,
+          # so they cannot build on ubuntu-22.04. The ubuntu-22.04 label
+          # retires 2027-04-17; move x64 to a container then.
           - os: ubuntu-22.04
             arch: x64
-          - os: ubuntu-22.04-arm
+          - os: ubuntu-24.04-arm
             arch: arm64
     runs-on: ${{ matrix.os }}
     steps:

@@ -193,9 +193,11 @@ the packaging pipeline: pushing a tag `vX.Y.Z` matching the CMake
 `project VERSION` (enforced) runs `scripts/build-deploy.sh` for both
 architectures on every OS (macOS arm64 via `macos-latest` + Intel via
 `macos-15-intel`, Windows x64 + ARM64 via `windows-11-arm`, Linux x64 via
-`ubuntu-22.04` + ARM64 via `ubuntu-22.04-arm` (pinned to the oldest runners
-for the lowest glibc baseline, 2.35 — those labels retire 2027-04-17, switch
-them to a `container: ubuntu:22.04` build or newer labels before then);
+`ubuntu-22.04` + ARM64 via `ubuntu-24.04-arm` (x64 pinned to the oldest
+runner for the lowest glibc baseline, 2.35 — the label retires 2027-04-17,
+move it to a `container: ubuntu:22.04` build before then; arm64 stays on
+24.04 because the arm64 Qt binaries are built there and their tools need
+glibc 2.38/libstdc++ 3.4.32, so they do not run on 22.04);
 both workflows take the exact Qt version
 from the `QT_VERSION` env var at the top of the file, passed to
 `install-qt-action`'s `version` input — bump it there to upgrade CI's Qt
