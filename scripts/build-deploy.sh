@@ -749,6 +749,34 @@ elif [ "$PLATFORM" = windows ]; then
             # box that has no VC++ Redistributable installed.
             echo "== Deploying Qt + MSVC runtime next to the executable (windeployqt -qmldir=qml --compiler-runtime)"
             windeployqt "$EXE" --qmldir=qml --compiler-runtime
+            # windeployqt silently skips the compiler runtime when it
+            # cannot locate Visual Studio (VCINSTALLDIR unset in the CI
+            # shell: "Cannot find Visual Studio installation directory"),
+            # shipping a bundle that will not start on a clean Windows
+            # box. Copy the redistributables from the VS installation
+            # explicitly (located via vswhere) and fail loudly if the
+            # runtime DLLs are still missing afterwards.
+            vs_root=""
+            if [ -x "/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" ]; then
+                vs_root=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath 2>/dev/null | tr -d '\r')
+            fi
+            if [ -n "$vs_root" ]; then
+                case "$ARCH" in
+                    arm64) crt_sub=ARM64 ;;
+                    *) crt_sub=x64 ;;
+                esac
+                vs_root_bash=$(cygpath -u "$vs_root" 2>/dev/null || printf '%s' "$vs_root")
+                crt_dir=$(ls -d "$vs_root_bash"/VC/Redist/MSVC/*/"$crt_sub"/Microsoft.VC*.CRT 2>/dev/null | sort -V | tail -1)
+                if [ -n "$crt_dir" ]; then
+                    echo "== Copying MSVC runtime DLLs from $crt_dir"
+                    cp -f "$crt_dir"/*.dll "$WIN_OUT_DIR/" || true
+                else
+                    echo "WARNING: MSVC redistributables not found under $vs_root_bash/VC/Redist/MSVC" >&2
+                fi
+            fi
+            for req in vcruntime140.dll msvcp140.dll; do
+                [ -f "$WIN_OUT_DIR/$req" ] || { echo "ERROR: MSVC runtime $req missing next to the executable after deployment; refusing to package a broken bundle." >&2; exit 1; }
+            done
             # No SQL usage in this app: drop the deployed SQL drivers.
             rm -rf "$WIN_OUT_DIR/sqldrivers"
         else
