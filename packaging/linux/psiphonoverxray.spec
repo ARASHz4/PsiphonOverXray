@@ -7,7 +7,7 @@ Name:           psiphonoverxray
 Version:        %{_version}
 Release:        1%{?dist}
 Summary:        Route traffic through Xray or sing-box, optionally chained through Psiphon
-License:        LicenseRef-Unspecified
+License:        Apache-2.0
 URL:            https://github.com/
 BuildArch:      %{_build_arch}
 

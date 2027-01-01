@@ -600,7 +600,7 @@ Section: net
 Priority: optional
 Architecture: $deb_arch
 Maintainer: PsiphonOverXray developers
-Depends: libgl1, libegl1, libxkbcommon0, libdbus-1-3, libfontconfig1
+Depends: libgl1, libegl1, libxkbcommon0, libdbus-1-3, libfontconfig1, hicolor-icon-theme
 Description: Route traffic through Xray or sing-box, optionally via Psiphon
  Desktop app that routes system traffic through Xray or sing-box,
  optionally chained through a Psiphon tunnel for the chosen exit region.
