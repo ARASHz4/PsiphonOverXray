@@ -39,9 +39,11 @@ jobs:
             arch: x64
           - os: windows-11-arm
             arch: arm64
-          - os: ubuntu-latest
+          # Oldest available runners (glibc 2.35) to keep the Linux
+          # baseline low; ubuntu-22.04 labels retire 2027-04-17.
+          - os: ubuntu-22.04
             arch: x64
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-22.04-arm
             arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
