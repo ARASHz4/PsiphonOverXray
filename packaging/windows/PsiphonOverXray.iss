@@ -32,6 +32,7 @@ OutputBaseFilename=PsiphonOverXray-{#AppVersion}-windows-installer-{#SetupArch}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern dynamic
+LicenseFile=LICENSE.apache.txt
 WizardImageFile=wizard-sidebar.bmp
 SetupIconFile=PsiphonOverXray-installer.ico
 UninstallDisplayIcon={app}\PsiphonOverXray.exe
@@ -58,6 +59,7 @@ Source: "{#SrcDir}\imageformats\*"; DestDir: "{app}\imageformats"; Flags: ignore
 Source: "{#SrcDir}\tls\*"; DestDir: "{app}\tls"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "{#SrcDir}\qml\*"; DestDir: "{app}\qml"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 Source: "{#SrcDir}\resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\PsiphonOverXray"; Filename: "{app}\PsiphonOverXray.exe"

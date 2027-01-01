@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Qt-6.12-41CD52?logo=qt&logoColor=white" alt="Qt 6">
   <img src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white" alt="C++17">
   <img src="https://img.shields.io/badge/UI-QML%20%2F%20Qt%20Quick-orange" alt="QML UI">
-  <img src="https://img.shields.io/badge/license-unspecified-lightgrey" alt="License">
+  <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License">
 </p>
 
 ---
@@ -158,4 +158,6 @@ in the platform-standard location (plist on macOS, registry on Windows,
 
 ## 📄 License
 
-No license file has been added yet; please check back or contact the author before reuse.
+PsiphonOverXray itself is licensed under the [Apache License 2.0](LICENSE).
+
+The distributables bundle third-party binaries that keep their own licenses — see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt): [Xray](https://github.com/XTLS/Xray-core) (MPL-2.0), [sing-box](https://github.com/SagerNet/sing-box) (GPL-3.0-or-later), [psiphon-tunnel-core](https://github.com/Psiphon-Labs/psiphon-tunnel-core) (GPL-3.0), [tun2proxy](https://github.com/tun2proxy/tun2proxy) (MIT) and the Qt runtime (LGPL-3.0, open-source build). The Windows installer presents the Apache-2.0 text for acceptance during setup and installs the third-party notices alongside the app.

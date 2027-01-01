@@ -509,7 +509,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Log</source>
-      <translation>لاگ</translation>
+      <translation>گزارش</translation>
     </message>
     <message>
       <source>Add subscription</source>
@@ -755,7 +755,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Log</source>
-      <translation>لاگ</translation>
+      <translation>گزارش</translation>
     </message>
     <message>
       <source>Add subscription</source>
@@ -935,7 +935,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Use Add to import a subscription or a single config.</source>
-      <translation>برای افزودن اشتراک یا یک کانفیگ تکی، از «افزودن» استفاده کنید.</translation>
+      <translation>برای افزودن اشتراک یا یک کانفیگ تکی، «افزودن» را به کار ببرید.</translation>
     </message>
 </context>
   <context>
@@ -1042,7 +1042,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Log</source>
-      <translation>لاگ</translation>
+      <translation>گزارش</translation>
     </message>
     <message>
       <source>Add subscription</source>
@@ -1281,7 +1281,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Log</source>
-      <translation>لاگ</translation>
+      <translation>گزارش</translation>
     </message>
     <message>
       <source>Add subscription</source>
@@ -1881,7 +1881,7 @@ Psiphon over Xray (VLESS) — built with Qt, Xray-core and Psiphon tunnel core.<
     </message>
     <message>
       <source>Use Psiphon tunnel</source>
-      <translation>استفاده از تونل سایفون</translation>
+      <translation>به‌کارگیری تونل سایفون</translation>
     </message>
     <message>
       <source>Show window</source>
