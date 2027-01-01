@@ -40,7 +40,7 @@ ArchitecturesInstallIn64BitMode=x64compatible arm64
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "persian"; MessagesFile: "Farsi.isl"
+Name: "persian"; MessagesFile: "Persian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
