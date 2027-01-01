@@ -788,10 +788,6 @@ elif [ "$PLATFORM" = windows ]; then
                 echo "== Copying Universal CRT DLLs (ucrtbase + api-ms-win-crt-*) from $ucrt_dir"
                 cp -f "$ucrt_dir"/ucrtbase.dll "$ucrt_dir"/api-ms-win-crt-*.dll "$WIN_OUT_DIR/" 2>/dev/null || true
             fi
-            # Core API-set stubs (api-ms-win-core-*) normally resolve from
-            # System32 on Windows 10+; copy them app-local as well for
-            # stripped installs missing inbox stubs.
-            cp -f /c/Windows/System32/api-ms-win-core-*.dll "$WIN_OUT_DIR/" 2>/dev/null || true
             for req in vcruntime140.dll msvcp140.dll; do
                 [ -f "$WIN_OUT_DIR/$req" ] || { echo "ERROR: MSVC runtime $req missing next to the executable after deployment; refusing to package a broken bundle." >&2; exit 1; }
             done
